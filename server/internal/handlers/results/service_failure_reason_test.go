@@ -10,6 +10,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/failurereason"
 )
 
 // failureReasonFixture is the shared SQLite in-memory setup for the
@@ -157,9 +158,9 @@ func TestListResults_FailureReasonRuneCap(t *testing.T) {
 
 	got := *row.FailureReason
 	require.True(t, utf8.ValidString(got), "capped reason must stay valid UTF-8")
-	require.Len(t, []rune(got), maxFailureReasonRunes+1, "300 runes plus the ellipsis")
+	require.Len(t, []rune(got), failurereason.MaxReasonRunes+1, "300 runes plus the ellipsis")
 	require.True(t, strings.HasSuffix(got, "…"), "capped reason ends with an ellipsis")
-	require.Equal(t, strings.Repeat("é", maxFailureReasonRunes)+"…", got)
+	require.Equal(t, strings.Repeat("é", failurereason.MaxReasonRunes)+"…", got)
 }
 
 func TestListResults_FailureReasonGating(t *testing.T) {
@@ -239,7 +240,7 @@ func TestFailureReasonFor_Unit(t *testing.T) {
 
 		res := models.NewResult("o", "c", models.ResultStatusDown, 1)
 		res.Status = nil
-		_, ok := failureReasonFor(res)
+		_, ok := failurereason.ForResult(res)
 		require.False(t, ok)
 	})
 
@@ -248,7 +249,7 @@ func TestFailureReasonFor_Unit(t *testing.T) {
 
 		res := models.NewResult("o", "c", models.ResultStatusDown, 1)
 		res.PeriodType = models.PeriodTypeHour
-		_, ok := failureReasonFor(res)
+		_, ok := failurereason.ForResult(res)
 		require.False(t, ok)
 	})
 }

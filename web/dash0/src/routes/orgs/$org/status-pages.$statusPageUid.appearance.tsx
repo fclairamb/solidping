@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft, ExternalLink, Loader2, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { useStatusPage, useUpdateStatusPage, type StatusPageTheme } from "@/api/hooks";
@@ -56,6 +57,8 @@ function StatusPageAppearancePage() {
     error,
     refetch,
   } = useStatusPage(org, statusPageUid);
+  // Distinct per status page: "<Appearance> — <page name>" once loaded.
+  useDocumentTitle(page?.name ? `${t("appearance.title")} — ${page.name}` : t("appearance.title"));
   const update = useUpdateStatusPage(org, statusPageUid);
 
   // `null` means "untouched": the editor then mirrors whatever the server

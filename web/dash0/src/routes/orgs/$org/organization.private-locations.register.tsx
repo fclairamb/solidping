@@ -1,6 +1,7 @@
 import type { TranslateFn } from "@/lib/i18n-types";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import {
@@ -95,6 +96,7 @@ const NEW_CHECK_SEARCH_DEFAULTS = {
 
 function RegisterAgentPage() {
   const { t } = useTranslation(["org"]);
+  useDocumentTitle(t("privateLocations.wizard.title", "Register an agent"));
   const wizardSteps = [
     { label: t("privateLocations.wizard.steps.pickLocation", "Pick location") },
     { label: t("privateLocations.wizard.steps.mintToken", "Mint token") },

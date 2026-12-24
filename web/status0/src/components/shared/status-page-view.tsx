@@ -10,7 +10,8 @@ import {
 import { withoutActiveIncidentUpdates } from "@/lib/recent-updates";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { StatusAnnouncer } from "./status-announcer";
 import { Logo } from "@/components/ui/logo";
 import {
   Tooltip,
@@ -230,15 +231,15 @@ function ResourceCard({
           "Application ...". The name keeps its own line instead. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-3 min-w-0">
-          <Tooltip>
-            <TooltipTrigger>
-              <span
-                data-testid="resource-status-dot"
-                className={`inline-block h-2.5 w-2.5 rounded-full ${swatch.color}`}
-              />
-            </TooltipTrigger>
-            <TooltipContent {...NO_TRANSLATE}>{statusTooltip}</TooltipContent>
-          </Tooltip>
+          {/* Decorative: the status word already lives in the row's badge, so
+              the dot needs no tooltip — and no focusable unnamed button in
+              the tab order, which the old Radix tooltip trigger put on every
+              resource row of the page. */}
+          <span
+            aria-hidden="true"
+            data-testid="resource-status-dot"
+            className={`inline-block h-2.5 w-2.5 rounded-full ${swatch.color}`}
+          />
           <span className="text-sm font-medium break-words sm:truncate">
             {name}
           </span>
@@ -426,6 +427,36 @@ function SectionCard({
   const [open, setOpen] = useState(
     !(section.settings?.collapsedByDefault && section.status === "operational"),
   );
+  // Rollup summary in WORDS, not just a ratio: "2/3 operational · 1 down".
+  // A colour dot is invisible to screen readers and meaningless in monochrome,
+  // so the per-status tallies are spoken (and read) as localized segments —
+  // non-operational statuses only when they are actually present, keeping the
+  // line short on a healthy section.
+  const summarySegments: string[] = [];
+  if (counts && !noActiveChecks) {
+    summarySegments.push(
+      t("sectionSummary.operational", {
+        ok: counts.operational,
+        total,
+      }),
+    );
+    if (counts.degraded)
+      summarySegments.push(t("sectionSummary.degraded", { n: counts.degraded }));
+    if (counts.partial)
+      summarySegments.push(t("sectionSummary.partial", { n: counts.partial }));
+    if (counts.down)
+      summarySegments.push(t("sectionSummary.down", { n: counts.down }));
+    if (counts.maintenance)
+      summarySegments.push(
+        t("sectionSummary.maintenance", { n: counts.maintenance }),
+      );
+    if (counts.unknown)
+      summarySegments.push(t("sectionSummary.unknown", { n: counts.unknown }));
+  }
+  const summaryText = noActiveChecks
+    ? t("noActiveChecks")
+    : summarySegments.join(" · ");
+
   // A section that stops being operational on a refresh opens by itself (until
   // the visitor closes it again); it is never closed automatically.
   const previousStatus = useRef(section.status);
@@ -451,46 +482,45 @@ function SectionCard({
       {/* 12 px above and below the header, open or collapsed: the header
           sits at the same place in both states, and a collapsed card is a
           compact, centred row. */}
+      {/* Heading wraps the toggle button (WCAG-permitted "button inside
+          heading"): keyboard users get the toggle, screen-reader users get a
+          heading to navigate sections by. The heading's accessible name is
+          the section name; the summary lives inside the button so it is read
+          with the control, not repeated as a stray heading suffix. */}
       <CardHeader className="py-3">
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls={bodyId}
-          className="flex w-full items-center gap-3 text-left"
-          data-testid="status-section-toggle"
-          data-section-slug={section.slug}
-        >
-          <CardTitle className="flex-1 text-base font-semibold tracking-tight">
-            {section.name}
-          </CardTitle>
-          {counts && (
-            <>
-              <span
-                className={`inline-block h-2.5 w-2.5 rounded-full ${statusStyle(status).color}`}
-                data-testid="status-section-summary-dot"
-                data-status={status}
-              />
-              <span
-                className="text-sm text-muted-foreground"
-                data-testid="status-section-summary-count"
-                {...NO_TRANSLATE}
-              >
-                {noActiveChecks
-                  ? t("noActiveChecks")
-                  : t("sectionOperationalCount", {
-                      ok: counts.operational,
-                      total,
-                    })}
-              </span>
-            </>
-          )}
-          <ChevronRight
-            aria-hidden="true"
-            className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
-            data-testid="status-section-chevron"
-          />
-        </button>
+        <h2 className="text-base font-semibold tracking-tight">
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            className="flex w-full items-center gap-3 text-left"
+            data-testid="status-section-toggle"
+            data-section-slug={section.slug}
+          >
+            <span className="flex-1">{section.name}</span>
+            {counts && (
+              <>
+                <span
+                  className={`inline-block h-2.5 w-2.5 rounded-full ${statusStyle(status).color}`}
+                  data-testid="status-section-summary-dot"
+                  data-status={status}
+                />
+                <span
+                  className="text-sm font-normal text-muted-foreground"
+                  data-testid="status-section-summary-count"
+                >
+                  {summaryText}
+                </span>
+              </>
+            )}
+            <ChevronRight
+              aria-hidden="true"
+              className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
+              data-testid="status-section-chevron"
+            />
+          </button>
+        </h2>
       </CardHeader>
       {open && (
         <CardContent className="px-0 pb-0" id={bodyId}>
@@ -560,6 +590,8 @@ const MemoStatusUpdatesTimeline = memo(StatusUpdatesTimeline);
 export interface PageStages {
   detailsLoading: boolean;
   updatesLoading: boolean;
+  /** A widened "show older" fetch is in flight (button disabled meanwhile). */
+  olderLoading?: boolean;
   canShowOlder: boolean;
   showOlder: () => void;
 }
@@ -577,6 +609,19 @@ export function StatusPageView({
 }) {
   const { t } = useTranslation();
   const sections = page.sections ?? [];
+  // "Show older updates" focus management: after the visitor widens the
+  // updates window and the fetch settles, focus moves onto the newly revealed
+  // content (the timeline container) instead of dropping to <body> when the
+  // button unmounts — keyboard users must not lose their place.
+  const updatesListRef = useRef<HTMLDivElement>(null);
+  const allUpdatesShownRef = useRef<HTMLSpanElement>(null);
+  const [updatesWidened, setUpdatesWidened] = useState(false);
+  const olderLoading = stages?.olderLoading ?? false;
+  const canShowOlder = stages?.canShowOlder ?? false;
+  useEffect(() => {
+    if (!updatesWidened || olderLoading || canShowOlder) return;
+    (updatesListRef.current ?? allUpdatesShownRef.current)?.focus();
+  }, [updatesWidened, olderLoading, canShowOlder]);
   // Rows side by side need room: the page widens only when some section asks
   // for columns, so a one-column page renders exactly as before.
   const containerWidth = sections.some((s) => sectionColumns(s) > 1)
@@ -688,7 +733,15 @@ export function StatusPageView({
   }, [page.faviconUrl]);
 
   return (
-    <div className="min-h-screen">
+    <main id="main" tabIndex={-1} className="min-h-screen outline-none">
+      {/* Skip link: the first focusable element on the page, so a keyboard
+          visitor can jump past the brand bar straight to the content. */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+      >
+        {t("skipToContent")}
+      </a>
       {/* Operator-authored theme override. Rendered as a React TEXT CHILD, so
           React escapes it and a "</style>" in the payload cannot break out of
           the element — never dangerouslySetInnerHTML here. It sits first in
@@ -880,6 +933,15 @@ export function StatusPageView({
           </div>
         </div>
 
+        {/* Live announcer (sr-only): one polite message when the overall
+            status or the open-incident count changes on a poll — never on the
+            initial load. The visible hero stays non-live; see
+            status-announcer.tsx. */}
+        <StatusAnnouncer
+          overallStatus={overallStatus}
+          activeIncidentsCount={activeIncidents.length}
+        />
+
         {/* Open incidents. Rendered ABOVE the component grid: a visitor who
             arrived because something is broken should read the explanation
             before hunting for a red dot. Renders nothing when all is well. */}
@@ -935,7 +997,14 @@ export function StatusPageView({
               {t("status.recentUpdates")}
             </h2>
             {timelineUpdates.length > 0 ? (
-              <MemoStatusUpdatesTimeline updates={timelineUpdates} />
+              <div
+                ref={updatesListRef}
+                tabIndex={-1}
+                className="outline-none"
+                data-testid="updates-list"
+              >
+                <MemoStatusUpdatesTimeline updates={timelineUpdates} />
+              </div>
             ) : stages?.updatesLoading ? (
               <div
                 className="h-24 animate-pulse rounded bg-muted"
@@ -943,16 +1012,38 @@ export function StatusPageView({
                 aria-hidden="true"
               />
             ) : null}
-            {stages?.canShowOlder && (
+            {canShowOlder || (updatesWidened && olderLoading) ? (
+              // The button stays mounted while the widened fetch is in flight
+              // (disabled, "Loading...") so keyboard focus never drops to
+              // <body>; only once it settles without more updates is it
+              // replaced by the "all updates shown" note.
               <button
                 type="button"
-                onClick={stages.showOlder}
-                className="mt-4 text-sm text-primary hover:underline"
+                disabled={olderLoading}
+                onClick={() => {
+                  setUpdatesWidened(true);
+                  stages?.showOlder();
+                }}
+                className="mt-4 inline-flex min-h-6 items-center text-sm text-primary hover:underline disabled:opacity-60"
                 data-testid="show-older-updates"
               >
-                {t("status.showOlderUpdates")}
+                {olderLoading
+                  ? t("loading")
+                  : t("status.showOlderUpdates")}
               </button>
-            )}
+            ) : updatesWidened ? (
+              // The widened fetch settled and there is nothing older: say so,
+              // focusable (tabIndex=-1) so the effect above can land focus
+              // here when the timeline itself is empty.
+              <span
+                ref={allUpdatesShownRef}
+                tabIndex={-1}
+                className="mt-4 inline-flex min-h-6 items-center text-sm text-muted-foreground outline-none"
+                data-testid="all-updates-shown"
+              >
+                {t("allUpdatesShown")}
+              </span>
+            ) : null}
           </section>
         )}
 
@@ -1010,6 +1101,6 @@ export function StatusPageView({
           ) : null}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

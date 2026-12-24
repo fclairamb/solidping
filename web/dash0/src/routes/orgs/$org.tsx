@@ -37,6 +37,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { RouteFocus } from "@/components/layout/route-focus";
 import { AppSettingsHint } from "@/components/layout/app-settings-link";
 import { CredentialsEncryptionBanner } from "@/components/shared/credentials-encryption-banner";
 import { CapacityBanner } from "@/components/shared/capacity-banner";
@@ -1300,6 +1301,16 @@ function OrgLayout() {
   return (
     <LiveEventsProvider org={org}>
     <SidebarProvider defaultOpen={true}>
+      {/* First focusable element on every org page: one Tab from a fresh load
+          jumps straight past the sidebar and header into the page content. */}
+      <a
+        href="#main"
+        data-testid="skip-to-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-medium focus:shadow-md"
+      >
+        {t("skipToContent", { ns: "common" })}
+      </a>
+      <RouteFocus />
       <AppSidebar />
       <CommandMenu open={commandMenuOpen} onOpenChange={setCommandMenuOpen} />
       <ShortcutsHelp />

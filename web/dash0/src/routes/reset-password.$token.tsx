@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,8 @@ function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // The card's title doubles as the page heading; mirror it in the tab title.
+  useDocumentTitle(success ? t("passwordResetSuccess") : t("resetYourPassword"));
   const resetPassword = useResetPassword();
   // Where the visitor was going when they asked for the reset (saved by the
   // forgot-password page in this browser), so "Sign in" lands there.
@@ -69,8 +72,8 @@ function ResetPasswordPage() {
               <Logo size={64} />
             )}
           </div>
-          <CardTitle className="text-2xl">
-            {success ? t("passwordResetSuccess") : t("resetYourPassword")}
+          <CardTitle className="text-2xl" asChild>
+            <h1>{success ? t("passwordResetSuccess") : t("resetYourPassword")}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -79,7 +82,7 @@ function ResetPasswordPage() {
               <p className="text-muted-foreground">{t("canNowLogin")}</p>
               <Link
                 {...loginLinkFor(loginReturn)}
-                className="text-primary underline-offset-4 hover:underline text-sm"
+                className="text-primary underline underline-offset-4 hover:underline text-sm"
               >
                 {t("signIn")}
               </Link>

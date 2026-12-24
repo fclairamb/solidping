@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,8 @@ function ForgotPasswordPage() {
   const backToLogin = loginLinkFor(loginReturn);
   const [email, setEmail] = useState(emailParam ?? "");
   const [submitted, setSubmitted] = useState(false);
+  // The card's title doubles as the page heading; mirror it in the tab title.
+  useDocumentTitle(submitted ? t("checkYourEmail") : t("resetYourPassword"));
   const [error, setError] = useState<string | null>(null);
   const requestReset = useRequestPasswordReset();
 
@@ -82,8 +85,8 @@ function ForgotPasswordPage() {
               <Logo size={64} />
             )}
           </div>
-          <CardTitle className="text-2xl">
-            {submitted ? t("checkYourEmail") : t("resetYourPassword")}
+          <CardTitle className="text-2xl" asChild>
+            <h1>{submitted ? t("checkYourEmail") : t("resetYourPassword")}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -92,7 +95,7 @@ function ForgotPasswordPage() {
               <p className="text-muted-foreground">{t("resetLinkSent")}</p>
               <Link
                 {...backToLogin}
-                className="text-primary underline-offset-4 hover:underline text-sm"
+                className="text-primary underline underline-offset-4 hover:underline text-sm"
               >
                 {t("backToLogin")}
               </Link>
@@ -110,6 +113,7 @@ function ForgotPasswordPage() {
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -133,7 +137,7 @@ function ForgotPasswordPage() {
               <div className="text-center">
                 <Link
                   {...backToLogin}
-                  className="text-sm text-muted-foreground hover:underline"
+                  className="text-sm text-muted-foreground underline underline-offset-4 hover:underline"
                 >
                   {t("backToLogin")}
                 </Link>

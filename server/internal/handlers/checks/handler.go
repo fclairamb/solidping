@@ -96,6 +96,7 @@ const (
 type Handler struct {
 	base.HandlerBase
 	svc *Service
+	cfg *config.Config
 }
 
 // NewHandler creates a new checks handler.
@@ -103,6 +104,7 @@ func NewHandler(service *Service, cfg *config.Config) *Handler {
 	return &Handler{
 		HandlerBase: base.NewHandlerBase(cfg),
 		svc:         service,
+		cfg:         cfg,
 	}
 }
 

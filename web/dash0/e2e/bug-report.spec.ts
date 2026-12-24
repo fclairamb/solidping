@@ -241,6 +241,9 @@ async function submitAndGetPNG(page: Page): Promise<string> {
   });
   await page.getByTestId("feedback-submit").click();
   await expect.poll(() => png.length).toBeGreaterThan(0);
+  // The dialog closes once the response is in. Until then a new
+  // `feedback:open` is ignored, so hand back a closed dialog.
+  await expect(page.getByTestId("feedback-comment")).toBeHidden();
   return png;
 }
 
@@ -267,6 +270,9 @@ test.describe("Bug report annotations", () => {
   test("mobile: drawing a rect with pointer events changes the posted screenshot", async ({
     authenticatedPage,
   }) => {
+    // Two captures of the whole dashboard, each allowed CAPTURE_TIMEOUT: on a CI
+    // runner one took 15 s, so both do not fit in the default 30 s per test.
+    test.setTimeout(30_000 + 2 * CAPTURE_TIMEOUT);
     const page = authenticatedPage;
     await page.setViewportSize({ width: 375, height: 667 });
     await openDialog(page);

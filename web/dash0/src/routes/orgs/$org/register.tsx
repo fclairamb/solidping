@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +35,8 @@ function RegisterPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // The card's title doubles as the page heading; mirror it in the tab title.
+  useDocumentTitle(success ? t("auth:checkYourEmail") : t("auth:createAccount"));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,7 +89,9 @@ function RegisterPage() {
             <div className="flex justify-center mb-4">
               <CheckCircle2 className="h-12 w-12 text-green-500" />
             </div>
-            <CardTitle className="text-2xl">{t("auth:checkYourEmail")}</CardTitle>
+            <CardTitle className="text-2xl" asChild>
+              <h1>{t("auth:checkYourEmail")}</h1>
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-center">
             <p className="text-muted-foreground mb-4" data-testid="register-confirmation-message">
@@ -100,7 +105,7 @@ function RegisterPage() {
               to="/orgs/$org/login"
               params={{ org }}
               search={{ session_expired: false, returnTo: undefined }}
-              className="text-primary underline-offset-4 hover:underline text-sm"
+              className="text-primary underline underline-offset-4 hover:underline text-sm"
             >
               {t("auth:backToLogin")}
             </Link>
@@ -119,7 +124,9 @@ function RegisterPage() {
           <div className="mb-4 hidden justify-center lg:flex">
             <Logo size={64} />
           </div>
-          <CardTitle className="text-2xl">{t("auth:createAccount")}</CardTitle>
+          <CardTitle className="text-2xl" asChild>
+            <h1>{t("auth:createAccount")}</h1>
+          </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
             {t("auth:signUpForSolidPing")}
           </p>
@@ -166,6 +173,7 @@ function RegisterPage() {
               <Input
                 id="name"
                 type="text"
+                autoComplete="name"
                 placeholder={t("auth:yourNamePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -178,6 +186,7 @@ function RegisterPage() {
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 placeholder={t("auth:emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -220,7 +229,7 @@ function RegisterPage() {
               to="/orgs/$org/login"
               params={{ org }}
               search={{ session_expired: false, returnTo: undefined }}
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-primary underline underline-offset-4 hover:underline"
             >
               {t("auth:signIn")}
             </Link>

@@ -310,9 +310,16 @@ statusPages:
   références d'un canal sont résolues **au moment où le manifeste est appliqué** et la valeur est
   stockée chiffrée comme tout secret de canal ; faire tourner le secret signifie réappliquer. Le
   plan masque les paramètres secrets. Une référence n'est acceptée que sous un paramètre que le
-  type de canal conserve chiffré (par exemple `auth_token` pour ntfy, `access_token` pour Slack) :
-  sous tout autre paramètre, comme une URL de webhook, l'apply est refusé, car ce paramètre est
-  stocké et exporté en clair.
+  type de canal conserve chiffré (par exemple `auth_token` pour ntfy, `access_token` pour Slack) ou
+  sous son URL de webhook : sous tout autre paramètre, comme les `headers` simples d'un webhook,
+  l'apply est refusé, car ce paramètre est stocké en clair.
+- **URL et en-têtes de webhook.** Un export garde le schéma et l'hôte d'une URL de webhook ainsi que
+  les noms des `headers` simples d'un webhook, et remplace le reste par `…` (les valeurs d'en-têtes
+  sont masquées depuis la version qui suit la v0.77.0). À l'apply, `…` signifie « garder la valeur
+  stockée », en-tête par en-tête : vous pouvez donc en changer un et laisser les autres masqués. Un
+  en-tête masqué sans valeur stockée est refusé : donnez-lui une vraie valeur. Un en-tête qui porte
+  un identifiant secret, comme `Authorization`, a sa place dans `secretHeaders`, qui est stocké
+  chiffré, n'est jamais exporté et accepte une référence `${env:NAME}` ou `${param:key}`.
 
 `sp checks export --all-kinds` (API : `GET /orgs/:org/export`) écrit les quatre genres depuis une
 organisation réelle. Les secrets sont omis (`secrets: stripped`) ; un canal ou une fenêtre sans

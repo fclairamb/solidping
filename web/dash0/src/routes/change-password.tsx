@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,6 +68,8 @@ function ForcedPasswordChangePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [askCurrent, setAskCurrent] = useState(false);
+  // The card's title doubles as the page heading; mirror it in the tab title.
+  useDocumentTitle(t("auth:mustChangePasswordTitle"));
   const askEmail = Boolean(user?.mustChangeEmail);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -116,7 +119,9 @@ function ForcedPasswordChangePage() {
           <div className="flex justify-center mb-4">
             <KeyRound className="h-12 w-12 text-brand" />
           </div>
-          <CardTitle className="text-2xl">{t("auth:mustChangePasswordTitle")}</CardTitle>
+          <CardTitle className="text-2xl" asChild>
+            <h1>{t("auth:mustChangePasswordTitle")}</h1>
+          </CardTitle>
           <CardDescription>
             {t("auth:mustChangePasswordSubtitle")}
           </CardDescription>
@@ -234,7 +239,7 @@ function ForcedPasswordChangePage() {
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+                className="text-sm text-muted-foreground underline underline-offset-4 hover:underline"
                 data-testid="forced-password-signout"
               >
                 {t("auth:mustChangePasswordSignOut")}

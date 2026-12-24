@@ -95,6 +95,48 @@ Semantics:
   Consumers needing an exact, immediately consistent count should read
   `pagination.total` from the list endpoint instead.
 
+### GET /api/v1/orgs/:org/checks/recent-failures
+One entry per check with a failed run lately, incident or not (spec
+2026-12-24-01). Auth: required
+
+Parameters: `q`, `status`, `type`, `checkGroupUid`, `labels` (as on the list,
+same 400s; `status` is the check's current status) and `limit` (number of
+checks, default 10, max 50).
+
+```json
+{
+  "data": [
+    {
+      "checkUid": "…", "checkName": "Billing database", "checkSlug": "billing-db",
+      "checkType": "postgresql", "checkStatus": "up", "checkEnabled": true,
+      "failureCount": 2,
+      "incident": null,
+      "failures": [
+        { "uid": "…", "periodStart": "2026-12-24T17:51:08Z", "status": "down",
+          "failureReason": "connection refused", "region": "us-east", "durationMs": 12 }
+      ]
+    }
+  ],
+  "total": 5,
+  "window": { "periodStartAfter": "2026-12-23T18:05:00Z", "hours": 24 }
+}
+```
+
+Semantics:
+- **Failed run**: a raw result in `down`, `timeout` or `error`. `warning`,
+  `degraded` and `abandoned` are not failures.
+- **Window**: the last 24 hours, or the raw results retention when shorter.
+- **Scope**: non-deleted, non-internal, non-template checks matching the filter,
+  without the samples that never worked. Disabled checks stay.
+- **Order**: checks without an active incident first, then the others, each by
+  latest failure; ties on the check uid. `total` counts them before `limit`.
+- **Maintenance**: follows the org's `availability.exclude_maintenance`.
+- `failures`: the 5 newest failed runs. `failureReason` is the text of the
+  results API.
+- `incident`: the most recent incident of the check open at some point in the
+  window, else `null`.
+- Not cached; served by the partial index `results_raw_failed_idx`.
+
 ### POST /api/v1/orgs/:org/checks
 Create a new check. Type can be inferred from the config URL. Name and slug are auto-generated if omitted. Auth: required
 

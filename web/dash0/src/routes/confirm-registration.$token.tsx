@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -29,6 +30,14 @@ function ConfirmRegistrationPage() {
   // log in rather than imply confirmation itself failed (spec
   // 2026-08-29-06).
   const [accountCreatedNoSession, setAccountCreatedNoSession] = useState(false);
+  // Keep the tab title in step with the card's title.
+  useDocumentTitle(
+    error
+      ? (accountCreatedNoSession ? t("confirm.sessionFailed") : t("confirm.failed"))
+      : confirmed
+        ? t("confirm.confirmed")
+        : t("confirm.verifying"),
+  );
   // Guards against StrictMode's dev double-invoke of this effect (mount →
   // cleanup → remount, synchronously, before `confirmRegistration.isPending`
   // has had a chance to flip): a `useState`-derived guard is not enough
@@ -111,7 +120,7 @@ function ConfirmRegistrationPage() {
                 <Link
                   to="/login"
                   search={{ returnTo: undefined }}
-                  className="text-primary underline-offset-4 hover:underline text-sm"
+                  className="text-primary underline underline-offset-4 hover:underline text-sm"
                 >
                   {t("signIn")}
                 </Link>

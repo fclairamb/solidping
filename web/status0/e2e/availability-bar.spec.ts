@@ -270,7 +270,13 @@ function pctText(index: number) {
 // picks it deterministically, and still behaves correctly when nothing
 // matches (e.g. asserting a closed tooltip's text is gone).
 function pctLocator(page: Page, index: number) {
-  return page.getByText(`${pctText(index)}%`, { exact: false }).first();
+  // Scope to the tooltip popper: the accessible data table now also carries
+  // percentage text (in the DOM, sr-only), so an unscoped text match could
+  // hit a table cell instead of the hover tooltip.
+  return page
+    .locator("[data-radix-popper-content-wrapper]")
+    .getByText(`${pctText(index)}%`, { exact: false })
+    .first();
 }
 
 test("availability bar tooltip tracks the hovered segment as the pointer travels along the bar", async ({

@@ -11,6 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
+	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
 	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
@@ -104,6 +105,14 @@ func (s *Service) exportChannels(ctx context.Context, org *models.Organization, 
 		for _, key := range credentials.ConnectionURLCredentialFields(row.Type) {
 			if raw, ok := settings[key].(string); ok && raw != "" {
 				settings[key] = notifications.MaskCredentialURL(raw)
+			}
+		}
+
+		// Same for the plain headers, which can carry an Authorization: the
+		// names stay, the values do not (see substituteMaskedHeaders).
+		for _, key := range credentials.ConnectionCredentialHeaderFields(row.Type) {
+			if masked := integrations.MaskHeaderValues(settings[key]); masked != nil {
+				settings[key] = masked
 			}
 		}
 

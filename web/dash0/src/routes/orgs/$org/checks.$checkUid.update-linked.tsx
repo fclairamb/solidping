@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { toast } from "sonner";
 
 import type { TemplatePropagationEntry, TemplatePropagationResult } from "@/api/hooks";
@@ -27,6 +28,7 @@ function selectable(entry: TemplatePropagationEntry): boolean {
 
 function UpdateLinkedChecksPage() {
   const { t } = useTranslation(["checks", "common", "nav"]);
+  useDocumentTitle(t("templates.updateTitle"));
   const { org, checkUid } = Route.useParams();
   const { data: check, isLoading: checkLoading, error: checkError, refetch } = useCheck(org, checkUid);
   const plan = useTemplatePropagationPlan(org, checkUid);

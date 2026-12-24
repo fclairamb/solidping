@@ -50,6 +50,7 @@
   --color-primary-fill: var(--primary-fill);
   --color-primary-fill-foreground: var(--primary-fill-foreground);
   --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-muted: var(--brand-muted);
@@ -74,6 +75,14 @@
   /* Primary: electric blue. The link / active-tab text color, the focus
      ring and chart-1. Solid fills use --primary-fill. */
   --primary: oklch(0.55 0.22 262);
+  /* text-primary on the soft bg-primary/10 tint composites to only ~4.45:1
+     on the white card (4.2:1 on the page background) — just under the 4.5:1
+     WCAG AA bar for the small badge text that sits there. --primary-strong
+     darkens the same hue/chroma blue so text on the tint clears 4.5:1 in
+     both themes (5.0:1 on the tinted card, 4.7:1 on the tinted page).
+     text-primary stays for links and tabs on plain surfaces. Same hue and
+     chroma as --primary, only lightness drops (0.55 -> 0.52). */
+  --primary-strong: oklch(0.52 0.22 262);
   --primary-foreground: oklch(0.99 0 0);
 
   /* Brand: crimson/magenta — solidping.io identity. Reserved for chrome
@@ -216,6 +225,9 @@
      ~8:1 on the dark page. --primary-fill carries the saturated blue on
      buttons; a solid bg-primary fill keeps dark text (--primary-foreground). */
   --primary: oklch(0.72 0.15 252);
+  /* Dark's light --primary already clears 4.5:1 on the bg-primary/10 tint
+     (~6.5-7:1), so --primary-strong simply carries the same value. */
+  --primary-strong: oklch(0.72 0.15 252);
   --primary-foreground: oklch(0.16 0.03 262);
 
   --brand: oklch(0.65 0.2 5);

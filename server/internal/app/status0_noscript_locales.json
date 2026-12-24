@@ -25,7 +25,8 @@
     "hoursAgo": "{{count}}h ago",
     "today": "Today",
     "noData": "No data",
-    "disabledLastStatus": "Disabled, last status: {{status}}"
+    "disabledLastStatus": "Disabled, last status: {{status}}",
+    "legend": "Legend"
   },
   "ja": {
     "operational": "正常",
@@ -53,7 +54,8 @@
     "hoursAgo": "{{count}} 時間前",
     "today": "今日",
     "noData": "データなし",
-    "disabledLastStatus": "無効、最後のステータス: {{status}}"
+    "disabledLastStatus": "無効、最後のステータス: {{status}}",
+    "legend": "凡例"
   },
   "fr": {
     "operational": "Opérationnel",
@@ -81,7 +83,8 @@
     "hoursAgo": "il y a {{count}} h",
     "today": "Aujourd'hui",
     "noData": "Aucune donnée",
-    "disabledLastStatus": "Désactivé, dernier statut : {{status}}"
+    "disabledLastStatus": "Désactivé, dernier statut : {{status}}",
+    "legend": "Légende"
   },
   "de": {
     "operational": "Betriebsbereit",
@@ -109,7 +112,8 @@
     "hoursAgo": "vor {{count}} Std.",
     "today": "Heute",
     "noData": "Keine Daten",
-    "disabledLastStatus": "Deaktiviert, letzter Status: {{status}}"
+    "disabledLastStatus": "Deaktiviert, letzter Status: {{status}}",
+    "legend": "Legende"
   },
   "es": {
     "operational": "Operativo",
@@ -137,7 +141,8 @@
     "hoursAgo": "hace {{count}} h",
     "today": "Hoy",
     "noData": "Sin datos",
-    "disabledLastStatus": "Desactivado, último estado: {{status}}"
+    "disabledLastStatus": "Desactivado, último estado: {{status}}",
+    "legend": "Leyenda"
   },
   "zh": {
     "operational": "正常",
@@ -165,7 +170,8 @@
     "hoursAgo": "{{count}} 小时前",
     "today": "今天",
     "noData": "无数据",
-    "disabledLastStatus": "已禁用，上次状态：{{status}}"
+    "disabledLastStatus": "已禁用，上次状态：{{status}}",
+    "legend": "图例"
   },
   "ru": {
     "operational": "Работает",
@@ -193,7 +199,8 @@
     "hoursAgo": "{{count}} ч назад",
     "today": "Сегодня",
     "noData": "Нет данных",
-    "disabledLastStatus": "Отключено, последний статус: {{status}}"
+    "disabledLastStatus": "Отключено, последний статус: {{status}}",
+    "legend": "Легенда"
   },
   "pl": {
     "operational": "Działa",
@@ -221,7 +228,8 @@
     "hoursAgo": "{{count}} godz. temu",
     "today": "Dzisiaj",
     "noData": "Brak danych",
-    "disabledLastStatus": "Ostatni status przed wyłączeniem: {{status}}"
+    "disabledLastStatus": "Ostatni status przed wyłączeniem: {{status}}",
+    "legend": "Legenda"
   },
   "pt-BR": {
     "operational": "Operacional",
@@ -249,7 +257,8 @@
     "hoursAgo": "{{count}}h atrás",
     "today": "Hoje",
     "noData": "Sem dados",
-    "disabledLastStatus": "Desativado, último status: {{status}}"
+    "disabledLastStatus": "Desativado, último status: {{status}}",
+    "legend": "Legenda"
   },
   "pt-PT": {
     "operational": "Operacional",
@@ -277,7 +286,8 @@
     "hoursAgo": "há {{count}}h",
     "today": "Hoje",
     "noData": "Sem dados",
-    "disabledLastStatus": "Desativado, último estado: {{status}}"
+    "disabledLastStatus": "Desativado, último estado: {{status}}",
+    "legend": "Legenda"
   },
   "ko": {
     "operational": "정상",
@@ -305,7 +315,8 @@
     "hoursAgo": "{{count}}시간 전",
     "today": "오늘",
     "noData": "데이터 없음",
-    "disabledLastStatus": "비활성, 마지막 상태: {{status}}"
+    "disabledLastStatus": "비활성, 마지막 상태: {{status}}",
+    "legend": "범례"
   },
   "it": {
     "operational": "Operativo",
@@ -333,7 +344,8 @@
     "hoursAgo": "{{count}}h fa",
     "today": "Oggi",
     "noData": "Nessun dato",
-    "disabledLastStatus": "Disattivato, ultimo stato: {{status}}"
+    "disabledLastStatus": "Disattivato, ultimo stato: {{status}}",
+    "legend": "Legenda"
   },
   "uk": {
     "operational": "Працює",
@@ -361,6 +373,7 @@
     "hoursAgo": "{{count}} год тому",
     "today": "Сьогодні",
     "noData": "Немає даних",
-    "disabledLastStatus": "Вимкнено, останній статус: {{status}}"
+    "disabledLastStatus": "Вимкнено, останній статус: {{status}}",
+    "legend": "Легенда"
   }
 }

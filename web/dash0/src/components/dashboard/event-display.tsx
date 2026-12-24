@@ -55,7 +55,7 @@ const TONE_EMERALD =
   "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
 const TONE_AMBER = "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400";
 // Configuration / informational events: the product blue (--primary).
-const TONE_PRIMARY = "border-primary/20 bg-primary/10 text-primary";
+const TONE_PRIMARY = "border-primary/20 bg-primary/10 text-primary-strong";
 const TONE_VIOLET = "border-violet-500/20 bg-violet-500/10 text-violet-700 dark:text-violet-400";
 const TONE_SLATE = "border-slate-500/20 bg-slate-500/10 text-slate-700 dark:text-slate-400";
 

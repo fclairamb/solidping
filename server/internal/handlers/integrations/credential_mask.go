@@ -52,7 +52,7 @@ func MaskCredentials(resp *IntegrationResponse) {
 	}
 
 	for _, key := range credentials.ConnectionCredentialHeaderFields(connType) {
-		if masked := maskHeaderValues(resp.Settings[key]); masked != nil {
+		if masked := MaskHeaderValues(resp.Settings[key]); masked != nil {
 			resp.Settings[key] = masked
 			resp.Masked = true
 		}
@@ -68,9 +68,10 @@ func MaskCredentials(resp *IntegrationResponse) {
 	}
 }
 
-// maskHeaderValues returns a header map with every value replaced by the mask,
-// or nil when the value is not a non-empty header map.
-func maskHeaderValues(value any) map[string]any {
+// MaskHeaderValues returns a header map with every value replaced by the mask,
+// or nil when the value is not a non-empty header map. The manifest export uses
+// it too, so both hide the same thing.
+func MaskHeaderValues(value any) map[string]any {
 	var names []string
 
 	switch headers := value.(type) {

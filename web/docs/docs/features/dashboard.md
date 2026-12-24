@@ -31,7 +31,7 @@ Probes recorded during a planned [maintenance window](./maintenance-windows.md#d
 The bar under the page header is the filter bar of the checks page: a search
 on the check name and slug, then the status, type, group and label filters.
 It scopes everything below it, like the availability window: the **Checks**
-card lists only the matching checks, and the banner and the counters (the
+and [Recent failures](#recent-failures) cards list only the matching checks, and the banner and the counters (the
 number of checks, the checks down, the availability) are computed on them by
 the server, so the number of checks always equals the number of rows. A
 **Filtered** badge next to the organization name says the page shows part of
@@ -55,6 +55,39 @@ The counters come from
 `GET /api/v1/orgs/{org}/checks/stats`, which takes the
 same `q`, `status`, `type`, `checkGroupUid` and `labels` parameters as the
 checks list.
+
+## Recent failures
+
+*Since v0.78.*
+
+The **Recent failures** card lists the checks that failed in the last 24 hours,
+one row per check, whether or not an incident opened. It is where a short
+failure that recovered before the
+[confirmation period](./incidents.md) ran out still shows, with its reason.
+
+A failed run is a result in **down**, **timeout** or **error**. Warnings,
+degraded and abandoned runs are not failures.
+
+Each row shows the time of the latest failure, the check, its type, the reason,
+the number of failed runs, the incident (`#42`) if one was open in the window,
+and the current status: **Up** means the check recovered. Expand a row to see
+its last 5 failed runs, and click one to open its result.
+
+The checks without an active incident come first, then those with one, each
+part by latest failure, so a large outage does not hide the short failures. The
+card shows 10 checks and says when there are more.
+
+The window is always 24 hours, whatever the availability selector says. If your
+server keeps raw results for a shorter time (see
+[data retention](../configuration/data-retention.md)), the window is that time.
+
+Runs recorded during a [maintenance window](./maintenance-windows.md#dashboard-availability)
+are left out when the organization excludes maintenance from availability (the
+default), so the count can be lower than the number of failed runs on the check
+page.
+
+The card follows the [filters](#filters). It is read from
+`GET /api/v1/orgs/{org}/checks/recent-failures`.
 
 ## Checks
 

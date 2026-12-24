@@ -87,7 +87,7 @@ export function CollapsibleSection({
             {customized ? (
               <span
                 data-testid="section-customized-badge"
-                className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary-strong"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                 {t("customized")}

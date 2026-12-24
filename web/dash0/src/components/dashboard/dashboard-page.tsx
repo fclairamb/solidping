@@ -29,6 +29,7 @@ import {
   useCheckGroups,
   useCheckStatsAvailability,
   useCheckStatsCounts,
+  useRecentFailures,
   useIncidents,
   useInfiniteChecks,
   useOrgAvailabilityBucketsPages,
@@ -81,6 +82,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UptimeStrip, type UptimeBucket } from "@/components/ui/uptime-strip";
 import { MyOnCallWidget } from "@/components/dashboard/my-on-call";
+import { RecentFailuresCard } from "@/components/dashboard/recent-failures-card";
+import { SectionError } from "@/components/dashboard/section-error";
 import { ChecksFilterBar } from "@/components/checks/checks-filter-bar";
 import {
   checksFiltersLinkSearch,
@@ -290,6 +293,14 @@ export function OrgDashboardPage({
     filter: statsFilter,
     enabled: filterReady,
   });
+  // One row per check with a failed run lately (spec 2026-12-24-01), following
+  // the same filters as the checks card. Not refetched on each result hint: a
+  // poll bounds its staleness, status transitions invalidate it.
+  const recentFailuresQuery = useRecentFailures(org, {
+    refetchInterval: stretchWhileLive(RESULT_POLL_MS, checksLive),
+    filter: statsFilter,
+    enabled: filterReady,
+  });
   const incidentsQuery = useIncidents(org, {
     state: "active",
     size: 5,
@@ -396,6 +407,7 @@ export function OrgDashboardPage({
     availabilityQuery.refetch();
     incidentsQuery.refetch();
     hourlyResultsQuery.refetch();
+    recentFailuresQuery.refetch();
   };
 
   const isRefetching =
@@ -404,7 +416,8 @@ export function OrgDashboardPage({
     statsQuery.isRefetching ||
     availabilityQuery.isRefetching ||
     incidentsQuery.isRefetching ||
-    hourlyResultsQuery.isRefetching;
+    hourlyResultsQuery.isRefetching ||
+    recentFailuresQuery.isRefetching;
 
   const latestUpdate = Math.max(
     checksQuery.dataUpdatedAt || 0,
@@ -413,6 +426,7 @@ export function OrgDashboardPage({
     availabilityQuery.dataUpdatedAt || 0,
     incidentsQuery.dataUpdatedAt || 0,
     hourlyResultsQuery.dataUpdatedAt || 0,
+    recentFailuresQuery.dataUpdatedAt || 0,
   );
   const updatedLabel =
     latestUpdate > 0
@@ -667,6 +681,18 @@ export function OrgDashboardPage({
           ) : null}
 
           <MyOnCallWidget org={org} />
+
+          {/* Under a filter that matches no check, the no-match card already
+              says it. */}
+          {noMatch ? null : (
+            <RecentFailuresCard
+              org={org}
+              response={recentFailuresQuery.data}
+              isError={recentFailuresQuery.isError}
+              onRetry={() => recentFailuresQuery.refetch()}
+              tickNow={tickNow}
+            />
+          )}
 
           {/* Same as the availability tile: under no-match the query is
               disabled and would pend forever — the card's empty row is the
@@ -935,22 +961,6 @@ const BANNER_TONE = {
 } as const;
 const BANNER_LINK = "cursor-pointer transition-shadow hover:shadow-card-hover";
 
-interface SectionErrorProps {
-  onRetry: () => void;
-}
-
-function SectionError({ onRetry }: SectionErrorProps) {
-  const { t } = useTranslation("dashboard");
-  return (
-    <div className="flex items-center justify-between rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-      <span>{t("errors.section")}</span>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {t("errors.retry")}
-      </Button>
-    </div>
-  );
-}
-
 // Height of one row of the checks card (py-2.5 around a 20px line, plus the
 // 1px divider). The rows are laid out with `content-visibility: auto`, so the
 // browser skips the layout and paint of the rows outside the viewport and
@@ -1099,10 +1109,16 @@ function ChecksGlanceList({
                       <button>s inside an <a> — invalid nested interactive
                       content that axe (nested-interactive) and screen
                       readers both reject. */}
+                  {/* A disabled check still reads as paused: the uptime
+                     strip desaturates (grayscale on the strip wrapper only),
+                     the check name/dot/type/latency step down to muted
+                     foreground, and the status badge turns neutral muted —
+                     all without opacity dimming, which dragged rendered
+                     colors under the 4.5:1 text-contrast bar. The badge is
+                     never inside the filtered subtree, so its computed
+                     colors match the rendered pixels. */}
                   <div
-                    className={`flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6 ${
-                      isDisabled ? "opacity-60" : ""
-                    }`}
+                    className="flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6"
                   >
                   <Link
                     to="/orgs/$org/checks/$checkUid"
@@ -1125,7 +1141,12 @@ function ChecksGlanceList({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium text-foreground">
+                        <span
+                          data-testid="glance-check-name"
+                          className={`truncate text-sm font-medium ${
+                            isDisabled ? "text-muted-foreground" : "text-foreground"
+                          }`}
+                        >
                           {check.name || check.slug || check.uid}
                         </span>
                         <span className="hidden shrink-0 rounded border px-1.5 py-px font-mono text-[10px] uppercase text-muted-foreground md:inline-flex">
@@ -1135,7 +1156,11 @@ function ChecksGlanceList({
                     </div>
                   </Link>
 
-                    <div className="relative z-10 hidden min-w-0 flex-1 items-center px-2 sm:flex">
+                    <div
+                      className={`relative z-10 hidden min-w-0 flex-1 items-center px-2 sm:flex ${
+                        isDisabled ? "grayscale" : ""
+                      }`}
+                    >
                       {uptime?.buckets && uptime.buckets.length > 0 ? (
                         <UptimeStrip
                           buckets={uptime.buckets}
@@ -1177,7 +1202,19 @@ function ChecksGlanceList({
                       <span className="w-14 text-right font-mono text-xs tabular-nums text-muted-foreground">
                         {latencyMs !== undefined ? `${Math.round(latencyMs)}ms` : "—"}
                       </span>
-                      <StatusBadge status={status} className="shrink-0" />
+                      {/* Disabled checks show a neutral (non-green) badge:
+                          bg-muted/text-muted-foreground override the status
+                          variant's colors in the final tailwind-merge class
+                          list, so the gray badge's computed colors are the
+                          rendered ones and clear 4.5:1 in both themes. */}
+                      <StatusBadge
+                        status={status}
+                        className={cn(
+                          "shrink-0",
+                          isDisabled &&
+                            "border-transparent bg-muted text-muted-foreground",
+                        )}
+                      />
                     </div>
                   </div>
                 </div>
