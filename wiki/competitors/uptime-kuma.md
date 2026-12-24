@@ -84,7 +84,7 @@ How to read the 34 (`websocket-upgrade` is in two groups, counted once):
 
 ### Monitoring Features
 
-- **Ultra-short intervals**: 20-second minimum check interval
+- **Ultra-short intervals**: 1-second minimum check interval (`MIN_INTERVAL_SECOND`, read in 2.5.13; it was 20 seconds in older versions)
 - **SSL/TLS monitoring**: Certificate expiration tracking
 - **Keyword matching**: Search for text in responses
 - **JSON validation**: JSONPath queries on API responses
@@ -326,7 +326,7 @@ curl https://your-kuma.com/api/push/your_push_key?status=up&msg=OK&ping=100
 **Common Settings**:
 - **Name**: Monitor display name
 - **URL/Host**: Target to monitor
-- **Interval**: Check frequency (20s minimum)
+- **Interval**: Check frequency (1s minimum in 2.5.13, 20s before)
 - **Retries**: Number of retries before marking down
 - **Timeout**: Request timeout
 - **Tags**: Organize monitors
@@ -393,7 +393,7 @@ curl https://your-kuma.com/api/push/your_push_key?status=up&msg=OK&ping=100
 ### Features
 7. ✅ **90+ notifications**: Extensive notification support via Apprise
 8. ✅ **34 monitor types**: databases, message queues, SNMP, gRPC, real browser (corrected 2026-11-29; this line read "13")
-9. ✅ **20-second intervals**: Fast check frequency
+9. ✅ **Intervals down to 1 second**: Fast check frequency (corrected 2026-12-24; this line read "20-second")
 10. ✅ **Status pages**: Multiple public status pages
 11. ✅ **Certificate monitoring**: SSL expiration tracking
 12. ✅ **Docker monitoring**: Container health checks
@@ -459,7 +459,7 @@ Both are:
 1. **95k stars**: Massive community and maturity
 2. **Beautiful UI**: Modern Vue 3 reactive interface
 3. **90+ notifications**: Extensive Apprise integration
-4. **20-second intervals**: Faster than typical 1-minute
+4. **Intervals down to 1 second**: SolidPing accepts 10 seconds at the shortest for HTTP (corrected 2026-12-24)
 5. **34 monitor types**: PM2, Tailscale ping, RADIUS, Globalping and GameDig have no SolidPing equivalent (corrected 2026-11-29)
 6. **Multi-language**: 20+ language translations
 7. **Status pages**: Multiple public status pages

@@ -1,0 +1,108 @@
+diff --git a/server/internal/checkworker/worker.go b/server/internal/checkworker/worker.go
+index cc564ca..f2ee3c7 100644
+--- a/server/internal/checkworker/worker.go
++++ b/server/internal/checkworker/worker.go
+@@ -930,7 +930,7 @@ func (r *CheckWorker) fetcherLoop(ctx context.Context) {
+ 		}
+ 
+ 		// Fetch and distribute jobs if runners are available
+-		nextIn, err := r.fetchAndDistributeJobs(ctx, logger)
++		nextIn, linger, err := r.fetchAndDistributeJobs(ctx, logger)
+ 		if err != nil {
+ 			if errors.Is(err, context.Canceled) {
+ 				return
+@@ -949,6 +949,16 @@ func (r *CheckWorker) fetcherLoop(ctx context.Context) {
+ 			continue
+ 		}
+ 
++		// Let the runners that finish meanwhile share the next claim.
++		select {
++		case <-ctx.Done():
++			return
++		case <-checkCreatedChan:
++			// A new check does not wait for the batch.
++			continue
++		case <-time.After(linger):
++		}
++
+ 		// Wait for next trigger
+ 		select {
+ 		case <-ctx.Done():
+@@ -963,6 +973,35 @@ func (r *CheckWorker) fetcherLoop(ctx context.Context) {
+ 	}
+ }
+ 
++// maxClaimLinger bounds claimLinger: how long a slow-lane job already due can
++// wait for a free runner the fetcher has not looked at yet.
++const maxClaimLinger = time.Second
++
++// claimLinger is how long the fetcher waits before its next claim. A pool that
++// is always full of jobs parked until their time frees one runner at a time,
++// and each of them used to cost a whole claim transaction for one job. When
++// the jobs just claimed are ahead of their schedule there is time to wait for
++// more runners: half the lead of the least early one, so that the jobs behind
++// it, due later, are still claimed early. Nothing claimed, or a job already
++// due: no wait.
++func claimLinger(jobs []*models.CheckJob, now time.Time) time.Duration {
++	if len(jobs) == 0 {
++		return 0
++	}
++
++	linger := maxClaimLinger
++
++	for _, job := range jobs {
++		if job.ScheduledAt == nil {
++			return 0
++		}
++
++		linger = min(linger, job.ScheduledAt.Sub(now)/2)
++	}
++
++	return max(linger, 0)
++}
++
+ // claimRetryDelay is how long the fetcher backs off after a failed claim
+ // before it tries again.
+ const claimRetryDelay = 5 * time.Second
+@@ -1084,12 +1123,12 @@ func (r *CheckWorker) advertisedBuiltinTypes() []string {
+ // fetcher in that case).
+ func (r *CheckWorker) fetchAndDistributeJobs(
+ 	ctx context.Context, logger *slog.Logger,
+-) (time.Duration, error) {
++) (time.Duration, time.Duration, error) {
+ 	available := int(r.availableRunners.Load())
+ 
+ 	if available == 0 {
+ 		logger.DebugContext(ctx, "All runners busy, waiting for completion")
+-		return 0, nil
++		return 0, 0, nil
+ 	}
+ 
+ 	// Per-lane reservation (spec 2026-07-01-03 D3): fast may fill every free
+@@ -1115,7 +1154,7 @@ func (r *CheckWorker) fetchAndDistributeJobs(
+ 	if err != nil {
+ 		r.logClaimError(ctx, logger, err, time.Since(fetchStart))
+ 
+-		return 0, err
++		return 0, 0, err
+ 	}
+ 	r.outage.noteRecovered(ctx, logger)
+ 
+@@ -1132,7 +1171,7 @@ func (r *CheckWorker) fetchAndDistributeJobs(
+ 		case r.jobsChan <- job:
+ 			// Job delivered to a runner
+ 		case <-ctx.Done():
+-			return 0, ctx.Err()
++			return 0, 0, ctx.Err()
+ 		}
+ 	}
+ 
+@@ -1142,7 +1181,7 @@ func (r *CheckWorker) fetchAndDistributeJobs(
+ 			"available_runners", available)
+ 	}
+ 
+-	return nextIn, nil
++	return nextIn, claimLinger(jobs, time.Now()), nil
+ }
+ 
+ // recordClaimOutcome counts one claim under solidping_claim_jobs_result_total.

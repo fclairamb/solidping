@@ -2,7 +2,7 @@
 	build-cli install-cli clean clean-all run run-test dev dev-test dev-saas dev-browser dev-dash0 dev-status0 dev-docs dev-backend \
 	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-docs-media lint-i18n lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
 	showcase showcase-terminal showcase-cut showcase-take showcase-stills showcase-mqtt-listening \
-	build-loadgen bench-checks bench-checks-sqlite bench-checks-postgres \
+	build-loadgen bench-checks bench-checks-sqlite bench-checks-postgres bench-compare \
 	build-scenario scenario-test
 .DEFAULT_GOAL := build
 
@@ -285,6 +285,15 @@ bench-memory: build-backend build-membench ## Measure memory (see wiki/runbooks/
 		-out-dir $(BENCH_OUT) \
 		$(if $(BENCH_MEM_COMPARE),-compare $(BENCH_MEM_COMPARE),) \
 		$(if $(BENCH_MEM_ASSERT),-assert-max $(BENCH_MEM_ASSERT),)
+
+# Benchmark against Uptime Kuma: official images in Docker, about 6 h with the
+# defaults. Options: `cd server && go run ./cmd/comparebench -h`.
+BENCH_COMPARE_ARGS ?=
+
+bench-compare: ## Compare the resource usage with Uptime Kuma (protocol: wiki/competitors/benchmark-uptime-kuma/)
+	@mkdir -p bin
+	@cd $(BACK_DIR) && go build -o ../bin/comparebench ./cmd/comparebench
+	./bin/comparebench -out-dir $(BENCH_OUT) $(BENCH_COMPARE_ARGS)
 
 run: build ## Build and run the application
 	@echo "Running application..."

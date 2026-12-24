@@ -1,0 +1,260 @@
+{
+  "startedAt": "2026-12-24T15:36:42.664492819Z",
+  "host": {
+    "kernel": "6.18.44-fc-v5705",
+    "os": "Ubuntu 24.04.5 LTS",
+    "arch": "x86_64",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpus": "4",
+    "memoryBytes": "16868503552",
+    "docker": "29.10.2",
+    "cgroupVersion": "1",
+    "images": {
+      "acme/solidping:all": "sha256:5f144008abb9278289c0a2d24ca9b490ed77f8062064723fdcd2ac790214ec2a",
+      "acme/solidping:base": "sha256:54258a7e44becc9100b300420abeedf9f12054f41f55f467b822484366063026",
+      "postgres:19.0": "sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8"
+    }
+  },
+  "settings": {
+    "interval": 20000000000,
+    "warmUp": 40000000000,
+    "window": 60000000000,
+    "targetLatency": 20000000,
+    "repetitions": 3,
+    "limitsPerContainer": {
+      "cpus": "2",
+      "memory": "1g",
+      "cpuset": "0,1"
+    }
+  },
+  "runs": [
+    {
+      "stack": "solidping-postgres@acme/solidping:base",
+      "image": "acme/solidping:base",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-24T15:36:42.729373529Z",
+      "loadAverage": "0.31 0.31 0.54 1/209 8679",
+      "windowSeconds": 60.005280884,
+      "readySeconds": 1.564568221,
+      "seedSeconds": 7.018182242,
+      "app": {
+        "cores": 0.09586977347904704,
+        "anonMiB": 36.80078125,
+        "workingSetMiB": 108.36328125,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.14536654590130757,
+        "anonMiB": 39.8671875,
+        "workingSetMiB": 125.39453125,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1495,
+        "expected": 1500.1320221,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.374763,
+        "gapErrorP99Ms": 977.775047,
+        "gapErrorMaxMs": 978.654015,
+        "missedTicks": 0,
+        "busiestSecond": 39
+      },
+      "newConnections": 1495,
+      "probesServed": 3063,
+      "resultsStored": 3063,
+      "databaseMiB": 17.36575222015381
+    },
+    {
+      "stack": "solidping-postgres@acme/solidping:all",
+      "image": "acme/solidping:all",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-24T15:38:34.197433298Z",
+      "loadAverage": "0.63 0.45 0.56 3/209 9372",
+      "windowSeconds": 60.005086179,
+      "readySeconds": 1.75082084,
+      "seedSeconds": 8.241483916,
+      "app": {
+        "cores": 0.07276632929977092,
+        "anonMiB": 35.796875,
+        "workingSetMiB": 107.515625,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.09409139458168984,
+        "anonMiB": 37.5,
+        "workingSetMiB": 94.40625,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1501,
+        "expected": 1500.127154475,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.55839,
+        "gapErrorP99Ms": 977.370389,
+        "gapErrorMaxMs": 978.178876,
+        "missedTicks": 0,
+        "busiestSecond": 38
+      },
+      "newConnections": 1501,
+      "probesServed": 3093,
+      "resultsStored": 3093,
+      "databaseMiB": 17.36575222015381
+    },
+    {
+      "stack": "solidping-postgres@acme/solidping:all",
+      "image": "acme/solidping:all",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 2,
+      "startedAt": "2026-12-24T15:40:26.869599717Z",
+      "loadAverage": "0.53 0.51 0.57 2/211 10065",
+      "windowSeconds": 60.005653212,
+      "readySeconds": 1.5634671999999998,
+      "seedSeconds": 8.182011704,
+      "app": {
+        "cores": 0.07268994488905339,
+        "anonMiB": 36.046875,
+        "workingSetMiB": 39.04296875,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.09364978686454284,
+        "anonMiB": 40.9609375,
+        "workingSetMiB": 98.02734375,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1497,
+        "expected": 1500.1413303,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.513104,
+        "gapErrorP99Ms": 977.345382,
+        "gapErrorMaxMs": 978.391457,
+        "missedTicks": 0,
+        "busiestSecond": 35
+      },
+      "newConnections": 1497,
+      "probesServed": 3083,
+      "resultsStored": 3083,
+      "databaseMiB": 17.36575222015381
+    },
+    {
+      "stack": "solidping-postgres@acme/solidping:base",
+      "image": "acme/solidping:base",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 2,
+      "startedAt": "2026-12-24T15:42:19.389995739Z",
+      "loadAverage": "0.53 0.54 0.58 1/213 10769",
+      "windowSeconds": 60.00630926,
+      "readySeconds": 1.606276549,
+      "seedSeconds": 8.584770341,
+      "app": {
+        "cores": 0.09882182164884726,
+        "anonMiB": 36.14453125,
+        "workingSetMiB": 38.5703125,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.14787786073672995,
+        "anonMiB": 36.93359375,
+        "workingSetMiB": 93.88671875,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1501,
+        "expected": 1500.1577315,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.381277,
+        "gapErrorP99Ms": 977.475112,
+        "gapErrorMaxMs": 978.502622,
+        "missedTicks": 0,
+        "busiestSecond": 33
+      },
+      "newConnections": 1501,
+      "probesServed": 3088,
+      "resultsStored": 3088,
+      "databaseMiB": 17.40481472015381
+    },
+    {
+      "stack": "solidping-postgres@acme/solidping:base",
+      "image": "acme/solidping:base",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 3,
+      "startedAt": "2026-12-24T15:44:12.311293076Z",
+      "loadAverage": "0.40 0.57 0.59 2/214 11457",
+      "windowSeconds": 60.00595086,
+      "readySeconds": 1.613088901,
+      "seedSeconds": 8.431253088,
+      "app": {
+        "cores": 0.10094869484729968,
+        "anonMiB": 36.625,
+        "workingSetMiB": 39.51953125,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.15009732442518997,
+        "anonMiB": 41.80859375,
+        "workingSetMiB": 97.82421875,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1500,
+        "expected": 1500.1487715,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.467734,
+        "gapErrorP99Ms": 977.483042,
+        "gapErrorMaxMs": 978.741705,
+        "missedTicks": 0,
+        "busiestSecond": 34
+      },
+      "newConnections": 1500,
+      "probesServed": 3081,
+      "resultsStored": 3081,
+      "databaseMiB": 17.37356472015381
+    },
+    {
+      "stack": "solidping-postgres@acme/solidping:all",
+      "image": "acme/solidping:all",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 3,
+      "startedAt": "2026-12-24T15:46:05.10686393Z",
+      "loadAverage": "0.54 0.55 0.58 2/214 12152",
+      "windowSeconds": 60.006153272,
+      "readySeconds": 1.650325256,
+      "seedSeconds": 8.893771474,
+      "app": {
+        "cores": 0.06864684938286134,
+        "anonMiB": 36.015625,
+        "workingSetMiB": 38.64453125,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.08830405121290343,
+        "anonMiB": 43.58203125,
+        "workingSetMiB": 100.2109375,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1497,
+        "expected": 1500.1538318,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.421159,
+        "gapErrorP99Ms": 977.658548,
+        "gapErrorMaxMs": 978.45063,
+        "missedTicks": 0,
+        "busiestSecond": 35
+      },
+      "newConnections": 1497,
+      "probesServed": 3092,
+      "resultsStored": 3092,
+      "databaseMiB": 17.36575222015381
+    }
+  ]
+}

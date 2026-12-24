@@ -1,0 +1,447 @@
+{
+  "startedAt": "2026-12-24T15:47:59.413656208Z",
+  "host": {
+    "kernel": "6.18.44-fc-v5705",
+    "os": "Ubuntu 24.04.5 LTS",
+    "arch": "x86_64",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpus": "4",
+    "memoryBytes": "16868503552",
+    "docker": "29.10.2",
+    "cgroupVersion": "1",
+    "images": {
+      "fclairamb/solidping:0.78.0": "sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72",
+      "louislam/uptime-kuma:2.5.13": "sha256:d4cc60d8f4f2b103425ae4206ddbb2f2cc8f01b3280c7b9f9b4f1a5dc9eb279e",
+      "mariadb:13.1.2": "sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c",
+      "postgres:19.0": "sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8"
+    }
+  },
+  "settings": {
+    "interval": 60000000000,
+    "warmUp": 90000000000,
+    "window": 120000000000,
+    "targetLatency": 20000000,
+    "repetitions": 3,
+    "limitsPerContainer": {
+      "cpus": "2",
+      "memory": "1g",
+      "cpuset": "0,1"
+    }
+  },
+  "runs": [
+    {
+      "stack": "solidping-sqlite",
+      "image": "fclairamb/solidping:0.78.0",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-24T15:47:59.486440042Z",
+      "loadAverage": "0.36 0.50 0.55 4/211 12989",
+      "windowSeconds": 120.003553944,
+      "readySeconds": 1.932568952,
+      "seedSeconds": 5.455292379,
+      "app": {
+        "cores": 0.05982962835300134,
+        "anonMiB": 46.84375,
+        "workingSetMiB": 122.015625,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0296162,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.50847,
+        "gapErrorP99Ms": 977.423125,
+        "gapErrorMaxMs": 978.174013,
+        "missedTicks": 0,
+        "busiestSecond": 16
+      },
+      "newConnections": 1000,
+      "probesServed": 2269,
+      "resultsStored": 2269,
+      "databaseMiB": 4.9375
+    },
+    {
+      "stack": "uptime-kuma-sqlite",
+      "image": "louislam/uptime-kuma:2.5.13",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-24T15:51:37.621484606Z",
+      "loadAverage": "0.27 0.38 0.49 2/211 13623",
+      "windowSeconds": 120.00765572,
+      "readySeconds": 3.546241627,
+      "seedSeconds": 10.071793247,
+      "app": {
+        "cores": 0.06986306366223116,
+        "anonMiB": 130.90234375,
+        "workingSetMiB": 145.58984375,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0637976666667,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 0.800524,
+        "gapErrorP99Ms": 30.367518,
+        "gapErrorMaxMs": 70.391132,
+        "missedTicks": 0,
+        "busiestSecond": 61
+      },
+      "newConnections": 1000,
+      "probesServed": 2000,
+      "resultsStored": 2000,
+      "databaseMiB": 0.80859375
+    },
+    {
+      "stack": "solidping-postgres",
+      "image": "fclairamb/solidping:0.78.0",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-24T15:55:26.093911379Z",
+      "loadAverage": "0.10 0.26 0.42 3/210 14009",
+      "windowSeconds": 120.005210876,
+      "readySeconds": 1.796911309,
+      "seedSeconds": 10.49265994,
+      "app": {
+        "cores": 0.041477686924352615,
+        "anonMiB": 37.39453125,
+        "workingSetMiB": 111.8984375,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.05563436477529732,
+        "anonMiB": 41.29296875,
+        "workingSetMiB": 126.40234375,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0434239666666,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.590424,
+        "gapErrorP99Ms": 977.600825,
+        "gapErrorMaxMs": 978.414965,
+        "missedTicks": 0,
+        "busiestSecond": 16
+      },
+      "newConnections": 1000,
+      "probesServed": 2284,
+      "resultsStored": 2284,
+      "databaseMiB": 16.89700222015381
+    },
+    {
+      "stack": "uptime-kuma-mariadb",
+      "image": "louislam/uptime-kuma:2.5.13",
+      "dbImage": "mariadb:13.1.2",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-24T15:59:11.143116467Z",
+      "loadAverage": "0.24 0.36 0.43 3/211 14813",
+      "windowSeconds": 120.005898626,
+      "readySeconds": 3.263034944,
+      "seedSeconds": 9.226160649,
+      "app": {
+        "cores": 0.06561199104905935,
+        "anonMiB": 130.32421875,
+        "workingSetMiB": 143.48828125,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.01636580593390144,
+        "anonMiB": 110.96484375,
+        "workingSetMiB": 143.3515625,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0491552166667,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 0.751075,
+        "gapErrorP99Ms": 21.31178,
+        "gapErrorMaxMs": 27.892443,
+        "missedTicks": 0,
+        "busiestSecond": 60
+      },
+      "newConnections": 1000,
+      "probesServed": 2000,
+      "resultsStored": 2000,
+      "databaseMiB": 1.828125
+    },
+    {
+      "stack": "uptime-kuma-sqlite",
+      "image": "louislam/uptime-kuma:2.5.13",
+      "monitors": 500,
+      "repetition": 2,
+      "startedAt": "2026-12-24T16:03:02.465424214Z",
+      "loadAverage": "0.51 0.35 0.40 2/215 15771",
+      "windowSeconds": 120.007898189,
+      "readySeconds": 3.278232052,
+      "seedSeconds": 9.858630146,
+      "app": {
+        "cores": 0.06850264801995716,
+        "anonMiB": 130.171875,
+        "workingSetMiB": 142.92578125,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0658182416666,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 0.69647,
+        "gapErrorP99Ms": 24.914939,
+        "gapErrorMaxMs": 68.490137,
+        "missedTicks": 0,
+        "busiestSecond": 60
+      },
+      "newConnections": 1000,
+      "probesServed": 2000,
+      "resultsStored": 2000,
+      "databaseMiB": 0.80859375
+    },
+    {
+      "stack": "solidping-postgres",
+      "image": "fclairamb/solidping:0.78.0",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 2,
+      "startedAt": "2026-12-24T16:06:50.441776691Z",
+      "loadAverage": "0.02 0.17 0.32 3/212 16159",
+      "windowSeconds": 120.005474271,
+      "readySeconds": 1.674559467,
+      "seedSeconds": 8.090735499,
+      "app": {
+        "cores": 0.043741640096966905,
+        "anonMiB": 38.0234375,
+        "workingSetMiB": 112.16796875,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.058871500736076186,
+        "anonMiB": 36.734375,
+        "workingSetMiB": 122.1015625,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.045618925,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.657212,
+        "gapErrorP99Ms": 977.234426,
+        "gapErrorMaxMs": 978.292111,
+        "missedTicks": 0,
+        "busiestSecond": 16
+      },
+      "newConnections": 1000,
+      "probesServed": 2263,
+      "resultsStored": 2263,
+      "databaseMiB": 16.90481472015381
+    },
+    {
+      "stack": "uptime-kuma-mariadb",
+      "image": "louislam/uptime-kuma:2.5.13",
+      "dbImage": "mariadb:13.1.2",
+      "monitors": 500,
+      "repetition": 2,
+      "startedAt": "2026-12-24T16:10:32.857339754Z",
+      "loadAverage": "0.24 0.21 0.30 2/214 17141",
+      "windowSeconds": 120.009200423,
+      "readySeconds": 3.530400107,
+      "seedSeconds": 10.346214595,
+      "app": {
+        "cores": 0.06829095269876155,
+        "anonMiB": 130.2109375,
+        "workingSetMiB": 142.953125,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.017104952951075697,
+        "anonMiB": 112.7421875,
+        "workingSetMiB": 145.6796875,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0766701916667,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 0.710507,
+        "gapErrorP99Ms": 15.576019,
+        "gapErrorMaxMs": 30.008871,
+        "missedTicks": 0,
+        "busiestSecond": 56
+      },
+      "newConnections": 1000,
+      "probesServed": 2000,
+      "resultsStored": 2000,
+      "databaseMiB": 1.78125
+    },
+    {
+      "stack": "solidping-sqlite",
+      "image": "fclairamb/solidping:0.78.0",
+      "monitors": 500,
+      "repetition": 2,
+      "startedAt": "2026-12-24T16:14:25.620171842Z",
+      "loadAverage": "0.30 0.26 0.30 3/216 18137",
+      "windowSeconds": 120.004787442,
+      "readySeconds": 1.971978031,
+      "seedSeconds": 5.379569499,
+      "app": {
+        "cores": 0.057726289813802,
+        "anonMiB": 46.25,
+        "workingSetMiB": 124.3671875,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.03989535,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.421133,
+        "gapErrorP99Ms": 977.644872,
+        "gapErrorMaxMs": 978.190824,
+        "missedTicks": 0,
+        "busiestSecond": 19
+      },
+      "newConnections": 1000,
+      "probesServed": 2282,
+      "resultsStored": 2282,
+      "databaseMiB": 4.93359375
+    },
+    {
+      "stack": "solidping-postgres",
+      "image": "fclairamb/solidping:0.78.0",
+      "dbImage": "postgres:19.0",
+      "monitors": 500,
+      "repetition": 3,
+      "startedAt": "2026-12-24T16:18:03.695264987Z",
+      "loadAverage": "0.03 0.16 0.25 1/210 18581",
+      "windowSeconds": 120.006335772,
+      "readySeconds": 1.6006892000000001,
+      "seedSeconds": 9.011684027,
+      "app": {
+        "cores": 0.04337252617477365,
+        "anonMiB": 37.70703125,
+        "workingSetMiB": 40.59375,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.05829119020942958,
+        "anonMiB": 40.7890625,
+        "workingSetMiB": 125.28125,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 999,
+        "expected": 1000.0527981,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.661847,
+        "gapErrorP99Ms": 977.6823,
+        "gapErrorMaxMs": 978.61653,
+        "missedTicks": 0,
+        "busiestSecond": 13
+      },
+      "newConnections": 999,
+      "probesServed": 2291,
+      "resultsStored": 2291,
+      "databaseMiB": 16.86575222015381
+    },
+    {
+      "stack": "uptime-kuma-mariadb",
+      "image": "louislam/uptime-kuma:2.5.13",
+      "dbImage": "mariadb:13.1.2",
+      "monitors": 500,
+      "repetition": 3,
+      "startedAt": "2026-12-24T16:21:47.071852488Z",
+      "loadAverage": "0.21 0.18 0.23 3/213 19378",
+      "windowSeconds": 120.009501377,
+      "readySeconds": 3.540408515,
+      "seedSeconds": 10.091925295,
+      "app": {
+        "cores": 0.06726658627229529,
+        "anonMiB": 131.078125,
+        "workingSetMiB": 143.6015625,
+        "throttledPeriods": 0
+      },
+      "db": {
+        "cores": 0.01672734295386233,
+        "anonMiB": 111.890625,
+        "workingSetMiB": 114.80078125,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0791781416667,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 0.656427,
+        "gapErrorP99Ms": 11.321622,
+        "gapErrorMaxMs": 23.265069,
+        "missedTicks": 0,
+        "busiestSecond": 56
+      },
+      "newConnections": 1000,
+      "probesServed": 2000,
+      "resultsStored": 2000,
+      "databaseMiB": 1.78125
+    },
+    {
+      "stack": "solidping-sqlite",
+      "image": "fclairamb/solidping:0.78.0",
+      "monitors": 500,
+      "repetition": 3,
+      "startedAt": "2026-12-24T16:25:40.214791924Z",
+      "loadAverage": "0.16 0.21 0.24 3/217 20388",
+      "windowSeconds": 120.003864828,
+      "readySeconds": 1.787418324,
+      "seedSeconds": 5.16559871,
+      "app": {
+        "cores": 0.058004353955619134,
+        "anonMiB": 46.9609375,
+        "workingSetMiB": 125.74609375,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1001,
+        "expected": 1000.0322069,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 22.395515,
+        "gapErrorP99Ms": 977.692923,
+        "gapErrorMaxMs": 978.380656,
+        "missedTicks": 0,
+        "busiestSecond": 15
+      },
+      "newConnections": 1001,
+      "probesServed": 2285,
+      "resultsStored": 2285,
+      "databaseMiB": 4.96484375
+    },
+    {
+      "stack": "uptime-kuma-sqlite",
+      "image": "louislam/uptime-kuma:2.5.13",
+      "monitors": 500,
+      "repetition": 3,
+      "startedAt": "2026-12-24T16:29:17.827690277Z",
+      "loadAverage": "0.06 0.15 0.21 3/213 20836",
+      "windowSeconds": 120.006939468,
+      "readySeconds": 3.784655418,
+      "seedSeconds": 10.765132928,
+      "app": {
+        "cores": 0.0680183592373273,
+        "anonMiB": 130.63671875,
+        "workingSetMiB": 143.52734375,
+        "throttledPeriods": 0
+      },
+      "schedule": {
+        "probes": 1000,
+        "expected": 1000.0578289,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 0.651213,
+        "gapErrorP99Ms": 29.532344,
+        "gapErrorMaxMs": 84.152788,
+        "missedTicks": 0,
+        "busiestSecond": 55
+      },
+      "newConnections": 1000,
+      "probesServed": 2000,
+      "resultsStored": 2000,
+      "databaseMiB": 0.80859375
+    }
+  ]
+}

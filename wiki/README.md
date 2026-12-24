@@ -222,6 +222,9 @@ Market analysis of uptime monitoring services.
 - [competitors/statuscake.md](competitors/statuscake.md) — StatusCake analysis (43 probe locations)
 - [competitors/upptime.md](competitors/upptime.md) — Upptime analysis (MIT; runs on GitHub Actions, Issues and Pages; HTTP + TCP, 5-minute schedule)
 - [competitors/uptime-kuma.md](competitors/uptime-kuma.md) — Uptime Kuma analysis (self-hosted, Vue.js)
+- Resource usage benchmark against Uptime Kuma — [benchmark-uptime-kuma/](competitors/benchmark-uptime-kuma/)
+  - [benchmark-uptime-kuma/README.md](competitors/benchmark-uptime-kuma/README.md) — Protocol, `make bench-compare`, what may be published
+  - [benchmark-uptime-kuma/results-2026-12-24.md](competitors/benchmark-uptime-kuma/results-2026-12-24.md) — First run (0.78.0 and 2.5.13), review of an earlier report, what SolidPing can improve
 - UptimeRobot — [uptimerobot/](competitors/uptimerobot/)
   - [uptimerobot/README.md](competitors/uptimerobot/README.md) — Index, at-a-glance, headline takeaways
   - [uptimerobot/api.md](competitors/uptimerobot/api.md) — API architecture, auth, rate limits, core v3 endpoints
