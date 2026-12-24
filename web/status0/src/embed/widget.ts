@@ -39,6 +39,26 @@
  *                  attribute entirely, keeps today's default linked
  *                  behavior — this is additive, so existing pasted snippets
  *                  are unaffected.
+ *   data-label-new-tab
+ *                  override for the screen-reader-only "(opens in a new
+ *                  tab)" hint appended inside linked pills.
+ *   data-updated-label
+ *                  override for the screen-reader-only staleness line (the
+ *                  `{mins}` placeholder is replaced with the number of
+ *                  minutes since the last successful poll).
+ *   data-poll-interval
+ *                  poll interval in milliseconds (default 60000, minimum
+ *                  200). Intended for tests and demos; production snippets
+ *                  should omit it.
+ *
+ * STALENESS. After two consecutive failed polls (network error, non-ok
+ * response, or unparseable body — ≈ 2 minutes at the default interval) the
+ * widget re-renders as the neutral "unknown" state instead of leaving the
+ * last status on screen indefinitely, and sets `data-stale="true"` on the
+ * shadow root as a CSS hook for embedders. A screen-reader-only line reports
+ * how long ago the last successful poll was. The next successful poll
+ * recovers automatically. Before any successful poll, two failures render
+ * the unknown pill (never a stale-looking success).
  *
  * SECURITY. This code executes on customer sites, so every value that reaches
  * the DOM is treated as hostile: labels come from host-page attributes, and
@@ -166,6 +186,17 @@ a.sp-pill:hover { border-color: var(--sp-dot-color); }
   box-shadow: 0 0 0 3px var(--sp-dot-halo);
 }
 .sp-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .sp-root.sp-size-sm .sp-pill { padding: 4px 9px; gap: 6px; font-size: 11px; }
 .sp-root.sp-size-sm .sp-dot { width: 7px; height: 7px; }
 .sp-root.sp-size-lg .sp-pill { padding: 8px 16px; gap: 10px; font-size: 15px; }
@@ -334,8 +365,36 @@ function readLinkEnabled(script: HTMLScriptElement): boolean {
   return script.getAttribute("data-link") !== "false";
 }
 
+/**
+ * Reads `data-poll-interval` in milliseconds. Only finite values of at least
+ * 200 ms are honored; anything else (absent, non-numeric, absurdly small)
+ * falls back to the default, so a typo can never turn the widget into a
+ * hot loop against the summary endpoint.
+ */
+function readPollInterval(script: HTMLScriptElement): number {
+  const raw = Number(script.getAttribute("data-poll-interval"));
+  if (Number.isFinite(raw) && raw >= 200) {
+    return raw;
+  }
+
+  return POLL_INTERVAL_MS;
+}
+
+interface WidgetRenderOptions {
+  /** True while rendering the post-failure unknown/stale state. */
+  stale?: boolean;
+  /** Minutes since the last successful poll, or null if there never was one. */
+  updatedMins?: number | null;
+}
+
 interface Widget {
-  render(status: PageStatus, label: string, title: string, href: string | null): void;
+  render(
+    status: PageStatus,
+    label: string,
+    title: string,
+    href: string | null,
+    options?: WidgetRenderOptions,
+  ): void;
 }
 
 /**
@@ -355,11 +414,17 @@ function createWidget(script: HTMLScriptElement): Widget {
   const theme = themeClass(script);
   const size = sizeClass(script);
 
+  const newTabLabel =
+    script.getAttribute("data-label-new-tab") || "(opens in a new tab)";
+  const updatedLabel =
+    script.getAttribute("data-updated-label") || "Last updated {mins} min ago";
+
   let host: HTMLElement | null = null;
   let root: HTMLElement | null = null;
   let pill: HTMLElement | null = null;
   let dot: HTMLElement | null = null;
   let labelEl: HTMLElement | null = null;
+  let updatedEl: HTMLElement | null = null;
 
   const mount = (linked: boolean) => {
     if (!host) {
@@ -388,6 +453,13 @@ function createWidget(script: HTMLScriptElement): Widget {
         (size ? " " + size : "") +
         (floating ? " sp-floating " + position : "");
       shadow.appendChild(root);
+
+      // Screen-reader-only staleness line, populated only while the widget is
+      // in the stale state (see render below).
+      updatedEl = document.createElement("span");
+      updatedEl.className = "sp-updated sp-sr";
+      updatedEl.setAttribute("data-testid", "solidping-widget-updated");
+      root.appendChild(updatedEl);
     }
 
     // The pill is an <a> only when there is a validated http(s) target; with
@@ -411,7 +483,22 @@ function createWidget(script: HTMLScriptElement): Widget {
       labelEl = document.createElement("span");
       labelEl.className = "sp-label";
       labelEl.setAttribute("data-testid", "solidping-widget-label");
+      // A polite status region so screen-reader users hear status changes
+      // (e.g. operational -> down -> unknown) instead of having to re-scan
+      // the pill. Only later textContent updates announce, not the mount.
+      labelEl.setAttribute("role", "status");
+      labelEl.setAttribute("aria-live", "polite");
       next.appendChild(labelEl);
+
+      if (linked) {
+        // Screen-reader-only new-tab hint, as a sibling of the label (not
+        // inside it) so the visible label text stays exactly as before.
+        const hint = document.createElement("span");
+        hint.className = "sp-sr";
+        hint.setAttribute("data-testid", "solidping-widget-new-tab-hint");
+        hint.textContent = newTabLabel;
+        next.appendChild(hint);
+      }
 
       if (pill && root) {
         root.replaceChild(next, pill);
@@ -424,22 +511,33 @@ function createWidget(script: HTMLScriptElement): Widget {
   };
 
   return {
-    render(status, label, title, href) {
+    render(status, label, title, href, options) {
       mount(href !== null);
       if (!pill || !labelEl || !root) {
         return;
       }
 
+      const stale = options?.stale === true;
       root.setAttribute("data-status", status);
+      // Set the stale hook on the host element (outside the shadow root) so
+      // a customer's CSS can actually select it: `[data-solidping-widget][data-stale="true"]`.
+      host?.setAttribute("data-stale", stale ? "true" : "false");
       pill.className = "sp-pill sp-" + status;
       // textContent, never innerHTML — `label` and `title` are attacker
       // controllable (host-page attribute / status page name).
-      labelEl.textContent = label;
+      if (labelEl.textContent !== label) labelEl.textContent = label;
       pill.setAttribute("title", title);
       if (href !== null) {
         pill.setAttribute("href", href);
       } else {
         pill.removeAttribute("href");
+      }
+      if (updatedEl) {
+        const mins = options?.updatedMins;
+        updatedEl.textContent =
+          stale && typeof mins === "number"
+            ? updatedLabel.replace("{mins}", String(mins))
+            : "";
       }
     },
   };
@@ -477,6 +575,27 @@ function boot(script: HTMLScriptElement): void {
     return;
   }
 
+  // Staleness tracking: a single failed poll leaves the current render alone
+  // (transient blips must not flicker the pill), but two consecutive failures
+  // mean the last status can no longer be trusted, so the widget falls back
+  // to the neutral unknown state until the next successful poll.
+  const pollMs = readPollInterval(script);
+  let consecutiveFailures = 0;
+  let lastTitle = "";
+  let lastHref: string | null = null;
+  let lastSuccessAt: number | null = null;
+
+  const renderStale = () => {
+    const mins =
+      lastSuccessAt === null
+        ? null
+        : Math.max(1, Math.round((Date.now() - lastSuccessAt) / 60_000));
+    widget.render("unknown", labels.unknown, lastTitle, lastHref, {
+      stale: true,
+      updatedMins: mins,
+    });
+  };
+
   const poll = () => {
     // Uncredentialed by design: the endpoint is public and wildcard CORS
     // forbids credentialed requests anyway.
@@ -489,10 +608,14 @@ function boot(script: HTMLScriptElement): void {
       .then((response) => (response.ok ? response.json() : null))
       .then((body: SummaryResponse | null) => {
         if (!body) {
-          // 404 / 5xx: render nothing (never an error state on the
-          // customer's site). Anything already rendered from an earlier
-          // successful poll is left alone rather than flickering away on a
-          // transient blip.
+          // 404 / 5xx: a single failure is swallowed (never flicker the pill
+          // on a transient blip); the second consecutive failure renders the
+          // unknown state — with or without a previous successful render —
+          // because a stale green status would be actively misleading.
+          consecutiveFailures += 1;
+          if (consecutiveFailures >= 2) {
+            renderStale();
+          }
           return;
         }
 
@@ -500,15 +623,23 @@ function boot(script: HTMLScriptElement): void {
         const page = body.page || {};
         const title = typeof page.name === "string" ? page.name : "";
         const href = linkEnabled ? safeHref(page.url) : null;
+        consecutiveFailures = 0;
+        lastTitle = title;
+        lastHref = href;
+        lastSuccessAt = Date.now();
         widget.render(status, labels[status], title, href);
       })
       .catch(() => {
-        /* Network failure: same graceful degradation as above. */
+        /* Network failure: same threshold as a non-ok response above. */
+        consecutiveFailures += 1;
+        if (consecutiveFailures >= 2) {
+          renderStale();
+        }
       });
   };
 
   poll();
-  window.setInterval(poll, POLL_INTERVAL_MS);
+  window.setInterval(poll, pollMs);
 }
 
 // The script element is resolved SYNCHRONOUSLY: document.currentScript is only
