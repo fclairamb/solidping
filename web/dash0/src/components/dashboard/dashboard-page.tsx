@@ -1096,15 +1096,16 @@ function ChecksGlanceList({
                       <button>s inside an <a> — invalid nested interactive
                       content that axe (nested-interactive) and screen
                       readers both reject. */}
-                  {/* A disabled check still reads as paused: the row is
-                     desaturated (grayscale) and its text steps down to muted
-                     foreground, but no opacity dimming — that dragged the
-                     status badge and type tag under the 4.5:1 text-contrast
-                     bar. */}
+                  {/* A disabled check still reads as paused: the uptime
+                     strip desaturates (grayscale on the strip wrapper only),
+                     the check name/dot/type/latency step down to muted
+                     foreground, and the status badge turns neutral muted —
+                     all without opacity dimming, which dragged rendered
+                     colors under the 4.5:1 text-contrast bar. The badge is
+                     never inside the filtered subtree, so its computed
+                     colors match the rendered pixels. */}
                   <div
-                    className={`flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6 ${
-                      isDisabled ? "grayscale" : ""
-                    }`}
+                    className="flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6"
                   >
                   <Link
                     to="/orgs/$org/checks/$checkUid"
@@ -1142,7 +1143,11 @@ function ChecksGlanceList({
                     </div>
                   </Link>
 
-                    <div className="relative z-10 hidden min-w-0 flex-1 items-center px-2 sm:flex">
+                    <div
+                      className={`relative z-10 hidden min-w-0 flex-1 items-center px-2 sm:flex ${
+                        isDisabled ? "grayscale" : ""
+                      }`}
+                    >
                       {uptime?.buckets && uptime.buckets.length > 0 ? (
                         <UptimeStrip
                           buckets={uptime.buckets}
@@ -1184,7 +1189,19 @@ function ChecksGlanceList({
                       <span className="w-14 text-right font-mono text-xs tabular-nums text-muted-foreground">
                         {latencyMs !== undefined ? `${Math.round(latencyMs)}ms` : "—"}
                       </span>
-                      <StatusBadge status={status} className="shrink-0" />
+                      {/* Disabled checks show a neutral (non-green) badge:
+                          bg-muted/text-muted-foreground override the status
+                          variant's colors in the final tailwind-merge class
+                          list, so the gray badge's computed colors are the
+                          rendered ones and clear 4.5:1 in both themes. */}
+                      <StatusBadge
+                        status={status}
+                        className={cn(
+                          "shrink-0",
+                          isDisabled &&
+                            "border-transparent bg-muted text-muted-foreground",
+                        )}
+                      />
                     </div>
                   </div>
                 </div>
