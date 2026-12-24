@@ -207,6 +207,57 @@ func TestInjectStatus0MetaNoHead(t *testing.T) {
 	r.NotContains(out, "og:title")
 }
 
+// TestInjectStatus0MetaRewritesHtmlLang pins the shell's <html lang> to the
+// page's language: a page with a language gets its lang rewritten (translate
+// and the other attributes stay), a page without one keeps the shell default,
+// and a crafted language value cannot break out of the attribute.
+func TestInjectStatus0MetaRewritesHtmlLang(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	shell := `<html lang="en" translate="no"><head><title>Static</title></head><body></body></html>`
+
+	req, err := http.NewRequestWithContext(
+		t.Context(), http.MethodGet, "http://status.example.com/s/acme", nil)
+	r.NoError(err)
+
+	inject := func(language *string) string {
+		meta := status0MetaForPage(req, &statuspages.StatusPageResponse{Language: language}, "acme")
+
+		return injectStatus0Meta(shell, &meta)
+	}
+
+	de := "de"
+	out := inject(&de)
+	r.Contains(out, `<html lang="de" translate="no">`)
+	r.NotContains(out, `<title>Static</title>`)
+
+	// A region subtag survives normalization into the attribute.
+	r.Contains(inject(strPtr("pt_BR")), `<html lang="pt-BR" translate="no">`)
+
+	// No page language: the shell's lang is left byte-for-byte alone.
+	r.Contains(inject(nil), `<html lang="en" translate="no">`)
+	r.Contains(inject(strPtr("sv")), `<html lang="en" translate="no">`)
+
+	// A crafted language value is normalized away (unknown tags normalize to
+	// ""), so nothing hostile reaches the attribute.
+	r.NotContains(inject(strPtr(`de" onload="x`)), "onload")
+
+	// rewriteHTMLLang itself escapes, so even a raw value stays inside quotes.
+	r.Contains(rewriteHTMLLang(shell, `de" onclick="x`), `lang="de&#34; onclick=&#34;x"`)
+
+	// Attribute order does not matter. A tag without a lang attribute keeps
+	// its shape: the rewrite only replaces an existing lang (the shipped shell
+	// always has one).
+	r.Contains(rewriteHTMLLang(`<HTML TRANSLATE="no" LANG='en'>`, "de"),
+		`<HTML TRANSLATE="no" lang="de">`)
+	r.Equal(`<html>`, rewriteHTMLLang(`<html>`, "fr"))
+
+	// A document without an <html> tag is untouched.
+	const fragment = `<div>no html tag</div>`
+	r.Equal(fragment, rewriteHTMLLang(fragment, "de"))
+}
+
 // --- No-existence-leak guardrail (spec 2026-07-10-13) ---
 
 // status0MetaGenericDoc is a minimal stand-in for the served status0
