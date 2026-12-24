@@ -212,5 +212,22 @@
     "noMatchTitle": "Nessun controllo corrisponde a questi filtri",
     "noMatchDescription": "Azzera i filtri per vedere tutti i controlli dell'organizzazione.",
     "allChecks": "tutti i controlli"
+  },
+  "recentFailures": {
+    "title": "Errori recenti",
+    "description_one": "Ultima {{count}} ora, una riga per controllo",
+    "description_other": "Ultime {{count}} ore, una riga per controllo",
+    "failedRuns_one": "{{count}} esecuzione fallita",
+    "failedRuns_other": "{{count}} esecuzioni fallite",
+    "shortCount": "{{count}}×",
+    "empty_one": "Nessuna esecuzione fallita nell’ultima {{count}} ora",
+    "empty_other": "Nessuna esecuzione fallita nelle ultime {{count}} ore",
+    "shown": "{{shown}} controlli mostrati su {{total}}",
+    "openCheck": "Apri il controllo",
+    "openCheckAll_one": "Apri il controllo per vedere {{count}} esecuzione fallita",
+    "openCheckAll_other": "Apri il controllo per vedere tutte le {{count}} esecuzioni fallite",
+    "disabled": "Disattivato",
+    "toggle": "Mostra le esecuzioni fallite di {{name}}",
+    "openRun": "Apri l’esecuzione fallita di {{time}}"
   }
 }

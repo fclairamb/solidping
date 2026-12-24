@@ -212,5 +212,22 @@
     "noMatchTitle": "Kein Check entspricht diesen Filtern",
     "noMatchDescription": "Setzen Sie die Filter zurück, um alle Checks der Organisation zu sehen.",
     "allChecks": "alle Checks"
+  },
+  "recentFailures": {
+    "title": "Letzte Fehler",
+    "description_one": "Letzte {{count}} Stunde, eine Zeile pro Check",
+    "description_other": "Letzte {{count}} Stunden, eine Zeile pro Check",
+    "failedRuns_one": "{{count}} fehlgeschlagener Lauf",
+    "failedRuns_other": "{{count}} fehlgeschlagene Läufe",
+    "shortCount": "{{count}}×",
+    "empty_one": "Kein fehlgeschlagener Lauf in der letzten {{count}} Stunde",
+    "empty_other": "Kein fehlgeschlagener Lauf in den letzten {{count}} Stunden",
+    "shown": "{{shown}} von {{total}} Checks angezeigt",
+    "openCheck": "Check öffnen",
+    "openCheckAll_one": "Check öffnen, um {{count}} fehlgeschlagenen Lauf zu sehen",
+    "openCheckAll_other": "Check öffnen, um alle {{count}} fehlgeschlagenen Läufe zu sehen",
+    "disabled": "Deaktiviert",
+    "toggle": "Fehlgeschlagene Läufe von {{name}} anzeigen",
+    "openRun": "Fehlgeschlagenen Lauf von {{time}} öffnen"
   }
 }

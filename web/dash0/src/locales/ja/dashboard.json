@@ -202,5 +202,18 @@
     "noMatchTitle": "これらのフィルターに一致するチェックはありません",
     "noMatchDescription": "フィルターをリセットすると、組織のすべてのチェックが表示されます。",
     "allChecks": "すべてのチェック"
+  },
+  "recentFailures": {
+    "title": "最近の失敗",
+    "description_other": "過去{{count}}時間、チェックごとに1行",
+    "failedRuns_other": "失敗した実行 {{count}} 件",
+    "shortCount": "{{count}}×",
+    "empty_other": "過去{{count}}時間に失敗した実行はありません",
+    "shown": "{{total}} 件中 {{shown}} 件のチェックを表示",
+    "openCheck": "チェックを開く",
+    "openCheckAll_other": "チェックを開いて失敗した実行 {{count}} 件をすべて表示",
+    "disabled": "無効",
+    "toggle": "{{name}} の失敗した実行を表示",
+    "openRun": "{{time}} の失敗した実行を開く"
   }
 }

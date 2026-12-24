@@ -1086,6 +1086,62 @@ function checkStatsKey(org: string, part: CheckStatsPart, filter?: CheckStatsFil
   return active ? ["check-stats", org, part, active] : ["check-stats", org, part];
 }
 
+/** One failed run of a check in GET /checks/recent-failures. */
+export interface RecentFailureRun {
+  uid: string;
+  periodStart: string;
+  status: "down" | "timeout" | "error";
+  failureReason?: string;
+  region?: string;
+  durationMs?: number;
+}
+
+/** One check with a failed run lately. */
+export interface RecentFailureCheck {
+  checkUid: string;
+  checkName: string;
+  checkSlug: string;
+  checkType: string;
+  checkStatus: NonNullable<Check["status"]>;
+  checkEnabled: boolean;
+  failureCount: number;
+  /** Most recent incident of the check open in the window, null for a blip. */
+  incident: { uid: string; number: number; state: "active" | "resolved" } | null;
+  /** The last 5 failed runs, newest first. */
+  failures: RecentFailureRun[];
+}
+
+export interface RecentFailuresResponse {
+  data: RecentFailureCheck[];
+  /** Checks with a failed run, before the limit. */
+  total: number;
+  window: { periodStartAfter: string; hours: number };
+}
+
+/**
+ * Fetches the checks with a failed run lately, one row per check (spec
+ * 2026-12-24-01), narrowed by the same filters as the check stats.
+ */
+export function useRecentFailures(
+  org: string,
+  options?: { refetchInterval?: number; enabled?: boolean; filter?: CheckStatsFilter },
+) {
+  const active = activeCheckStatsFilter(options?.filter);
+  return useQuery({
+    queryKey: ["recent-failures", org, active ?? {}],
+    queryFn: async () => {
+      const params = new URLSearchParams(Object.entries(active ?? {}));
+      const query = params.toString();
+      return apiFetch<RecentFailuresResponse>(
+        `/api/v1/orgs/${org}/checks/recent-failures${query ? `?${query}` : ""}`,
+      );
+    },
+    enabled: (options?.enabled ?? true) && !!org,
+    refetchInterval: options?.refetchInterval,
+    placeholderData: keepPreviousData,
+  });
+}
+
 /**
  * Fetches the org's aggregate check counters (`?with=counts`): one cheap
  * GROUP BY server-side, cached there for ~1 minute, so polling it faster than

@@ -202,5 +202,18 @@
     "noMatchTitle": "没有监控项符合这些筛选条件",
     "noMatchDescription": "重置筛选条件以查看组织的所有监控项。",
     "allChecks": "所有监控项"
+  },
+  "recentFailures": {
+    "title": "最近的失败",
+    "description_other": "过去 {{count}} 小时，每个检查一行",
+    "failedRuns_other": "{{count}} 次失败运行",
+    "shortCount": "{{count}}×",
+    "empty_other": "过去 {{count}} 小时内没有失败运行",
+    "shown": "显示 {{total}} 个检查中的 {{shown}} 个",
+    "openCheck": "打开检查",
+    "openCheckAll_other": "打开检查以查看全部 {{count}} 次失败运行",
+    "disabled": "已禁用",
+    "toggle": "显示 {{name}} 的失败运行",
+    "openRun": "打开 {{time}} 的失败运行"
   }
 }

@@ -212,5 +212,22 @@
     "noMatchTitle": "Ninguna comprobación coincide con estos filtros",
     "noMatchDescription": "Restablece los filtros para ver todas las comprobaciones de la organización.",
     "allChecks": "todas las comprobaciones"
+  },
+  "recentFailures": {
+    "title": "Fallos recientes",
+    "description_one": "Última {{count}} hora, una fila por comprobación",
+    "description_other": "Últimas {{count}} horas, una fila por comprobación",
+    "failedRuns_one": "{{count}} ejecución fallida",
+    "failedRuns_other": "{{count}} ejecuciones fallidas",
+    "shortCount": "{{count}}×",
+    "empty_one": "Ninguna ejecución fallida en la última {{count}} hora",
+    "empty_other": "Ninguna ejecución fallida en las últimas {{count}} horas",
+    "shown": "{{shown}} de {{total}} comprobaciones mostradas",
+    "openCheck": "Abrir la comprobación",
+    "openCheckAll_one": "Abrir la comprobación para ver {{count}} ejecución fallida",
+    "openCheckAll_other": "Abrir la comprobación para ver las {{count}} ejecuciones fallidas",
+    "disabled": "Desactivada",
+    "toggle": "Mostrar las ejecuciones fallidas de {{name}}",
+    "openRun": "Abrir la ejecución fallida de {{time}}"
   }
 }

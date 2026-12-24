@@ -212,5 +212,22 @@
     "noMatchTitle": "Nenhum monitor corresponde a estes filtros",
     "noMatchDescription": "Reponha os filtros para ver todos os monitores da organização.",
     "allChecks": "todos os monitores"
+  },
+  "recentFailures": {
+    "title": "Falhas recentes",
+    "description_one": "Última {{count}} hora, uma linha por verificação",
+    "description_other": "Últimas {{count}} horas, uma linha por verificação",
+    "failedRuns_one": "{{count}} execução falhada",
+    "failedRuns_other": "{{count}} execuções falhadas",
+    "shortCount": "{{count}}×",
+    "empty_one": "Nenhuma execução falhada na última {{count}} hora",
+    "empty_other": "Nenhuma execução falhada nas últimas {{count}} horas",
+    "shown": "{{shown}} de {{total}} verificações apresentadas",
+    "openCheck": "Abrir verificação",
+    "openCheckAll_one": "Abrir a verificação para ver {{count}} execução falhada",
+    "openCheckAll_other": "Abrir a verificação para ver as {{count}} execuções falhadas",
+    "disabled": "Desativada",
+    "toggle": "Mostrar as execuções falhadas de {{name}}",
+    "openRun": "Abrir a execução falhada de {{time}}"
   }
 }

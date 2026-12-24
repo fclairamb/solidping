@@ -212,5 +212,22 @@
     "noMatchTitle": "No check matches these filters",
     "noMatchDescription": "Reset the filters to see every check of the organization.",
     "allChecks": "all checks"
+  },
+  "recentFailures": {
+    "title": "Recent failures",
+    "description_one": "Last {{count}} hour, one row per check",
+    "description_other": "Last {{count}} hours, one row per check",
+    "failedRuns_one": "{{count}} failed run",
+    "failedRuns_other": "{{count}} failed runs",
+    "shortCount": "{{count}}×",
+    "empty_one": "No failed run in the last {{count}} hour",
+    "empty_other": "No failed run in the last {{count}} hours",
+    "shown": "{{shown}} of {{total}} checks shown",
+    "openCheck": "Open check",
+    "openCheckAll_one": "Open check to see all {{count}} failed run",
+    "openCheckAll_other": "Open check to see all {{count}} failed runs",
+    "disabled": "Disabled",
+    "toggle": "Show the failed runs of {{name}}",
+    "openRun": "Open the failed run of {{time}}"
   }
 }
