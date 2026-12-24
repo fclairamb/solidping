@@ -297,7 +297,9 @@ type StatusPageUpdate struct {
 	ShowResponseTime *bool
 	HistoryDays      *int
 	HistoryPeriod    *string
-	Language         *string
+	// Language has three states: nil leaves the column untouched, a pointer to
+	// "" clears it (NULL), any other value is stored as is.
+	Language *string
 	// RefreshIntervalSeconds sets the public refresh interval; nil leaves it.
 	RefreshIntervalSeconds *int
 	// AutoPublish / AutoPublishDelaySeconds / AutoResolve are the incident

@@ -1,29 +1,37 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { resolveLang } from "@/lib/languages";
+import { readSavedLanguage, resolveStatusLanguage } from "@/lib/language-preference";
 
 /**
- * Sets the i18n language based on priority:
- * 1. ?lang= query parameter (handled by i18next-browser-languagedetector)
- * 2. Status page's configured language from the API
- * 3. Browser language (handled by i18next-browser-languagedetector)
+ * Sets the i18n language of a public status page, in the order of
+ * resolveStatusLanguage: `?lang=`, the visitor's saved pick, the page's default
+ * language, the browser's language, English. It never writes the pick.
+ *
+ * `routeSlug` is undefined on the default-page routes, where the slug is only
+ * known once the page resolves. Where it is known, the saved pick applies
+ * before the page has loaded (loading, locked and not-found states included).
  */
-export function useLanguageFromPage(pageLanguage?: string) {
+export function useLanguageFromPage(
+  org: string,
+  routeSlug: string | undefined,
+  page: { slug: string; language?: string } | undefined,
+) {
   const { i18n } = useTranslation();
+  // The page's own slug, so both addresses of a page share one pick.
+  const slug = page?.slug ?? routeSlug;
+  const pageLoaded = page !== undefined;
+  const pageLanguage = page?.language;
 
   useEffect(() => {
-    // If ?lang= is in the URL, the detector already handled it — don't override
-    const params = new URLSearchParams(window.location.search);
-    if (params.has("lang")) return;
-
-    // Use the page's configured language if available. It is a stored free-form
-    // tag: resolve it the way the server does, so "pt" is pt-PT and "pt-br" is
-    // pt-BR, and an unsupported value lands on English instead of a raw key.
-    if (pageLanguage) {
-      const resolved = resolveLang(pageLanguage);
-      if (i18n.resolvedLanguage !== resolved) {
-        i18n.changeLanguage(resolved);
-      }
+    const code = resolveStatusLanguage({
+      query: new URLSearchParams(window.location.search).get("lang"),
+      saved: slug ? readSavedLanguage(org, slug) : null,
+      pageLoaded,
+      pageLanguage,
+      browserLanguage: navigator.languages?.[0] ?? navigator.language,
+    });
+    if (code && i18n.resolvedLanguage !== code) {
+      i18n.changeLanguage(code);
     }
-  }, [pageLanguage, i18n]);
+  }, [org, slug, pageLoaded, pageLanguage, i18n]);
 }

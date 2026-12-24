@@ -161,7 +161,7 @@ export function TvPage({ org, slug }: { org: string; slug?: string }) {
     refetchInterval: SUMMARY_POLL_MS,
   });
 
-  useLanguageFromPage(page?.language);
+  useLanguageFromPage(org, slug, page);
 
   const lastSuccessAt = pageQuery.dataUpdatedAt || undefined;
   const stale = useStaleness(lastSuccessAt);

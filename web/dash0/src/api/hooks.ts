@@ -4590,7 +4590,11 @@ export interface StatusPage {
   historyPeriod: StatusPagePeriod;
   /** How often the public page refreshes, in seconds; 0 = off. */
   refreshIntervalSeconds: number;
-  /** The page's own language (a supported locale code); absent means English. */
+  /**
+   * The page's default language (a locale code). Absent means unset: the public
+   * page follows the visitor's browser language (server-written messages use
+   * English).
+   */
   language?: string;
   /**
    * Incident auto-publication settings (spec 2026-08-19-08).
@@ -4783,6 +4787,8 @@ export interface CreateStatusPageRequest {
   historyDays?: number;
   historyPeriod?: StatusPagePeriod;
   refreshIntervalSeconds?: number;
+  /** Default language; omitted means the visitor's browser language. */
+  language?: string;
   autoPublish?: boolean;
   autoPublishDelaySeconds?: number;
   autoResolve?: "always" | "if_untouched" | "never";
@@ -4827,6 +4833,8 @@ export interface UpdateStatusPageRequest {
   autoResolve?: "always" | "if_untouched" | "never";
   maintenanceUpcomingDays?: number;
   maintenancePastDays?: number;
+  // null clears the default language; omit to leave it unchanged.
+  language?: string | null;
   // An empty string clears the custom stylesheet; omit to leave it unchanged.
   customCss?: string;
   // null clears the custom domain; a non-empty string sets it; omit to leave

@@ -218,3 +218,55 @@ test.describe("Status page availability thresholds", () => {
     await expect(page.locator("#thresholdDegraded")).toHaveValue("");
   });
 });
+
+test.describe("Status page default language", () => {
+  test("set Français, then back to From browser", async ({ authenticatedPage }) => {
+    const page = authenticatedPage;
+
+    await page.getByTestId("app-sidebar").getByRole("link", { name: "Status Pages" }).click();
+    await page.waitForURL(/\/status-pages$/);
+    await page.getByRole("link", { name: "New Status Page" }).first().click();
+    await page.waitForURL(/\/status-pages\/new/);
+    await page.waitForLoadState("networkidle");
+
+    const suffix = Date.now().toString().slice(-9);
+    await page.locator("#name").fill(`e2e-lang-${suffix}`);
+    await page.locator("#slug").fill(`e2e-lang-${suffix}`);
+    await page.getByRole("button", { name: "Create Status Page" }).click();
+
+    await page.waitForURL(/\/status-pages\/(?!new$)[^/]+$/, { timeout: 10000 });
+    await page.waitForLoadState("networkidle");
+    const statusPageUrl = page.url();
+
+    // Saves from the edit form and returns what the API stored.
+    const save = async (): Promise<{ language?: string }> => {
+      const response = page.waitForResponse(
+        (r) => r.request().method() === "PATCH" && r.url().includes("/status-pages/"),
+      );
+      await page.getByRole("button", { name: "Save Changes" }).click();
+      return (await response).json();
+    };
+
+    await page.goto(`${statusPageUrl}/edit`);
+    const select = page.getByTestId("status-page-language-select");
+    await expect(select).toContainText("From browser");
+
+    await page.getByTestId("status-page-language-info").click();
+    await expect(page.getByTestId("status-page-language-info-content")).toContainText("?lang=fr");
+    await page.keyboard.press("Escape");
+
+    await select.click();
+    await page.getByRole("option", { name: "Français" }).click();
+    expect((await save()).language).toBe("fr");
+
+    await page.goto(`${statusPageUrl}/edit`);
+    await expect(select).toContainText("Français");
+
+    await select.click();
+    await page.getByRole("option", { name: "From browser" }).click();
+    expect((await save()).language).toBeUndefined();
+
+    await page.goto(`${statusPageUrl}/edit`);
+    await expect(select).toContainText("From browser");
+  });
+});
