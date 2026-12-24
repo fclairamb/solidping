@@ -127,8 +127,8 @@
       "translatedHash": "sha256:864721c4c499db6ccbd564a2515aab00b635221e5777a3e2b927e22a681f2799"
     },
     "features/config-as-code.md": {
-      "sourceHash": "sha256:759c139e1cab026ef10d29a67b41a9da9db4bae441942348f94557885b1d5707",
-      "translatedHash": "sha256:3e88c3e2935f536c730f32d6195dd1b2e4a26fbdc6e23d3ade956601db1c681b"
+      "sourceHash": "sha256:028d860bd037570192ed19ddf839852a5b4e118e68b6eac505f776b24cb81cdc",
+      "translatedHash": "sha256:bb41a1e2da528f31f953729ac48a962094f60f47ea83e83022a9f3d845c2c4f4"
     },
     "features/custom-domains.md": {
       "sourceHash": "sha256:b11d4770200ab3252663af71144b9a042ff78b34a6cf7fcea4b32222f92906a4",
