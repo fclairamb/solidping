@@ -3474,7 +3474,9 @@ paths:
         The v2 export document with `checks`, `channels`, `maintenanceWindows`
         and `statusPages`, a starting point for `sp apply`, with the knowledge
         of each check (`knowledge`) and check group (`groups`). Channel secrets are
-        never exported (`secrets: stripped`). Admin only.
+        never exported (`secrets: stripped`); the credential part of a webhook URL
+        and the values of a webhook's plain `headers` are replaced by `…`, which an
+        apply reads as "keep the stored value". Admin only.
       operationId: exportManifest
       security:
         - bearerAuth: []

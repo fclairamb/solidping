@@ -19217,7 +19217,7 @@ type ClientInterface interface {
 
 	// ExportManifest Export every kind as one manifest
 	//
-	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
+	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`); the credential part of a webhook URL and the values of a webhook's plain `headers` are replaced by `…`, which an apply reads as "keep the stored value". Admin only.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/export (the `ExportManifest` operationId).
 	ExportManifest(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -26210,7 +26210,7 @@ func (c *Client) ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors
 
 // ExportManifest Export every kind as one manifest
 //
-// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
+// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`); the credential part of a webhook URL and the values of a webhook's plain `headers` are replaced by `…`, which an apply reads as "keep the stored value". Admin only.
 //
 // Corresponds with GET /api/v1/orgs/{org}/export (the `ExportManifest` operationId).
 func (c *Client) ExportManifest(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -55563,7 +55563,7 @@ type ClientWithResponsesInterface interface {
 
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
-	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
+	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`); the credential part of a webhook URL and the values of a webhook's plain `headers` are replaced by `…`, which an apply reads as "keep the stored value". Admin only.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -86951,7 +86951,7 @@ func (c *ClientWithResponses) ListEvidenceTokensWithResponse(ctx context.Context
 
 // ExportManifestWithResponse Export every kind as one manifest
 //
-// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`). Admin only.
+// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`, with the knowledge of each check (`knowledge`) and check group (`groups`). Channel secrets are never exported (`secrets: stripped`); the credential part of a webhook URL and the values of a webhook's plain `headers` are replaced by `…`, which an apply reads as "keep the stored value". Admin only.
 //
 // Returns a wrapper object for the known response body format(s).
 //
