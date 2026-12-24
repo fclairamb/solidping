@@ -1,5 +1,6 @@
 import type { SealedSecrets } from "@/lib/sealing";
 import { ONBOARDING_STALE_MS } from "@/lib/onboarding-checklist";
+import { isInNativeApp } from "@/lib/native-app";
 import { useMemo } from "react";
 import {
   keepPreviousData,
@@ -9694,6 +9695,8 @@ export function useEntitlements(org: string, opts?: { withUsage?: boolean }) {
       apiFetch<EntitlementsResponse>(
         `/api/v1/orgs/${org}/entitlements${opts?.withUsage ? "?with=usage" : ""}`,
       ),
+    // The app stores restrict links to a payment outside the app.
+    select: (data) => (isInNativeApp() ? { ...data, upgradeUrl: undefined } : data),
     enabled: !!org,
     staleTime: 60 * 1000,
   });
