@@ -6,7 +6,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 type Output = Record<string, unknown>;
@@ -96,7 +95,7 @@ export function DnsblCard({ output }: { output: Output | undefined }) {
     <Card data-testid="dnsbl-card">
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{t("checks:dnsbl.title", "Blocklist status")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("checks:dnsbl.title", "Blocklist status")}</h2>
           {listedOn.length > 0 ? (
             <Badge variant="destructive" className="gap-1">
               <ShieldAlert className="h-3 w-3" />

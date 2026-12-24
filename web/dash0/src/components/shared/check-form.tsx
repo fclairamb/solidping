@@ -61,7 +61,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -2193,7 +2192,9 @@ const showSlugFromNameOffer =
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
               <div className="space-y-1.5">
-                <CardTitle>{t("form.identityTitle")}</CardTitle>
+                <h2 className="font-semibold leading-none tracking-tight">
+                  {t("form.identityTitle")}
+                </h2>
                 <CardDescription>{t("form.identityDescription")}</CardDescription>
               </div>
               <label
@@ -2422,7 +2423,9 @@ const showSlugFromNameOffer =
           {/* 2. Scheduling — always visible */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{t("form.scheduling")}</CardTitle>
+              <h2 className="text-base font-semibold leading-none tracking-tight">
+                {t("form.scheduling")}
+              </h2>
               <CardDescription>{t("form.schedulingDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -2878,7 +2881,9 @@ const showSlugFromNameOffer =
           {/* 3. Notifications — always visible */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{t("form.notifications")}</CardTitle>
+              <h2 className="text-base font-semibold leading-none tracking-tight">
+                {t("form.notifications")}
+              </h2>
               <CardDescription>{t("form.notificationsDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

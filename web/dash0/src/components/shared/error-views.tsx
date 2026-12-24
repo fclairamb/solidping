@@ -5,7 +5,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { ShieldX, FileQuestion, AlertTriangle, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { ApiError, NetworkError } from "@/api/client";
@@ -21,7 +20,7 @@ export function PermissionDenied({ org }: { org: string }) {
           <div className="flex justify-center mb-2">
             <ShieldX className="h-10 w-10 text-destructive" />
           </div>
-          <CardTitle>{t("permissionDenied")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("permissionDenied")}</h2>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">
@@ -56,7 +55,7 @@ export function NotFound({
           <div className="flex justify-center mb-2">
             <FileQuestion className="h-10 w-10 text-muted-foreground" />
           </div>
-          <CardTitle>{t("notFound", { resource })}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("notFound", { resource })}</h2>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">
@@ -88,7 +87,7 @@ export function ServerError({
           <div className="flex justify-center mb-2">
             <AlertTriangle className="h-10 w-10 text-destructive" />
           </div>
-          <CardTitle>{t("somethingWentWrong")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("somethingWentWrong")}</h2>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">

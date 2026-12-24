@@ -676,8 +676,9 @@ function CheckRow({
               />
             )}
             <span
-              className="min-w-0 truncate"
+              className="min-w-0 break-words sm:truncate"
               data-testid="check-row-name"
+              title={check.name || check.slug || check.uid?.slice(0, 8)}
               data-check-name={check.name || check.slug || check.uid?.slice(0, 8)}
             >
               {check.name || check.slug || check.uid?.slice(0, 8)}
@@ -709,7 +710,7 @@ function CheckRow({
           {check.inverted && <InvertedBadge className="text-xs sm:hidden" />}
           {check.discovery?.goneAt && <GoneFromSourceBadge className="shrink-0 text-xs sm:hidden" />}
           {pausedSample && <CouldNotRunBadge />}
-          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{renderTarget()}</span>
+          <span className="min-w-0 break-words sm:truncate font-mono text-xs text-muted-foreground" title={checkTargetOf(check.config) || check.slug}>{renderTarget()}</span>
           {interval && (
             <span
               className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
@@ -764,7 +765,9 @@ function CheckRow({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8"
+              // after:-inset-1.5 pads the 32px icon button out to a 44px
+              // touch target without changing the visible chrome.
+              className="relative h-8 w-8 after:absolute after:-inset-1.5 after:content-['']"
               data-testid="check-row-menu"
               aria-label={t("rowActionsFor", { name: check.name ?? check.slug })}
               ref={(el) => {
@@ -893,6 +896,7 @@ function ChecksTable({
       <TableHeader className="bg-muted/30">
         <TableRow>
           <TableHead className="w-10 pr-0">
+            <span className="sr-only">{t("common:selectColumn")}</span>
             <GroupSelectCheckbox uids={checks.map((check) => check.uid)} />
           </TableHead>
           <TableHead className="md:w-[40%]">{t("table.name")}</TableHead>
@@ -901,7 +905,9 @@ function ChecksTable({
           <TableHead className="hidden md:table-cell">{t("table.status")}</TableHead>
           <TableHead className="hidden md:table-cell whitespace-nowrap">{t("table.interval")}</TableHead>
           <TableHead className="w-20">{t("table.response")}</TableHead>
-          <TableHead className="w-12" />
+          <TableHead className="w-12">
+            <span className="sr-only">{t("common:actions")}</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

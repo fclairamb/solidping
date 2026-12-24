@@ -12,8 +12,10 @@ const Checkbox = React.forwardRef<
     className={cn(
       // Checked: the solid --primary-fill with a white glyph, the same in
       // both themes. The border takes the fill color so the box reads as one
-      // shape.
-      "peer h-4 w-4 shrink-0 rounded-sm border border-primary shadow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary-fill data-[state=checked]:bg-primary-fill data-[state=checked]:text-primary-fill-foreground data-[state=indeterminate]:border-primary-fill data-[state=indeterminate]:bg-primary-fill data-[state=indeterminate]:text-primary-fill-foreground",
+      // shape. The ::after pseudo-element expands the 16px visual box to a
+      // >= 24x24 hit area (WCAG 2.5.8 target size) without changing what is
+      // seen: the pseudo sits over the label gap around the control.
+      "peer relative h-4 w-4 shrink-0 rounded-sm border border-primary shadow after:absolute after:-inset-2 after:rounded-sm after:content-[''] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary-fill data-[state=checked]:bg-primary-fill data-[state=checked]:text-primary-fill-foreground data-[state=indeterminate]:border-primary-fill data-[state=indeterminate]:bg-primary-fill data-[state=indeterminate]:text-primary-fill-foreground",
       className
     )}
     {...props}

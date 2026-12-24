@@ -16,7 +16,7 @@ import {
 } from "@/api/hooks";
 import { CheckForm } from "@/components/shared/check-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -51,10 +51,10 @@ export function TemplatePickerCard({ org }: { org: string }) {
   return (
     <Card data-testid="check-template-picker">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
           <LayoutTemplate className="h-4 w-4" />
           {t("templates.fromATemplate")}
-        </CardTitle>
+        </h2>
         <CardDescription>{t("templates.pickTemplate")}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -156,10 +156,10 @@ function CheckFromMemberTemplate({ org, templateRef }: { org: string; templateRe
     <div className="space-y-6">
       <Card data-testid="check-from-template-inputs">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
             <LayoutTemplate className="h-4 w-4" />
             {t("templates.creatingFrom", { ref: templateRef })}
-          </CardTitle>
+          </h2>
           {template.description && <CardDescription>{template.description}</CardDescription>}
         </CardHeader>
         <CardContent className="space-y-4">
@@ -245,10 +245,10 @@ export function TemplateFromURLCard({ org, onPasted }: { org: string; onPasted: 
   return (
     <Card data-testid="check-template-from-url">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
           <Link2 className="h-4 w-4" />
           {t("templates.share.fromURL")}
-        </CardTitle>
+        </h2>
         <CardDescription>{t("templates.share.fromURLHint")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -375,10 +375,10 @@ export function CheckFromResolvedTemplate({
     <div className="space-y-6">
       <Card data-testid="check-from-template-review">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
             <LayoutTemplate className="h-4 w-4" />
             {t("templates.share.reviewTitle", { name: resolved.template.name || check.name || origin })}
-          </CardTitle>
+          </h2>
           <CardDescription data-testid="check-from-template-origin">
             {t("templates.share.comesFrom", { origin })}
           </CardDescription>

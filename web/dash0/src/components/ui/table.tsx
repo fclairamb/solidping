@@ -3,9 +3,15 @@ import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  React.HTMLAttributes<HTMLTableElement> & {
+    /** Props for the overflow-auto wrapper div (e.g. scroll-region a11y). */
+    scrollContainerProps?: React.HTMLAttributes<HTMLDivElement>;
+  }
+>(({ className, scrollContainerProps, ...props }, ref) => (
+  <div
+    {...scrollContainerProps}
+    className={cn("relative w-full overflow-auto", scrollContainerProps?.className)}
+  >
     <table
       ref={ref}
       className={cn("w-full caption-bottom text-sm tabular-nums", className)}

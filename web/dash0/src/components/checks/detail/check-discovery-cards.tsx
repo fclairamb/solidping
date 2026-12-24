@@ -13,7 +13,7 @@ import { Pause, Radar, SearchX, Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TimeAgo, TimeAgoOrDash } from "@/components/ui/time-ago";
 import { CheckStatusBadge } from "@/components/checks/sample";
 import {
@@ -90,10 +90,10 @@ export function SourceDiscoveryCard({ org, check }: { org: string; check: Check 
   return (
     <Card data-testid="check-discovery-source-card">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-        <CardTitle className="flex items-center gap-2">
+        <h2 className="flex items-center gap-2 font-semibold leading-none tracking-tight">
           <Radar className="h-5 w-5" />
           {t("sourceCard.title")}
-        </CardTitle>
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm" data-testid="check-discovery-suggestions-button">
             <Link
@@ -213,10 +213,10 @@ export function PromotedDiscoveryCard({ org, check }: { org: string; check: Chec
   return (
     <Card data-testid="check-discovery-promoted-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <h2 className="flex items-center gap-2 font-semibold leading-none tracking-tight">
           <Radar className="h-5 w-5" />
           {t("promotedCard.title")}
-        </CardTitle>
+        </h2>
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">

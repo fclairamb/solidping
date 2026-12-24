@@ -12,7 +12,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Table,
@@ -75,7 +74,7 @@ export function CheckRecentResultsCard({
     <Card>
       <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between space-y-0">
         <div>
-          <CardTitle>{t("checks:detail.recentResults")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("checks:detail.recentResults")}</h2>
           <CardDescription>
             {t("checks:detail.recentResultsDescription")}
           </CardDescription>

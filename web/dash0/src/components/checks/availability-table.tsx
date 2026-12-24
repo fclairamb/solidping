@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useCheckAvailability } from "@/api/hooks";
 import type { CheckAvailabilityPeriod } from "@/api/hooks";
 import { mapAvailabilityRow, selectAvailabilityRows } from "@/lib/availability-rows";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -63,7 +63,11 @@ export function AvailabilityTable({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{t("detail.availability.title")}</CardTitle>
+          {/* CardTitle renders an h3, which skips from the page h1; use an
+              h2 with the same classes for card titles on this page. */}
+          <h2 className="font-semibold leading-none tracking-tight">
+            {t("detail.availability.title")}
+          </h2>
         </CardHeader>
         <CardContent>
           <Skeleton className="h-48 w-full" />
@@ -75,10 +79,23 @@ export function AvailabilityTable({
   return (
     <Card data-testid="availability-card">
       <CardHeader>
-        <CardTitle>{t("detail.availability.title")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">
+          {t("detail.availability.title")}
+        </h2>
       </CardHeader>
       <CardContent>
-        <Table>
+        <Table
+          scrollContainerProps={{
+            // The table is wider than a 390px phone: make the scroll region
+            // keyboard-operable (WCAG 2.1 SC 2.1.1 / axe scrollable-region-
+            // focusable) and expose it as a named landmark.
+            tabIndex: 0,
+            role: "region",
+            "aria-label": t("detail.availability.title"),
+            className:
+              "rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          }}
+        >
           <TableHeader>
             <TableRow>
               <TableHead data-testid="availability-head-time-period">

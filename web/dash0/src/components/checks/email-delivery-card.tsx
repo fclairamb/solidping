@@ -17,7 +17,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 type Output = Record<string, unknown>;
@@ -94,7 +93,7 @@ function SenderAuthCard({ auth }: { auth: AuthOutput }) {
   return (
     <Card data-testid="email-auth-card">
       <CardHeader>
-        <CardTitle className="text-base">{t("misc.emailAuthSectionTitle")}</CardTitle>
+        <h2 className="text-base font-semibold leading-none tracking-tight">{t("misc.emailAuthSectionTitle")}</h2>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {str(auth.sending_ip) && (
@@ -155,7 +154,7 @@ function SendModeDeliveryCard({ org, output }: { org: string; output: Output | u
   return (
     <Card data-testid="email-delivery-card">
       <CardHeader>
-        <CardTitle className="text-base">{t("mail.sendModeDelivery")}</CardTitle>
+        <h2 className="text-base font-semibold leading-none tracking-tight">{t("mail.sendModeDelivery")}</h2>
         {sourceCheckUid && (
           <CardDescription>
             {t("mail.sendModeDeliveryDescription")}

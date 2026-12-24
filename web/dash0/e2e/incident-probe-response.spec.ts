@@ -59,7 +59,7 @@ test.describe("Incident probe-response capture", () => {
     await expect(body).toBeVisible();
     await expect(body).not.toHaveAttribute("open", "");
 
-    await body.locator("summary").click();
+    await body.getByRole("button").first().click(); // CollapsibleCode is now an aria-expanded button disclosure, not a <summary>.
     await expect(body.locator("pre")).toContainText("acme origin unreachable");
 
     // Neither special-case notice belongs on an ordinary text capture.
@@ -91,7 +91,7 @@ test.describe("Incident probe-response capture", () => {
     // A truncated body is still a body: it renders, with its marker.
     const body = card.getByTestId("probe-response-body");
     await expect(body).toBeVisible();
-    await body.locator("summary").click();
+    await body.getByRole("button").first().click(); // CollapsibleCode is now an aria-expanded button disclosure, not a <summary>.
     await expect(body.locator("pre")).toContainText("[truncated]");
 
     await expect(page.getByTestId("probe-response-binary-notice")).toHaveCount(

@@ -10,7 +10,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { StatusPageForm } from "@/components/shared/status-page-form";
@@ -106,10 +105,10 @@ function StatusPageEditPage() {
           the full width for the side-by-side live preview iframe. */}
       <Card data-testid="status-page-appearance-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <h2 className="flex items-center gap-2 font-semibold leading-none tracking-tight">
             <Palette className="h-4 w-4" />
             {t("appearance.cardTitle")}
-          </CardTitle>
+          </h2>
           <CardDescription>{t("appearance.cardDescription")}</CardDescription>
         </CardHeader>
         <CardContent>

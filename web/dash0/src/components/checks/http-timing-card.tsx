@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { extractHttpTimingPhases } from "@/lib/http-timing";
 
 interface HttpTimingCardProps {
@@ -67,7 +67,7 @@ export function HttpTimingCard({ metrics, bare = false }: HttpTimingCardProps) {
   return (
     <Card data-testid="http-timing-card">
       <CardHeader>
-        <CardTitle className="text-base">{t("timing.title")}</CardTitle>
+        <h2 className="text-base font-semibold leading-none tracking-tight">{t("timing.title")}</h2>
       </CardHeader>
       <CardContent>{rows}</CardContent>
     </Card>

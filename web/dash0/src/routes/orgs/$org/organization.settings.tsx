@@ -13,7 +13,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { ApiError, getApiErrorField, markOrgDeleted } from "@/api/client";
@@ -349,7 +348,7 @@ function SettingsPage() {
       <Card className={user?.isOwner ? "mt-6" : undefined}>
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
           <div>
-            <CardTitle>{t("settings.autoJoin")}</CardTitle>
+            <h2 className="font-semibold leading-none tracking-tight">{t("settings.autoJoin")}</h2>
             <CardDescription>
               {t("settings.autoJoinFullDescription")}
             </CardDescription>
@@ -443,7 +442,7 @@ function SettingsPage() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>{t("settings.sessionDuration")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("settings.sessionDuration")}</h2>
           <CardDescription>
             {t("settings.sessionDurationFullDescription")}
           </CardDescription>
@@ -520,9 +519,9 @@ function SettingsPage() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">
             {t("settings.defaultEscalation", "Default escalation policy")}
-          </CardTitle>
+          </h2>
           <CardDescription>
             {t(
               "settings.defaultEscalationDescription",
@@ -609,7 +608,7 @@ function SettingsPage() {
       <Card className="mt-6">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
           <div className="space-y-1.5">
-            <CardTitle>{t("settings.traceroute.title")}</CardTitle>
+            <h2 className="font-semibold leading-none tracking-tight">{t("settings.traceroute.title")}</h2>
             <CardDescription>
               {t("settings.traceroute.description")}
             </CardDescription>
@@ -654,7 +653,7 @@ function SettingsPage() {
       <Card className="mt-6" data-testid="org-availability-maintenance-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
           <div className="space-y-1.5">
-            <CardTitle>{t("settings.availabilityMaintenance.title")}</CardTitle>
+            <h2 className="font-semibold leading-none tracking-tight">{t("settings.availabilityMaintenance.title")}</h2>
             <CardDescription>
               {t("settings.availabilityMaintenance.description")}
             </CardDescription>
@@ -699,7 +698,7 @@ function SettingsPage() {
       <Card className="mt-6">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
           <div className="space-y-1.5">
-            <CardTitle>{t("settings.reminders.title")}</CardTitle>
+            <h2 className="font-semibold leading-none tracking-tight">{t("settings.reminders.title")}</h2>
             <CardDescription>
               {t("settings.reminders.description")}
             </CardDescription>
@@ -781,7 +780,7 @@ function SettingsPage() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>{t("settings.embed.title")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("settings.embed.title")}</h2>
           <CardDescription>{t("settings.embed.description")}</CardDescription>
         </CardHeader>
         <CardContent>

@@ -397,7 +397,7 @@ const SECTIONS: { id: string; label: string }[] = [
 
 function DesignReferencePage() {
   return (
-    <div className="space-y-8 pb-24">
+    <div className="min-w-0 space-y-8 overflow-x-clip pb-24">
       <PageHeader
         icon={Palette}
         title="Design Reference"
@@ -664,7 +664,7 @@ function ConventionsSection() {
               variant="ghost"
               size="icon"
               className="text-destructive hover:text-destructive"
-              aria-label="Delete row"
+              aria-label="Delete"
             >
               <Trash2 />
             </Button>
@@ -755,7 +755,12 @@ function CodeSnippet({ code }: { code: string }) {
 
   return (
     <div className="relative">
-      <pre className="overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 pr-12 text-xs leading-relaxed">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label="Scrollable content"
+        className="overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 pr-12 text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <code>{code}</code>
       </pre>
       <button
@@ -1358,7 +1363,7 @@ function ButtonPlacementSection() {
 <div className="flex flex-wrap items-center gap-2">
   <div className="relative w-full min-w-[200px] flex-1 sm:w-auto sm:max-w-sm">
     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-    <Input placeholder="Search…" className="pl-9" />
+    <Input placeholder="Search…" aria-label="Search" className="pl-9" />
   </div>
   <FacetedFilter title="Status" options={statusOptions} selected={statusValues} onChange={setStatusValues} />
   <Button variant="ghost" onClick={reset}>Reset <X className="h-4 w-4" /></Button>
@@ -1469,7 +1474,7 @@ function ButtonPlacementSection() {
         <div className="flex flex-wrap items-center gap-4">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search…" className="pl-9" />
+            <Input placeholder="Search…" aria-label="Search" className="pl-9" />
           </div>
           <Button variant="outline" size="sm" aria-label="Refresh">
             <RefreshCw className="h-4 w-4 sm:mr-2" />
@@ -1955,7 +1960,7 @@ function ButtonsBadgesSection() {
               </span>
             </div>
           }
-          importLine={`// Solid: the fill token, white label, same contrast in both themes.\n<span className="bg-primary-fill text-primary-fill-foreground" />\n// The gradient goes OVER the fill (background-image only; cn() drops it\n// when a later class sets another background color).\n<span className="bg-primary-fill bg-primary-gradient text-primary-fill-foreground" />\n// Soft tint: the default Badge, a "next up" pill.\n<span className="border border-primary/15 bg-primary/10 text-primary" />`}
+          importLine={`// Solid: the fill token, white label, same contrast in both themes.\n<span className="bg-primary-fill text-primary-fill-foreground" />\n// The gradient goes OVER the fill (background-image only; cn() drops it\n// when a later class sets another background color).\n<span className="bg-primary-fill bg-primary-gradient text-primary-fill-foreground" />\n// Soft tint: the default Badge, a "next up" pill.\n<span className="border border-primary/15 bg-primary/10 text-primary-strong-strong" />`}
         />
 
         <h3 className="text-sm font-medium">On states (primary fill)</h3>
@@ -2140,7 +2145,7 @@ function ButtonsBadgesSection() {
         <p className="text-sm text-muted-foreground">
           The default Badge is a soft tint (
           <code className="rounded bg-muted px-1 py-0.5 text-xs">
-            border-primary/25 bg-primary/10 text-primary
+            border-primary/25 bg-primary/10 text-primary-strong
           </code>
           ), like the status variants, so a badge never competes with the
           primary Button.
@@ -3738,6 +3743,7 @@ function ImageFieldExample() {
           ) : (
             <Input
               type="url"
+              aria-label="Logo URL"
               placeholder="https://example.com/logo.png"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -4014,6 +4020,7 @@ function HappyTable() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Search…"
+          aria-label="Search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="pl-9"
@@ -4079,7 +4086,7 @@ function EmptyTable() {
     <div className="space-y-3">
       <div className="relative max-w-xs">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Search…" disabled className="pl-9" />
+        <Input placeholder="Search…" disabled aria-label="Search" className="pl-9" />
       </div>
       <div className="rounded-md border">
         <Table>
@@ -4309,7 +4316,12 @@ function KeyboardShortcutsSection() {
           Open the ? dialog
         </Button>
       </div>
-      <pre className="mt-3 overflow-x-auto rounded-md border bg-muted p-3 text-xs">{`useHotkey("n", () => navigate(...));
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label="Scrollable content"
+        className="mt-3 overflow-x-auto rounded-md border bg-muted p-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >{`useHotkey("n", () => navigate(...));
 useHotkey("Escape", onEsc, { allowInEditable: true });
 useHotkey("Enter", submit, { mod: true, allowInEditable: true });`}</pre>
     </Section>
@@ -4653,12 +4665,15 @@ function SecretTextSection() {
       <div className="grid gap-3 rounded-md border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <div className="min-w-0 space-y-2">
           <SecretText
-            className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs"
+            tabIndex={0}
+            role="region"
+            aria-label="Scrollable content"
+            className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             data-testid="design-reference-secret-text"
           >
             AGE-SECRET-KEY-1EXAMPLEEXAMPLEEXAMPLEEXAMPLEEXAMPLEEXAMPLEEXAMPLE
           </SecretText>
-          <SecretText as="pre" className="max-w-full overflow-x-auto rounded bg-muted p-2 text-xs">
+          <SecretText as="pre" tabIndex={0} role="region" aria-label="Scrollable content" className="max-w-full overflow-x-auto rounded bg-muted p-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             SP_AGENT_REGION_KEYS=AGE-SECRET-KEY-1EXAMPLE…
           </SecretText>
         </div>
@@ -4704,7 +4719,12 @@ function CopyableInlineSection() {
             />
           </div>
           <div className="flex items-start gap-2">
-            <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs text-destructive">
+            <pre
+              tabIndex={0}
+              role="region"
+              aria-label="Scrollable content"
+              className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               connect ECONNREFUSED
             </pre>
             <CopyableInline
@@ -4760,7 +4780,7 @@ function CollapsibleCodeSection() {
     <Section
       id="collapsible-code"
       title="Collapsible code"
-      description="A native <details> disclosure wrapping a copyable monospace block. Use for long, optional payloads (webhook request/response bodies, raw JSON) that should default collapsed but stay one click from view. Keyboard- and touch-friendly; no extra dependency. Shared by the notification delivery detail page and the AI assistants page."
+      description="A disclosure toggle (explicit aria-expanded button; the copy button is a sibling, never a nested interactive inside a <summary>) wrapping a copyable monospace block. Use for long, optional payloads (webhook request/response bodies, raw JSON) that should default collapsed but stay one click from view. Keyboard- and touch-friendly; no extra dependency. Shared by the notification delivery detail page and the AI assistants page."
     >
       <div className="grid gap-3 rounded-md border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <div className="space-y-2">
@@ -6520,6 +6540,7 @@ function DependencyRowSection() {
                     <Input
                       className="h-10"
                       readOnly
+                      aria-label="Dependency note"
                       value="shares the primary database"
                     />
                   }
@@ -6550,6 +6571,7 @@ function DependencyRowSection() {
                       <Input
                         className="h-10"
                         readOnly
+                        aria-label="Dependency note"
                         placeholder="Optional — what is the relationship?"
                       />
                     }
@@ -7938,6 +7960,7 @@ function MaintenanceScheduleSection() {
             type="number"
             min={1}
             step={1}
+            aria-label="Duration"
             value={durationValue}
             onChange={(e) => setDurationValue(e.target.value)}
             className="max-w-[7rem]"

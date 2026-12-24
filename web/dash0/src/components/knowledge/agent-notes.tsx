@@ -16,7 +16,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { TimeAgo } from "@/components/ui/time-ago";
 
@@ -131,14 +130,14 @@ export function ToValidateCard({ org }: { org: string }) {
   return (
     <Card data-testid="knowledge-to-validate">
       <CardHeader>
-        <CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">
           {t("knowledge.review.title")}{" "}
           {notes.length > 0 && (
             <Badge variant="secondary" data-testid="knowledge-to-validate-count">
               {notes.length}
             </Badge>
           )}
-        </CardTitle>
+        </h2>
         <CardDescription>{t("knowledge.review.description")}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -178,7 +177,7 @@ export function IncidentAgentNotes({
   return (
     <Card data-testid="incident-agent-notes">
       <CardHeader>
-        <CardTitle>{t("knowledge.incidentNotes.title")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("knowledge.incidentNotes.title")}</h2>
         <CardDescription>{t("knowledge.review.description")}</CardDescription>
       </CardHeader>
       <CardContent>

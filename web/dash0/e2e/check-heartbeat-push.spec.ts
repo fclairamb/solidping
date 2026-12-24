@@ -113,7 +113,7 @@ test.describe("Heartbeat push transports", () => {
     // (CollapsibleCode) — open it before reading its text.
     const tcp = page.getByTestId("heartbeat-push-tcp");
     await expect(tcp).toBeVisible();
-    await tcp.locator("summary").click();
+    await tcp.getByRole("button").first().click(); // CollapsibleCode is now an aria-expanded button disclosure, not a <summary>.
     const tcpText = (await tcp.textContent()) ?? "";
     expect(tcpText).toMatch(
       /^.*printf 'SP1 \S+\/\S+ [0-9a-f]+\\n' \| nc beats\.example\.com 4001$/,
@@ -124,7 +124,7 @@ test.describe("Heartbeat push transports", () => {
     // UDP carries no terminator — the datagram boundary is the frame.
     const udp = page.getByTestId("heartbeat-push-udp");
     await expect(udp).toBeVisible();
-    await udp.locator("summary").click();
+    await udp.getByRole("button").first().click();
     const udpText = (await udp.textContent()) ?? "";
     expect(udpText).toMatch(
       /^.*printf 'SP1 \S+\/\S+ [0-9a-f]+' \| nc -u -w1 beats\.example\.com 4001$/,

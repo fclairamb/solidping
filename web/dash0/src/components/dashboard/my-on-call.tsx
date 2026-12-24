@@ -10,7 +10,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 interface MyOnCallWidgetProps {
@@ -50,10 +49,10 @@ export function MyOnCallWidget({ org }: MyOnCallWidgetProps) {
   return (
     <Card data-testid="my-on-call">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
           <CalendarClock className="h-4 w-4" />
           {t("oncall:myOnCall.title")}
-        </CardTitle>
+        </h2>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
         {mine.map((schedule) => {

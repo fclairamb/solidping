@@ -27,7 +27,7 @@ import { HTTP_TIMING_PHASES } from "@/lib/http-timing";
 import { buildTimingSeries, hasTimingData } from "@/lib/http-timing-series";
 import { adaptiveFormat, computeTicks } from "@/components/checks/response-time-chart";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ChartRangeControl } from "@/components/checks/chart-range-control";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -386,7 +386,7 @@ export function TimingChartCard({
   return (
     <Card data-testid="timing-chart-card">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle>{t("timing.chartTitle")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("timing.chartTitle")}</h2>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {zoomWindow(chart.zoomFrom, chart.zoomTo) && (
             <Button

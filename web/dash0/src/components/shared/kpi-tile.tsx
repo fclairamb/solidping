@@ -29,7 +29,7 @@ export interface KpiTileProps {
 // of the status tokens, so neither theme needs a dark: variant.
 const TONE: Record<KpiTileTone, { chip: string; wash?: string }> = {
   neutral: { chip: "bg-muted text-muted-foreground" },
-  primary: { chip: "bg-primary/10 text-primary", wash: "from-primary/10" },
+  primary: { chip: "bg-primary/10 text-primary-strong", wash: "from-primary/10" },
   ok: { chip: "bg-status-ok/15 text-status-ok-foreground", wash: "from-status-ok/10" },
   warning: {
     chip: "bg-status-warning/15 text-status-warning-foreground",

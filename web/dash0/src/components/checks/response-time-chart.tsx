@@ -40,7 +40,7 @@ import {
 } from "@/lib/availability-status";
 import { probesPerSecond } from "@/lib/check-freshness";
 import { AvailabilityStrip } from "@/components/ui/availability-strip";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -1020,9 +1020,15 @@ export function ResponseTimeChart({
     <Card>
       <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between space-y-0 pb-2">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <CardTitle data-testid="response-time-chart-title">
+          {/* CardTitle renders an h3 (heading skip under the page h1); an
+              explicit h2 with the same classes keeps the visual identical
+              while keeping the outline ordered. */}
+          <h2
+            data-testid="response-time-chart-title"
+            className="font-semibold leading-none tracking-tight"
+          >
             {t("detail.chart.title")}
-          </CardTitle>
+          </h2>
           {/* Window availability lives in the HEADER, not in the strip area.
               Below the 3h floor it is the ONLY availability figure on the chart
               (a single full-width cell reads as a broken 24-cell strip), and

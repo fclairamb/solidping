@@ -19,7 +19,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -175,7 +174,7 @@ export function RunbooksCard({
     <Card data-testid="knowledge-runbooks-card">
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
         <div>
-          <CardTitle>{t("knowledge.runbooks.title")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("knowledge.runbooks.title")}</h2>
           <CardDescription>{t("knowledge.runbooks.description")}</CardDescription>
         </div>
         {canEdit && editing === undefined && (

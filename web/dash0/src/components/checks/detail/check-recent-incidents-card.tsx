@@ -15,7 +15,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Table,
@@ -81,7 +80,7 @@ export function CheckRecentIncidentsCard({
   return (
     <Card data-testid="recent-incidents-card">
       <CardHeader>
-        <CardTitle>{t("checks:detail.recentIncidents")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("checks:detail.recentIncidents")}</h2>
         <CardDescription>
           {t("checks:detail.recentIncidentsDescription")}
         </CardDescription>

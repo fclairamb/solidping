@@ -55,7 +55,12 @@ export function CopyableCode({
       data-secret-text={secret ? "" : undefined}
       data-testid={testId}
     >
-      <pre className="overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 pr-12 text-xs leading-relaxed">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={t("scrollableRegion")}
+        className="overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 pr-12 text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <code>{code}</code>
       </pre>
       <button
@@ -141,7 +146,8 @@ export function CopyableInline({
 
 /**
  * A collapsible monospace block with a copy-to-clipboard affordance —
- * native `<details>`/`<summary>`, keyboard-accessible, no JS-driven layout.
+ * an explicit aria-expanded disclosure toggle (the copy button is a sibling,
+ * never a nested interactive inside a <summary>), keyboard-accessible.
  * Use for long or optional payloads (raw JSON, request/response bodies)
  * that should default to collapsed. For short always-visible values, use
  * `CopyableCode` instead.
@@ -162,6 +168,12 @@ export function CollapsibleCode({
 }) {
   const { t } = useTranslation("common");
   const [copied, setCopied] = useState(false);
+  // Controlled open state: a native <details> whose <summary> also contains
+  // the copy button is a nested-interactive control — the button inside the
+  // summary is both a toggle child and a click target of its own. So the
+  // disclosure is built from an explicit button with aria-expanded, and the
+  // copy button becomes a sibling rather than a nested interactive.
+  const [open, setOpen] = useState(defaultOpen);
 
   const onCopy = () =>
     void copyToClipboard(value, () => {
@@ -170,31 +182,42 @@ export function CollapsibleCode({
     });
 
   return (
-    <details
+    <div
       className={secret ? `group rounded-md border ${NO_CAPTURE_CLASS}` : "group rounded-md border"}
-      open={defaultOpen}
       data-testid={testId}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
-        <span className="flex min-w-0 items-center gap-2">
-          <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />
-          <span className="truncate font-medium">{label}</span>
-        </span>
+      <div className="flex items-center justify-between gap-2 rounded-md px-3 py-2">
         <button
           type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            onCopy();
-          }}
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left text-sm hover:bg-accent"
+        >
+          <ChevronRight
+            className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+            aria-hidden="true"
+          />
+          <span className="truncate font-medium">{label}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onCopy}
           aria-label={copied ? t("copied") : t("copyLabel", { label })}
           className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
         >
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         </button>
-      </summary>
-      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words border-t bg-muted p-3 font-mono text-xs">
-        {value}
-      </pre>
-    </details>
+      </div>
+      {open && (
+        <pre
+          tabIndex={0}
+          role="region"
+          aria-label={label}
+          className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md border-t bg-muted p-3 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {value}
+        </pre>
+      )}
+    </div>
   );
 }

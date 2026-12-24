@@ -10,7 +10,7 @@ import {
   type DependencyWarning,
 } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { resolveCheckRefLabel } from "@/lib/dependency-graph";
 import { DependencyWarningHint } from "@/components/checks/dependency-warnings";
 import { DocsLink } from "@/components/shared/docs-link";
@@ -59,7 +59,7 @@ export function DependenciesCard({ org, checkUid }: DependenciesCardProps) {
         {/* The docs link sits next to the title: hard vs soft and what rollup
             suppresses are not self-explanatory (solidping-business#25). */}
         <div className="flex items-center gap-1">
-          <CardTitle>{t("dependencies:title")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("dependencies:title")}</h2>
           <DocsLink href="https://docs.solidping.io/features/check-dependencies" />
         </div>
         <div className="flex items-center gap-1">

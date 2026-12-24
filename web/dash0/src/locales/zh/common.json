@@ -62,6 +62,9 @@
   "type": "类型",
   "description": "描述",
   "actions": "操作",
+  "selectColumn": "选择",
+  "disable": "禁用",
+  "scrollableRegion": "可滚动内容",
   "viewDetails": "查看详情",
   "searchPlaceholder": "搜索…",
   "docsLink": {

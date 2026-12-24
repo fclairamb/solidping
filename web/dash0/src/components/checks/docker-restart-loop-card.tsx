@@ -6,7 +6,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 type Output = Record<string, unknown>;
@@ -42,7 +41,7 @@ export function DockerRestartLoopCard({ output }: { output: Output | undefined }
     <Card data-testid="docker-restart-loop-card">
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{t("checks:docker.restartLoopTitle", "Restart activity")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("checks:docker.restartLoopTitle", "Restart activity")}</h2>
           {looping ? (
             <Badge variant="warning" className="gap-1" data-testid="docker-restart-loop-badge">
               <AlertTriangle className="h-3 w-3" />

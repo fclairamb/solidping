@@ -24,7 +24,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { formatDuration } from "@/components/shared/relative-time";
 
@@ -135,10 +134,10 @@ export function EvaluationCard({
   return (
     <Card data-testid="evaluation-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
           <CalendarClock className="h-4 w-4 text-muted-foreground" />
           {t("checks:resultDetail.evaluation.title")}
-        </CardTitle>
+        </h2>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {message && <div className="font-medium">{message}</div>}

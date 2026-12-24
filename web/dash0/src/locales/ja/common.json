@@ -62,6 +62,9 @@
   "type": "種類",
   "description": "説明",
   "actions": "操作",
+  "selectColumn": "選択",
+  "disable": "無効化",
+  "scrollableRegion": "スクロール可能なコンテンツ",
   "viewDetails": "詳細を見る",
   "searchPlaceholder": "検索…",
   "docsLink": {

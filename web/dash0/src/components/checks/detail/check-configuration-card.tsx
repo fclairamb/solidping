@@ -8,7 +8,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { CheckStatusBadge } from "@/components/checks/sample";
 import {
@@ -79,7 +78,7 @@ export function CheckConfigurationCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("checks:detail.configuration")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("checks:detail.configuration")}</h2>
         <CardDescription>
           {t("checks:detail.configurationDescription")}
         </CardDescription>

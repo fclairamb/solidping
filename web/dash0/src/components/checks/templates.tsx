@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { DASH_BASE } from "@/lib/base-path";
 import { newCheckFromTemplateSearch } from "@/lib/new-check-search";
@@ -292,10 +292,10 @@ export function TemplateSharePanel({ org, check }: { org: string; check: Check }
   return (
     <Card data-testid="check-template-share">
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="flex items-center gap-2 text-base">
+        <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
           <Share2 className="h-4 w-4" />
           {t("templates.share.title")}
-        </CardTitle>
+        </h2>
         <Button variant="outline" size="sm" onClick={() => void download()} data-testid="check-template-download">
           <Download className="mr-2 h-4 w-4" />
           {t("templates.share.download")}
@@ -465,7 +465,7 @@ export function TemplateLinkedChecks({ org, check }: { org: string; check: Check
     <Card data-testid="template-linked-checks">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div className="space-y-1">
-          <CardTitle className="text-base">{t("templates.linkedTitle")}</CardTitle>
+          <h2 className="text-base font-semibold leading-none tracking-tight">{t("templates.linkedTitle")}</h2>
           <p className="text-sm text-muted-foreground" data-testid="template-linked-summary">
             {t("templates.linkedSummary", { count: total, behind })}
           </p>

@@ -12,7 +12,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { TimeAgo } from "@/components/ui/time-ago";
 
@@ -64,7 +63,7 @@ export function MqttSharedConnectionCard({
   return (
     <Card data-testid="mqtt-shared-connection-card">
       <CardHeader>
-        <CardTitle>{t("mqttListen.sharedTitle")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("mqttListen.sharedTitle")}</h2>
         <CardDescription>{t("mqttListen.sharedDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -129,7 +128,7 @@ export function MqttListenSourceCard({
   return (
     <Card data-testid="mqtt-listen-source-card">
       <CardHeader>
-        <CardTitle>{t("mqttListen.sourceTitle")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("mqttListen.sourceTitle")}</h2>
         <CardDescription>{t("mqttListen.sourceDescription")}</CardDescription>
       </CardHeader>
       <CardContent>

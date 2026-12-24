@@ -1,0 +1,55 @@
+{
+  "$comment": [
+    "Allowlist for e2e/a11y-smoke.spec.ts (axe-core WCAG 2.0/2.1/2.2 A/AA smoke gate).",
+    "",
+    "The gate scans six key routes (login, dashboard, checks, check new,",
+    "incidents, members) in light and dark. Violations whose rule id and",
+    "target selector BOTH match an entry here are reported but do not fail",
+    "the run; every other violation fails the spec. This is the automated",
+    "guard against accessibility regressions: a new violation of a rule class",
+    "that was already cleaned up (button-name, target-size, color-contrast,",
+    "aria-prohibited-attr, empty-table-header, heading-order, ...) fails",
+    "here before it can regrow.",
+    "",
+    "Known transitional entries:",
+    "- `region`: some pages nest all content under other landmarks without a",
+    "  per-page main region. Adding one everywhere is a larger refactor that",
+    "  is tracked separately; until then the finding is allowlisted per route.",
+    "",
+    "Target selector semantics: each string is a substring match against the",
+    "violation's target selector list (axe's cssSelector text). \"*\" matches",
+    "any node for that rule on that route.",
+    "",
+    "Rules below are transitional ONLY. Do not add entries for rules the",
+    "already fixed; fix the regression instead."
+  ],
+  "allowlist": {
+    "login": {},
+    "dashboard": {
+      "region": [
+        "*"
+      ]
+    },
+    "checks": {
+      "region": [
+        "*"
+      ]
+    },
+    "check-new": {
+      "region": [
+        "*"
+      ]
+    },
+    "incidents": {
+      "region": [
+        "*"
+      ]
+    },
+    "members": {
+      "region": [
+        "*"
+      ]
+    },
+    "design-reference": {}
+  }
+}

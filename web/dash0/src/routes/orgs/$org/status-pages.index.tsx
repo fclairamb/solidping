@@ -379,7 +379,9 @@ function StatusPagesIndexPage() {
                 <TableHead>{t("statusPages:table.slug")}</TableHead>
                 <TableHead>{t("statusPages:table.visibility")}</TableHead>
                 <TableHead>{t("statusPages:table.status")}</TableHead>
-                <TableHead className="w-[100px] text-right" />
+                <TableHead className="w-[100px] text-right">
+                  <span className="sr-only">{t("common:actions")}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

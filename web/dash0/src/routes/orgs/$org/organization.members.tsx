@@ -9,7 +9,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Select,
@@ -271,7 +270,9 @@ function MembersPage() {
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <CardTitle>{t("members.title")}</CardTitle>
+              <h2 className="font-semibold leading-none tracking-tight">
+                {t("members.title")}
+              </h2>
               <CardDescription>{t("members.subtitle")}</CardDescription>
             </div>
             {isAdmin && (
@@ -321,7 +322,9 @@ function MembersPage() {
                   <TableHead className="hidden lg:table-cell">
                     {t("members.column.lastSeen")}
                   </TableHead>
-                  <TableHead className="w-px" />
+                  <TableHead className="w-px">
+                    <span className="sr-only">{t("common:actions")}</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

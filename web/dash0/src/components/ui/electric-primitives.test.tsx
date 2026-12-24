@@ -153,10 +153,10 @@ describe("Button, every other variant is flat", () => {
 describe("Badge", () => {
   it("default variant is a soft primary tint with colored text", () => {
     const cls = badgeVariants().split(/\s+/);
-    expect(cls).toEqual(expect.arrayContaining(["border-primary/25", "bg-primary/10", "text-primary"]));
+    expect(cls).toEqual(expect.arrayContaining(["border-primary/25", "bg-primary/10", "text-primary-strong"]));
     expect(cls.filter((c) => /gradient|primary-fill|^shadow/.test(c))).toEqual([]);
     const html = renderToStaticMarkup(<Badge>New</Badge>);
-    expect(classesOf(html)).toEqual(expect.arrayContaining(["border-primary/25", "bg-primary/10", "text-primary"]));
+    expect(classesOf(html)).toEqual(expect.arrayContaining(["border-primary/25", "bg-primary/10", "text-primary-strong"]));
   });
 
   it("status variants stay flat soft tints", () => {

@@ -17,7 +17,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TimeAgo } from "@/components/ui/time-ago";
@@ -137,7 +136,7 @@ export function CheckScreenshotsCard({
     <Card data-testid="check-screenshots-card">
       <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
-          <CardTitle>{t("detail.screenshots.title")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("detail.screenshots.title")}</h2>
           <CardDescription>{t("detail.screenshots.description")}</CardDescription>
         </div>
         <Button

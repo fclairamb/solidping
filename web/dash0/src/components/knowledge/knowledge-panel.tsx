@@ -33,7 +33,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -174,7 +173,7 @@ function ContextCard({
     <Card data-testid="knowledge-context-card">
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
         <div>
-          <CardTitle>{t("knowledge.context.title")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("knowledge.context.title")}</h2>
           <CardDescription>
             {t("knowledge.context.description")}
           </CardDescription>
@@ -437,7 +436,7 @@ function NotesCard({
     <Card data-testid="knowledge-notes-card">
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
         <div>
-          <CardTitle>{t("knowledge.notes.title")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("knowledge.notes.title")}</h2>
           <CardDescription>{t("knowledge.notes.description")}</CardDescription>
         </div>
         {canEdit && editing === undefined && (
@@ -585,7 +584,7 @@ function AgentViewCard({ org, checkUid }: { org: string; checkUid: string }) {
   return (
     <Card data-testid="knowledge-agent-view">
       <CardHeader>
-        <CardTitle>{t("knowledge.agent.title")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("knowledge.agent.title")}</h2>
         <CardDescription>{t("knowledge.agent.description")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">

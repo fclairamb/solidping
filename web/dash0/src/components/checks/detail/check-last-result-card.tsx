@@ -8,7 +8,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { HttpTimingCard } from "@/components/checks/http-timing-card";
 import { StoredResultSteps } from "@/components/checks/stored-result-steps";
@@ -73,7 +72,7 @@ export function CheckLastResultCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("checks:detail.lastResult")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("checks:detail.lastResult")}</h2>
         <CardDescription>
           {t("checks:detail.lastResultDescription")}
         </CardDescription>

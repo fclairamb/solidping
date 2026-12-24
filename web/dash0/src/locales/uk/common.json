@@ -62,6 +62,9 @@
   "type": "Тип",
   "description": "Опис",
   "actions": "Дії",
+  "selectColumn": "Вибрать",
+  "disable": "Вимкнути",
+  "scrollableRegion": "Прокрутний вміст",
   "viewDetails": "Переглянути деталі",
   "searchPlaceholder": "Пошук…",
   "docsLink": {

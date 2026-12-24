@@ -324,6 +324,32 @@ describe("contrast (acceptance criteria)", () => {
   it.each([
     ["light", light],
     ["dark", dark],
+  ] as const)(
+    "%s: --primary-strong clears 4.5:1 on its bg-primary/10 wash over the page and a card",
+    (_theme, tokens) => {
+      const strong = parseOklch(tokens["primary-strong"]);
+      for (const surface of ["background", "card"] as const) {
+        const wash = blendOverSrgb(parseOklch(tokens.primary), 0.1, parseOklch(tokens[surface]));
+        expect(
+          contrastRgb(strong, wash),
+          `primary-strong on primary/10 over ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  it("defines --primary-strong as a darker step of primary in light, primary already strong in dark", () => {
+    expect(light["primary-strong"]).toBe("oklch(0.5 0.22 262)");
+    expect(dark["primary-strong"]).toBe("oklch(0.72 0.15 252)");
+    expect(light.primary.length).toBeGreaterThan(0);
+    expect(parseOklch(light["primary-strong"]).slice(1)).toEqual(parseOklch(light.primary).slice(1));
+    expect(parseOklch(dark["primary-strong"])).toEqual(parseOklch(dark.primary));
+    expect(css).toContain("--color-primary-strong: var(--primary-strong);");
+  });
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
   ] as const)("%s: the white label is >= 4.5:1 on --primary-fill at rest", (_theme, tokens) => {
     const white = parseOklch(tokens["primary-fill-foreground"]);
     expect(contrast(white, parseOklch(tokens["primary-fill"]))).toBeGreaterThanOrEqual(4.5);

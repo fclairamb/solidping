@@ -62,6 +62,9 @@
   "type": "Typ",
   "description": "Opis",
   "actions": "Akcje",
+  "selectColumn": "Wybierz",
+  "disable": "Wyłącz",
+  "scrollableRegion": "Przewijalna zawartość",
   "viewDetails": "Zobacz szczegóły",
   "searchPlaceholder": "Szukaj…",
   "docsLink": {

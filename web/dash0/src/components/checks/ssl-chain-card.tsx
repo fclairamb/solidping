@@ -6,7 +6,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Table,
@@ -80,7 +79,7 @@ export function SslChainCard({ output }: { output: Output | undefined }) {
     <Card data-testid="ssl-chain-card">
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{t("checks:ssl.chainTitle", "Certificate chain")}</CardTitle>
+          <h2 className="font-semibold leading-none tracking-tight">{t("checks:ssl.chainTitle", "Certificate chain")}</h2>
           {chainVerified ? (
             <Badge variant="success" className="gap-1">
               <ShieldCheck className="h-3 w-3" />

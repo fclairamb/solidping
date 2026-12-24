@@ -10,7 +10,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { TimeAgo } from "@/components/ui/time-ago";
@@ -51,10 +50,10 @@ export function CrawlCard({ org, checkUid, output, canCancel }: CrawlCardProps) 
   return (
     <Card data-testid="crawl-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <h2 className="flex items-center gap-2 font-semibold leading-none tracking-tight">
           <Network className="h-4 w-4" />
           {t("crawl.detail.title")}
-        </CardTitle>
+        </h2>
         {hasRun && (
           <CardDescription>
             {t("crawl.detail.pagesCrawled", { count: summary.pagesCrawled })}

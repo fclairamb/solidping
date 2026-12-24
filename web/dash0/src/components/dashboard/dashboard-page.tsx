@@ -75,7 +75,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -1026,15 +1025,13 @@ function ChecksGlanceList({
       {/* On a phone the title and the link stack. */}
       <CardHeader className="flex flex-col gap-3 space-y-0 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle
-            className="flex items-center gap-2 text-base font-semibold"
-            data-testid="checks-glance-title"
-          >
+          <h2 className="flex items-center gap-2 text-base font-semibold font-semibold leading-none tracking-tight"
+            data-testid="checks-glance-title">
             {t("glance.title")}
             <Badge variant="secondary" className="font-mono tabular-nums" data-testid="checks-glance-count">
               {totalCount}
             </Badge>
-          </CardTitle>
+          </h2>
           <CardDescription className="text-xs text-muted-foreground mt-0.5">
             {t("glance.description")}
           </CardDescription>
@@ -1099,11 +1096,7 @@ function ChecksGlanceList({
                       <button>s inside an <a> — invalid nested interactive
                       content that axe (nested-interactive) and screen
                       readers both reject. */}
-                  <div
-                    className={`flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6 ${
-                      isDisabled ? "opacity-60" : ""
-                    }`}
-                  >
+                  <div className="flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6">
                   <Link
                     to="/orgs/$org/checks/$checkUid"
                     params={{ org, checkUid: check.uid }}
@@ -1125,7 +1118,11 @@ function ChecksGlanceList({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium text-foreground">
+                        <span
+                          className={`truncate text-sm font-medium ${
+                            isDisabled ? "text-muted-foreground" : "text-foreground"
+                          }`}
+                        >
                           {check.name || check.slug || check.uid}
                         </span>
                         <span className="hidden shrink-0 rounded border px-1.5 py-px font-mono text-[10px] uppercase text-muted-foreground md:inline-flex">
@@ -1265,7 +1262,7 @@ function ActiveIncidentsList({
   return (
     <Card data-testid="active-incidents">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 py-4">
-        <CardTitle className="flex items-center gap-2 text-base">
+        <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight">
           {t("activeIncidents.title")}
           {orgWide ? (
             // The incidents do not follow the dashboard filter yet.
@@ -1273,7 +1270,7 @@ function ActiveIncidentsList({
               {t("filters.allChecks")}
             </Badge>
           ) : null}
-        </CardTitle>
+        </h2>
         <Button asChild variant="ghost" size="sm" className="gap-1 text-xs font-medium text-primary">
           <Link
             to="/orgs/$org/incidents"

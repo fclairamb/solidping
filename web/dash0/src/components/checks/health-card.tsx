@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useResults } from "@/api/hooks";
 import { cn } from "@/lib/utils";
 import {
@@ -50,7 +50,7 @@ export function HealthCard({
   return (
     <Card data-testid="health-card">
       <CardHeader>
-        <CardTitle>{t("health.detail.title")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("health.detail.title")}</h2>
       </CardHeader>
       <CardContent>
         {components.length === 0 ? (

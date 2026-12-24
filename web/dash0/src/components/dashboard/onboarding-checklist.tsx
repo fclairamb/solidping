@@ -43,7 +43,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
@@ -250,14 +249,12 @@ export function OnboardingChecklistCard({
             <Rocket className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <CardTitle
-              className="text-base outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            <h2 className="text-base outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 font-semibold leading-none tracking-tight"
               tabIndex={-1}
               data-setup-guide-title=""
-              data-testid="onboarding-title"
-            >
+              data-testid="onboarding-title">
               {t("onboarding.title")}
-            </CardTitle>
+            </h2>
             <CardDescription data-testid="onboarding-progress">
               {progressLabel}
             </CardDescription>
@@ -422,7 +419,7 @@ function OnboardingStepRow({
             key="todo"
             className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-semibold tabular-nums transition-colors ${
               isNext
-                ? "border-primary/50 bg-primary/10 text-primary"
+                ? "border-primary/50 bg-primary/10 text-primary-strong"
                 : "border-border bg-muted/60 text-muted-foreground"
             }`}
           >
@@ -455,7 +452,7 @@ function OnboardingStepRow({
             {t(`onboarding.steps.${step.id}.title`)}
           </span>
           {isNext ? (
-            <span className="shrink-0 rounded-md border border-primary/25 bg-primary/10 px-1.5 py-px text-[10px] font-semibold uppercase leading-4 tracking-wide text-primary">
+            <span className="shrink-0 rounded-md border border-primary/25 bg-primary/10 px-1.5 py-px text-[10px] font-semibold uppercase leading-4 tracking-wide text-primary-strong">
               {t("onboarding.nextUp")}
             </span>
           ) : null}

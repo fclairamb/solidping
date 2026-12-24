@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 interface VendorIncident {
@@ -18,7 +18,7 @@ export function VendorStatusCard({ output }: { output: Record<string, unknown> |
   return (
     <Card data-testid="vendor-status-card">
       <CardHeader>
-        <CardTitle>{t("vendorStatus.detail.title")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("vendorStatus.detail.title")}</h2>
       </CardHeader>
       <CardContent>
         {incidents.length === 0 ? (

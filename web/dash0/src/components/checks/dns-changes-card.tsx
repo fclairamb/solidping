@@ -8,7 +8,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 type Output = Record<string, unknown>;
@@ -75,7 +74,7 @@ export function DnsChangesCard({
   return (
     <Card data-testid="dns-changes-card">
       <CardHeader>
-        <CardTitle>{t("dnsChanges.title")}</CardTitle>
+        <h2 className="font-semibold leading-none tracking-tight">{t("dnsChanges.title")}</h2>
         <CardDescription>{t("dnsChanges.description")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

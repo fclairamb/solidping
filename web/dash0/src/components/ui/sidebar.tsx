@@ -271,7 +271,12 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
-      className={cn("h-7 w-7", className)}
+      // On touch screens (below md) the toggle must meet the 44px minimum
+      // target size; on desktop the compact 28px chrome height is kept.
+      className={cn(
+        "h-7 w-7 min-h-11 min-w-11 md:min-h-0 md:min-w-0",
+        className
+      )}
       onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         toggleSidebar();

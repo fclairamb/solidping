@@ -161,7 +161,7 @@ function IncidentWhen({ incident }: { incident: IncidentDetail }) {
 
   return (
     <span
-      className="inline-flex items-center gap-1 text-emerald-700/80 dark:text-emerald-400/80"
+      className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400"
       data-testid="incident-when"
     >
       <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -634,7 +634,7 @@ function IncidentsIndexPage() {
                                 graphFull: undefined,
                                 region: undefined,
                               }}
-                              className="mt-0.5 hidden sm:block w-fit max-w-full text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors [overflow-wrap:anywhere]"
+                              className="mt-0.5 hidden sm:inline-flex min-h-6 w-fit max-w-full items-center text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors [overflow-wrap:anywhere]"
                               data-testid="incident-check-link"
                             >
                               {incident.checkName || incident.checkSlug}
