@@ -25,6 +25,7 @@ import {
   useScopeError,
   useScopeLive,
 } from "@/contexts/LiveEventsContext";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -176,6 +177,10 @@ function CheckDetailPage() {
   const [publishOpen, setPublishOpen] = useState(publish === true);
 
   const { data: check, isLoading, error, refetch } = useCheck(org, checkUid);
+  // The detail header's h1 is the check's name (or slug/uid short form while
+  // loading); the tab title follows it, so a check detail page is titled
+  // after its check and stays distinct from the checks list.
+  useDocumentTitle(check?.name || check?.slug || checkUid.slice(0, 8));
 
   const isDemoSession = useIsDemoSession();
   const { t: tOrg } = useTranslation(["org"]);

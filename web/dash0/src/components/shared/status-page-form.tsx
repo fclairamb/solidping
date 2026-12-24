@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft, Loader2, Wand2, X, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -144,6 +145,8 @@ export function StatusPageForm({
   allChecksLoaded?: boolean;
 }) {
   const { t } = useTranslation("statusPages");
+  // The h1 of the form is the page heading; the tab title follows it.
+  useDocumentTitle(mode === "create" ? t("form.newTitle") : t("form.editTitle"));
   // initialName (e.g. the org's name, when arriving from a check's
   // "Publish on a status page" link) is read from context synchronously —
   // no query in flight — so seeding it here is safe and needs no effect.

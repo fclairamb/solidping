@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Workflow } from "lucide-react";
 
@@ -66,6 +67,8 @@ function BackgroundJobDetailPage() {
   const scope = { allOrgs: allOrgs ?? false };
   const { data: job, isLoading, isError } = useBackgroundJob(org, jobUid, scope);
   const { data: chain } = useBackgroundJobChain(org, jobUid, scope);
+  // The h1 shows the job type; fall back to the uid while it loads.
+  useDocumentTitle(job?.type || jobUid.slice(0, 8));
 
   if (isLoading) {
     return (
