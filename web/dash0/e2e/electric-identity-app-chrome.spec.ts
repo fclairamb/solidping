@@ -332,7 +332,7 @@ test.describe("dashboard KPI tiles", () => {
       // The tone: a plain count is primary, the 92% availability is the
       // "down" tier (error), zero down and zero incidents stay neutral.
       const TONES = [
-        ["kpi-tile-monitored", "primary", "bg-primary/10", "text-primary", "from-primary/10"],
+        ["kpi-tile-monitored", "primary", "bg-primary/10", "text-primary-strong", "from-primary/10"],
         ["kpi-tile-availability", "error", "bg-status-error/15", "text-status-error-foreground", "from-status-error/12"],
         ["kpi-tile-down", "neutral", "bg-muted", "text-muted-foreground", null],
         ["kpi-tile-incidents", "neutral", "bg-muted", "text-muted-foreground", null],
