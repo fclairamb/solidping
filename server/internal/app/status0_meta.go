@@ -8,6 +8,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 )
 
 // Open Graph / Twitter Card constants for status0 link previews.
@@ -37,6 +38,15 @@ var status0TitleTagRegexp = regexp.MustCompile(`(?is)<title>.*?</title>`)
 // index.html, whatever base Vite rebased its href onto.
 var status0ManifestLinkRegexp = regexp.MustCompile(`(?is)<link\s+rel="manifest"[^>]*>`)
 
+// status0HTMLTagRegexp matches the opening <html …> tag so its lang attribute
+// can be rewritten to the page's language. Tolerant to attribute order and
+// quoting; matches only the opening tag, never </html>.
+var status0HTMLTagRegexp = regexp.MustCompile(`(?is)<html\b[^>]*>`)
+
+// status0LangAttrRegexp matches a lang attribute (any quoting, or unquoted)
+// inside a matched <html …> opening tag.
+var status0LangAttrRegexp = regexp.MustCompile(`(?i)\slang\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)`)
+
 // ogMetadata holds the resolved Open Graph / Twitter Card values injected into
 // a status page's served index.html.
 type ogMetadata struct {
@@ -56,6 +66,12 @@ type ogMetadata struct {
 	Manifest string
 	// AppTitle is the home-screen label iOS offers (apple-mobile-web-app-title).
 	AppTitle string
+	// Language is the page's normalized BCP-47 language tag. When set, the
+	// served shell's <html lang> is rewritten to it (WCAG 3.1.1), so crawlers,
+	// translation tools and screen readers see the page language in the
+	// initial HTML. The client-side sync in app.tsx stays as the fallback for
+	// in-app switches. Empty leaves the shell's lang untouched.
+	Language string
 }
 
 // statusPagePathParts extracts (org, slug) from a status0 request path whose
@@ -167,13 +183,37 @@ func buildStatus0MetaTags(meta *ogMetadata) string {
 	return builder.String()
 }
 
+// rewriteHTMLLang replaces the lang attribute of the document's opening
+// <html …> tag with lang. Other attributes (translate="no", xmlns, …) are kept
+// byte-for-byte, whatever their order. When the tag has no lang attribute, one
+// is added. lang is HTML-escaped, so a crafted page language cannot break out
+// of the attribute. A document without an <html> tag is returned unchanged.
+func rewriteHTMLLang(htmlDoc, lang string) string {
+	loc := status0HTMLTagRegexp.FindStringIndex(htmlDoc)
+	if loc == nil {
+		return htmlDoc
+	}
+
+	tag := status0LangAttrRegexp.ReplaceAllString(
+		htmlDoc[loc[0]:loc[1]],
+		` lang="`+html.EscapeString(lang)+`"`,
+	)
+
+	return htmlDoc[:loc[0]] + tag + htmlDoc[loc[1]:]
+}
+
 // injectStatus0Meta rewrites a status0 index.html head with per-page metadata:
-// it drops the static <title> and splices the rendered meta block in just
-// before </head>. If there is no </head> the document is returned unchanged.
+// it drops the static <title>, splices the rendered meta block in just before
+// </head>, and — when the page has a language — rewrites the <html lang> to it.
+// If there is no </head> the document is returned unchanged.
 func injectStatus0Meta(htmlDoc string, meta *ogMetadata) string {
 	block := buildStatus0MetaTags(meta)
 
 	htmlDoc = status0TitleTagRegexp.ReplaceAllString(htmlDoc, "")
+
+	if meta.Language != "" {
+		htmlDoc = rewriteHTMLLang(htmlDoc, meta.Language)
+	}
 
 	if meta.Manifest != "" {
 		link := `<link rel="manifest" href="` + html.EscapeString(meta.Manifest) + `" />`
@@ -238,6 +278,14 @@ func status0MetaForPage(req *http.Request, page *statuspages.StatusPageResponse,
 		description = *page.Description
 	}
 
+	// The shell's <html lang> follows the page's language setting, normalized
+	// like the no-JS snapshot's ("pt_BR" becomes "pt-BR"). A page without a
+	// language keeps the shell's default.
+	var lang string
+	if page.Language != nil {
+		lang = i18n.Normalize(*page.Language)
+	}
+
 	origin := requestOrigin(req)
 
 	return ogMetadata{
@@ -247,6 +295,7 @@ func status0MetaForPage(req *http.Request, page *statuspages.StatusPageResponse,
 		Image:       origin + ogDefaultImagePath,
 		Manifest:    statuspages.ManifestPath(orgSlug, page.Slug),
 		AppTitle:    page.Name,
+		Language:    lang,
 	}
 }
 

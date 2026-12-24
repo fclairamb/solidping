@@ -92,6 +92,7 @@ type noScriptStrings struct {
 	Today               string `json:"today"`
 	NoData              string `json:"noData"`
 	DisabledLastStatus  string `json:"disabledLastStatus"`
+	Legend              string `json:"legend"`
 }
 
 // noScriptLanguage picks the snapshot language from the page's own setting,

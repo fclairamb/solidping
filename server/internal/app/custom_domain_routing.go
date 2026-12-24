@@ -19,6 +19,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/statuspagecache"
 	"github.com/fclairamb/solidping/server/internal/statuspagekiosk"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
@@ -555,16 +556,26 @@ func (s *Server) serveStatus0IndexForCustomHost(
 	}
 
 	meta := s.status0MetaForCustomHost(req, page)
+
+	// The shell's <html lang> follows the page's language setting. The same
+	// public lookup feeds the no-JS snapshot (issue #1296): a password page,
+	// unlocked or not, never gets one — the lookup does not install the unlock
+	// grant, and injectStatus0NoScript renders `public` pages only.
+	var livePage *statuspages.StatusPageResponse
+	if s.statusPagesService != nil {
+		if found, err := s.lookupPublicStatusPage(req, page.OrgSlug, page.Slug); err == nil {
+			livePage = &found
+
+			if found.Language != nil {
+				meta.Language = i18n.Normalize(*found.Language)
+			}
+		}
+	}
+
 	doc := injectStatus0Meta(string(data), &meta)
 
-	// The no-JS snapshot (issue #1296) goes through the same public lookup as
-	// the /s/ shell, so a password page, unlocked or not, never gets one: the
-	// lookup does not install the unlock grant, and injectStatus0NoScript
-	// renders `public` pages only.
-	if s.statusPagesService != nil {
-		if livePage, err := s.lookupPublicStatusPage(req, page.OrgSlug, page.Slug); err == nil {
-			doc = injectStatus0NoScript(req, doc, &livePage, page.OrgSlug)
-		}
+	if livePage != nil {
+		doc = injectStatus0NoScript(req, doc, livePage, page.OrgSlug)
 	}
 
 	data = []byte(doc)

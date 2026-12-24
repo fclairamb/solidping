@@ -3,11 +3,13 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -89,9 +91,16 @@ func TestInjectStatus0NoScript_RendersSnapshot(t *testing.T) {
 	r.Contains(body, "System Outage")
 	r.Contains(body, `<span>Public API</span><span class="pct">99.500%</span><span class="st ok">Operational</span>`)
 	r.Contains(body, `<span>System Outage</span><span>97.250% uptime</span>`)
-	r.Contains(body, `<span class="ok" title="2026-12-05: 100.00% uptime"></span>`)
-	r.Contains(body, `<span class="down" title="2026-12-06: 98.50% uptime"></span>`)
-	r.Contains(body, `<span class="none" title="2026-12-07: No data"></span>`)
+	r.Contains(body, `<span class="ok" title="2026-12-05: 100.00% uptime"><span class="sr">2026-12-05: 100.00% uptime</span></span>`)
+	r.Contains(body, `<span class="down" title="2026-12-06: 98.50% uptime"><span class="sr">2026-12-06: 98.50% uptime</span></span>`)
+	r.Contains(body, `<span class="none" title="2026-12-07: No data"><span class="sr">2026-12-07: No data</span></span>`)
+	// The bars carry a legend with the status words, and the snapshot is a landmark.
+	r.Contains(body, `<main class="sp-nojs" lang="en">`)
+	r.Contains(body, `<div class="legend"><span class="legend-title">Legend:</span>`)
+	r.Contains(body, `<span><span class="sw ok"></span>Operational</span>`)
+	r.Contains(body, `<span><span class="sw warn"></span>Degraded</span>`)
+	r.Contains(body, `<span><span class="sw down"></span>Outage</span>`)
+	r.Contains(body, `<span><span class="sw maint"></span>Maintenance</span>`)
 	r.Contains(body, `<span>3 days ago</span><span>Today</span>`)
 	r.Contains(body, `<span>Billing</span><span class="st down">Outage</span>`)
 	r.Contains(body, `<span>Search</span><span class="st maint">Maintenance</span>`)
@@ -343,6 +352,68 @@ func mapsKeys(m map[string]noScriptStrings) []string {
 	}
 
 	return keys
+}
+
+// TestNoScriptContrast pins the snapshot's status colors to WCAG AA (4.5:1).
+// The colors live in status0_noscript.tmpl; this helper is the arithmetic that
+// keeps a future tweak from silently dropping below the threshold. The old
+// colors are the negative control: they were 3.19–3.75:1 in light mode.
+func TestNoScriptContrast(t *testing.T) {
+	t.Parallel()
+
+	// relativeLuminance implements the WCAG 2.x relative luminance formula.
+	relativeLuminance := func(hex string) float64 {
+		parse := func(s string) float64 {
+			v, err := strconv.ParseInt(s, 16, 32)
+			require.NoError(t, err, hex)
+
+			c := float64(v) / 255
+			if c <= 0.04045 {
+				return c / 12.92
+			}
+
+			return math.Pow((c+0.055)/1.055, 2.4)
+		}
+
+		return 0.2126*parse(hex[1:3]) + 0.7152*parse(hex[3:5]) + 0.0722*parse(hex[5:7])
+	}
+
+	contrast := func(a, b string) float64 {
+		la, lb := relativeLuminance(a), relativeLuminance(b)
+		lighter, darker := max(la, lb), min(la, lb)
+
+		return (lighter + 0.05) / (darker + 0.05)
+	}
+
+	white, cardDark := "#ffffff", "#0f172a"
+
+	// Old (fail-before) light-mode status colors: banner background under white
+	// text and .st text on a white card were both below AA. (The old red and
+	// blue, #dc2626 and #2563eb, sat at 4.8–5.2 with white text and passed;
+	// the green and amber were the failures, at 3.19–3.30.)
+	oldLight := map[string]string{
+		"ok": "#16a34a", "warn": "#d97706",
+	}
+	newLight := map[string]string{
+		"ok": "#15803d", "warn": "#b45309", "down": "#b91c1c", "maint": "#1d4ed8",
+		"unknown": "#475569",
+	}
+	newDark := map[string]string{
+		"ok": "#4ade80", "warn": "#fbbf24", "down": "#f87171", "maint": "#60a5fa",
+		"unknown": "#94a3b8",
+	}
+
+	for name, hex := range oldLight {
+		require.Lessf(t, contrast(white, hex), 4.5, "old light %s (%s)", name, hex)
+	}
+
+	for name, hex := range newLight {
+		require.GreaterOrEqualf(t, contrast(white, hex), 4.5, "light %s (%s)", name, hex)
+	}
+
+	for name, hex := range newDark {
+		require.GreaterOrEqualf(t, contrast(hex, cardDark), 4.5, "dark %s (%s)", name, hex)
+	}
 }
 
 func TestNoScriptLabels_EveryStatus(t *testing.T) {
