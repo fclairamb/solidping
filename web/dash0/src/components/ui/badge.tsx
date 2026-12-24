@@ -10,7 +10,7 @@ const badgeVariants = cva(
       variant: {
         // A soft tint with colored text, like the status variants below, so a
         // badge never competes with the primary button for attention.
-        default: "border-primary/25 bg-primary/10 text-primary",
+        default: "border-primary/25 bg-primary/10 text-primary-strong",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:

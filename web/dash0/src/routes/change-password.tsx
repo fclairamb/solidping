@@ -239,7 +239,7 @@ function ForcedPasswordChangePage() {
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+                className="text-sm text-muted-foreground underline underline-offset-4 hover:underline"
                 data-testid="forced-password-signout"
               >
                 {t("auth:mustChangePasswordSignOut")}

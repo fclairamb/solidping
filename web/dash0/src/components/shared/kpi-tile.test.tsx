@@ -107,7 +107,7 @@ describe("KpiTile", () => {
   });
 
   const TONES: [KpiTileTone, string, string][] = [
-    ["primary", "bg-primary/10 text-primary", "from-primary/10"],
+    ["primary", "bg-primary/10 text-primary-strong", "from-primary/10"],
     ["ok", "bg-status-ok/15 text-status-ok-foreground", "from-status-ok/10"],
     ["warning", "bg-status-warning/15 text-status-warning-foreground", "from-status-warning/10"],
     ["error", "bg-status-error/15 text-status-error-foreground", "from-status-error/12"],

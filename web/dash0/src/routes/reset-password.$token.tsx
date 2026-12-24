@@ -82,7 +82,7 @@ function ResetPasswordPage() {
               <p className="text-muted-foreground">{t("canNowLogin")}</p>
               <Link
                 {...loginLinkFor(loginReturn)}
-                className="text-primary underline-offset-4 hover:underline text-sm"
+                className="text-primary underline underline-offset-4 hover:underline text-sm"
               >
                 {t("signIn")}
               </Link>

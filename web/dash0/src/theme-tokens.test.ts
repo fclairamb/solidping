@@ -398,6 +398,49 @@ describe("contrast (acceptance criteria)", () => {
       contrast(parseOklch(tokens["primary-foreground"]), parseOklch(tokens.primary)),
     ).toBeGreaterThanOrEqual(4.5);
   });
+
+  // Tinted badges read --primary on the bg-primary/10 composite. In
+  // light mode that was 4.45:1 on the card (4.20:1 on the page background) —
+  // just under the AA bar for the small badge text. --primary-strong is the
+  // same hue/chroma blue darkened so the composite clears 4.5:1; dark's
+  // light --primary already passes, so it carries the same value.
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)("%s: --primary-strong is defined and mapped in @theme inline", (_theme, tokens) => {
+    expect(tokens["primary-strong"]).toBeDefined();
+    expect(css).toContain("--color-primary-strong: var(--primary-strong);");
+  });
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)(
+    "%s: text-primary-strong is >= 4.5:1 on the bg-primary/10 tint, over the page and the card",
+    (_theme, tokens) => {
+      const strong = parseOklch(tokens["primary-strong"]);
+      // The browser alpha-blends the encoded sRGB bytes, so the tinted
+      // surfaces are composites, same pipeline as the destructive/80 tests.
+      for (const surface of ["background", "card"] as const) {
+        const tinted = blendOverSrgb(parseOklch(tokens.primary), 0.1, parseOklch(tokens[surface]));
+        expect(contrastRgb(strong, tinted), `on bg-primary/10 over ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  it("positive control: light --primary misses 4.5:1 on the bg-primary/10 tint (why --primary-strong exists)", () => {
+    const tintedCard = blendOverSrgb(parseOklch(light.primary), 0.1, parseOklch(light.card));
+    expect(contrastRgb(parseOklch(light.primary), tintedCard)).toBeLessThan(4.5);
+    // Dark --primary stays a valid text color on the tint, so strong === primary.
+    expect(dark["primary-strong"]).toBe(dark.primary);
+  });
+
+  it("--primary-strong keeps --primary's hue and chroma family in each theme", () => {
+    const [, lc, lh] = parseOklch(light["primary-strong"]);
+    const [, lp, lpp] = parseOklch(light.primary);
+    expect(lh).toBe(lpp);
+    expect(lc).toBeCloseTo(lp, 5);
+  });
 });
 
 // Spec 2026-09-24-07: text-destructive-foreground was used 19 times with no

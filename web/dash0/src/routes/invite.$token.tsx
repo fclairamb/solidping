@@ -371,7 +371,7 @@ function AcceptInvitePage() {
                 <Link
                   to="/login"
                   search={{ returnTo }}
-                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  className="font-medium text-primary underline underline-offset-4 hover:underline"
                   data-testid="invite-sign-in-link"
                 >
                   {t("auth:invite.signInToAccept")}
