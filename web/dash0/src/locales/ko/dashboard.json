@@ -202,5 +202,16 @@
     "noMatchTitle": "이 필터와 일치하는 체크가 없습니다",
     "noMatchDescription": "필터를 초기화하면 조직의 모든 체크를 볼 수 있습니다.",
     "allChecks": "전체 체크"
+  },
+  "recentFailures": {
+    "title": "최근 실패",
+    "description_other": "최근 {{count}}시간, 점검당 한 줄",
+    "failedRuns_other": "실패한 실행 {{count}}건",
+    "shortCount": "{{count}}×",
+    "empty_other": "최근 {{count}}시간 동안 실패한 실행이 없습니다",
+    "shown": "점검 {{total}}개 중 {{shown}}개 표시",
+    "openCheck": "점검 열기",
+    "openCheckAll_other": "점검을 열어 실패한 실행 {{count}}건 모두 보기",
+    "disabled": "비활성화됨"
   }
 }

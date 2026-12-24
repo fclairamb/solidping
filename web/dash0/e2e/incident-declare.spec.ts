@@ -15,9 +15,13 @@ test.describe("Declare an incident from the dashboard", () => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    // Declared incidents only: the org's checks open their own in the
+    // background, so the total can move between two reads.
     const count = async () => {
-      const r = await page.request.get(`${API_BASE}/api/v1/orgs/test/incidents?limit=1`, { headers });
-      return ((await r.json()) as { pagination: { total: number } }).pagination.total;
+      const r = await page.request.get(`${API_BASE}/api/v1/orgs/test/incidents?limit=100`, { headers });
+      const body = (await r.json()) as { data: { source: string }[]; pagination: { total: number } };
+      expect(body.pagination.total).toBeLessThanOrEqual(body.data.length);
+      return body.data.filter((incident) => incident.source === "declared").length;
     };
 
     await page.goto("orgs/test/incidents");

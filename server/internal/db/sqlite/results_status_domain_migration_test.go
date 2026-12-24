@@ -98,7 +98,8 @@ func TestResultsStatusDomainMigration(t *testing.T) {
 	preserved := make(map[string]string, len(after))
 
 	for name, ddl := range after {
-		if name != "idx_results_lifecycle_pending" {
+		// results_raw_failed_idx is added later, by 067.
+		if name != "idx_results_lifecycle_pending" && name != "results_raw_failed_idx" {
 			preserved[name] = ddl
 		}
 	}
@@ -186,6 +187,8 @@ func TestResultsStatusDomainMigration(t *testing.T) {
 	r.Equal(region, gotRegion)
 	r.Equal(models.PeriodTypeHour, gotPeriodType)
 
+	// Replaying 014 after the whole chain drops the indexes later migrations added.
+	delete(after, "results_raw_failed_idx")
 	r.Equal(after, resultsIndexDefinitions(ctx, t, s), "the rebuild must be index-stable when replayed")
 	r.Equal(0, count(`select count(*) from pragma_table_info('results') where name = 'abandoned'`))
 }

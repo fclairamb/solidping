@@ -61,6 +61,7 @@ function seedQueries(client: QueryClient): void {
     ["checks", ORG, { limit: 1000 }],
     ["checks", "infinite", ORG, {}],
     ["check-stats", ORG],
+    ["recent-failures", ORG, {}],
     ["onboarding-progress", ORG],
     ["checkGroups", ORG],
     ["check", ORG, "uid-1"],
@@ -243,6 +244,24 @@ describe("LiveRegistry scope-accurate invalidation", () => {
     vi.advanceTimersByTime(LIVE_INVALIDATE_MIN_INTERVAL_MS);
     conn.update({ entity: "checks" }, ["checks"]);
     expect(staleKeys(client)).toContain(JSON.stringify(["check-stats", ORG]));
+  });
+
+  it.each([
+    ["checks", true],
+    ["results", false],
+  ])("a '%s' kind hint invalidating the recent failures: %s", (kind, stale) => {
+    // Spec 2026-12-24-01: a status transition refreshes the dashboard card;
+    // per-run result hints arrive far too often to refetch it.
+    const { client, conn, registry } = setup();
+    registry.addScope({ entity: "checks" });
+    registry.start();
+    conn.open();
+    conn.subscribed({ entity: "checks" });
+    client.getQueryCache().getAll().forEach((q) => client.resetQueries({ queryKey: q.queryKey }));
+
+    vi.advanceTimersByTime(LIVE_INVALIDATE_MIN_INTERVAL_MS);
+    conn.update({ entity: "checks" }, [kind]);
+    expect(staleKeys(client).includes(JSON.stringify(["recent-failures", ORG, {}]))).toBe(stale);
   });
 
   it("a 'checks' kind hint also invalidates the onboarding progress", () => {

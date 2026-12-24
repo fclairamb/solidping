@@ -146,6 +146,9 @@ const DEFAULT_QUERY_ROOTS: Record<LiveEntity, Partial<Record<string, QueryRoot[]
       orgRoot("checks"),
       infiniteOrgRoot("checks"),
       orgRoot("check-stats"),
+      // The dashboard's recent failures (spec 2026-12-24-01): a status
+      // transition refreshes it; per-run "results" hints do not.
+      orgRoot("recent-failures"),
       // The getting-started guide's "check" step (spec 2026-12-16-10): a
       // check created from another tab or through the API ticks it.
       orgRoot("onboarding-progress"),

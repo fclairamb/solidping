@@ -1356,6 +1356,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// here, ahead of the "/:checkUid" routes below, so the literal "stats"
 	// segment is never captured as a check UID.
 	orgChecks.GET("/stats", checksHandler.GetCheckStats)
+	// One row per check with a failed run (spec 2026-12-24-01), here for the
+	// same reason.
+	orgChecks.GET("/recent-failures", checksHandler.GetRecentFailures)
 	orgTeamChecks.POST("", checksHandler.CreateCheck)
 	// A literal segment, ahead of the "/:checkUid" routes (spec 2026-12-17-30).
 	orgTeamChecks.POST("/from-template", checksHandler.CreateCheckFromTemplate)
