@@ -61,7 +61,8 @@
     "user": "Usuario",
     "schedule": "Calendario de guardia",
     "connection": "Conexión de notificación",
-    "all_admins": "Todos los administradores"
+    "all_admins": "Todos los administradores",
+    "typeLabel": "Tipo de destino"
   },
   "timeline": {
     "title": "Cronología de la escalada",

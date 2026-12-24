@@ -18,7 +18,7 @@ export function DefaultStatusPage() {
   const { page, isLoading, error, refetch, ...stages } =
     useStagedPublicStatusPage(org, null);
 
-  useLanguageFromPage(page?.language);
+  useLanguageFromPage(org, undefined, page);
 
   if (isLoading) {
     return (

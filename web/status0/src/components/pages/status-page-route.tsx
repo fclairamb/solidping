@@ -19,7 +19,7 @@ export function StatusPageRoute() {
   const { page, isLoading, error, refetch, ...stages } =
     useStagedPublicStatusPage(org, slug);
 
-  useLanguageFromPage(page?.language);
+  useLanguageFromPage(org, slug, page);
 
   // Deep-link support: dash0 links here as #update-{uid}. The updates render
   // after the page loads, so a native hash jump on first paint can miss — once

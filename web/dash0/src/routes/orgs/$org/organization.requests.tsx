@@ -240,9 +240,9 @@ function ApproveDialog({
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label>{t("requests.role", "Role")}</Label>
+            <Label htmlFor="request-role">{t("requests.role", "Role")}</Label>
             <Select value={role} onValueChange={setRole}>
-              <SelectTrigger>
+              <SelectTrigger id="request-role">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

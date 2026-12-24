@@ -5578,6 +5578,33 @@ function FeedbackSection() {
           importLine={`import {\n  Popover,\n  PopoverContent,\n  PopoverTrigger,\n} from "@/components/ui/popover";`}
         />
 
+        <h3 className="text-sm font-medium">Info popover next to a label</h3>
+        <ExampleRow
+          preview={
+            <div className="flex items-center gap-1">
+              <Label>Default language</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-muted-foreground"
+                    aria-label="About the default language"
+                  >
+                    <Info className="h-4 w-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-3 text-sm">
+                  A field explanation that must open on touch: use a popover,
+                  never a hover-only tooltip.
+                </PopoverContent>
+              </Popover>
+            </div>
+          }
+          importLine={`import {\n  Popover,\n  PopoverContent,\n  PopoverTrigger,\n} from "@/components/ui/popover";`}
+        />
+
         <h3 className="text-sm font-medium">Dropdown menu</h3>
         <ExampleRow
           preview={
@@ -7916,7 +7943,7 @@ function MaintenanceScheduleSection() {
             className="max-w-[7rem]"
           />
           <Select value={durationUnit} onValueChange={setDurationUnit}>
-            <SelectTrigger className="flex-1">
+            <SelectTrigger className="flex-1" aria-label="Duration unit">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

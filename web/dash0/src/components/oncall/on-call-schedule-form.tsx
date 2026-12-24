@@ -186,12 +186,12 @@ export function OnCallScheduleForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label>{t("oncall:form.rotationType")}</Label>
+          <Label htmlFor="oncall-rotation-type">{t("oncall:form.rotationType")}</Label>
           <Select
             value={values.rotationType}
             onValueChange={(v) => set("rotationType", v as OnCallRotationType)}
           >
-            <SelectTrigger>
+            <SelectTrigger id="oncall-rotation-type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -216,12 +216,12 @@ export function OnCallScheduleForm({
 
       {values.rotationType === "weekly" && (
         <div className="space-y-2">
-          <Label>{t("oncall:form.handoffWeekday")}</Label>
+          <Label htmlFor="oncall-handoff-weekday">{t("oncall:form.handoffWeekday")}</Label>
           <Select
             value={String(values.handoffWeekday)}
             onValueChange={(v) => set("handoffWeekday", Number(v))}
           >
-            <SelectTrigger>
+            <SelectTrigger id="oncall-handoff-weekday">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

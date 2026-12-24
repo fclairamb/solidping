@@ -58,7 +58,8 @@
     "user": "사용자",
     "schedule": "온콜 일정",
     "connection": "알림 연결",
-    "all_admins": "모든 관리자"
+    "all_admins": "모든 관리자",
+    "typeLabel": "대상 유형"
   },
   "timeline": {
     "title": "에스컬레이션 타임라인",

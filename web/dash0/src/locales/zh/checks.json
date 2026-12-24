@@ -253,6 +253,7 @@
     "regionsHint": "每个选中的区域每 {{period}} 运行一次监控。",
     "regionsHintSpread": "每个选中的区域每 {{period}} 运行一次监控，彼此错开 {{spread}}。",
     "regionSpread": "区域错开间隔",
+    "regionSpreadUnit": "区域错开间隔单位",
     "regionSpreadHelp": "覆盖区域之间的错开间隔。留空则保持自动错开。",
     "regionSpreadAutomatic": "自动：{{spread}}（周期 / {{count}} 个区域）",
     "regionSpreadRangeError": "区域错开必须不小于 0 且小于监控周期（{{period}}）。",
@@ -1087,6 +1088,7 @@
       "regionCount_other": "{{count}} 个区域",
       "perMinuteShort": "{{rate}}/分钟"
     },
+    "periodUnitLabel": "间隔单位",
     "periodUnit": {
       "seconds_other": "{{count}} 秒",
       "minutes_other": "{{count}} 分钟",
@@ -1170,6 +1172,7 @@
   },
   "http": {
     "request": "请求",
+    "requestMethod": "请求方法",
     "expectedStatus": "预期状态码",
     "usernameOptionalBasicAuth": "用户名（可选，Basic Auth）",
     "encryptedEnterNewValues": "（已加密，输入新值以替换）",
@@ -1394,6 +1397,9 @@
     "payloadReplySummary": "发送载荷并等待匹配的回复",
     "sendOptional": "发送（可选）",
     "expectOptional": "期望（可选）",
+    "expectModeLabel": "匹配模式",
+    "sendEncoding": "负载编码",
+    "expectEncoding": "预期响应编码",
     "expectModeContains": "包含",
     "expectModeRegex": "匹配正则",
     "encoding_text": "文本",

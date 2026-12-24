@@ -158,7 +158,7 @@ function SnmpFields({
             value={state.operator}
             onValueChange={(operator) => onChange({ ...state, operator })}
           >
-            <SelectTrigger data-testid="check-operator-select">
+            <SelectTrigger id="snmpOperator" data-testid="check-operator-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

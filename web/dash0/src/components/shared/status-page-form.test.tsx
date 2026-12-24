@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import "@/i18n";
 import { ApiError } from "@/api/client";
 import type { StatusPage } from "@/api/hooks";
+import { LANGUAGES } from "@/lib/languages";
 import { StatusPageForm } from "./status-page-form";
 
 const toastError = vi.hoisted(() => vi.fn());
@@ -22,6 +23,11 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+
+// Nor scrollIntoView / pointer capture, which the open Select calls.
+Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
 
 afterEach(() => {
   cleanup();
@@ -169,5 +175,86 @@ describe("StatusPageForm visibility switches (issue #1593)", () => {
     expect(settings?.recentUpdates).toEqual({ hidden: false });
     expect(settings?.pastIncidents).toEqual({ hidden: true });
     expect(settings?.subscriptions).toEqual({ hidden: false });
+  });
+});
+
+describe("StatusPageForm default language (issue #1771)", () => {
+  type Submitted = { language?: string | null };
+
+  function renderForm(mode: "create" | "edit", language?: string) {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <StatusPageForm
+        mode={mode}
+        initialData={mode === "edit" ? ({ ...page, language } as StatusPage) : undefined}
+        isPending={false}
+        onSubmit={onSubmit}
+        onCancel={() => {}}
+      />,
+    );
+    return onSubmit;
+  }
+
+  const select = () => screen.getByTestId("status-page-language-select");
+
+  async function submitted(onSubmit: ReturnType<typeof vi.fn>) {
+    fireEvent.submit(screen.getByTestId("status-page-slug-input").closest("form")!);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    return onSubmit.mock.calls[0]?.[0] as Submitted;
+  }
+
+  async function choose(name: string) {
+    fireEvent.keyDown(select(), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name }));
+  }
+
+  it("lists From browser, then the 13 languages", async () => {
+    renderForm("create");
+    fireEvent.keyDown(select(), { key: "Enter" });
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual([
+      "From browser",
+      ...LANGUAGES.map((l) => l.label),
+    ]);
+    expect(LANGUAGES).toHaveLength(13);
+  });
+
+  it("saves a new page without a language", async () => {
+    const onSubmit = renderForm("create");
+    expect(select().textContent).toContain("From browser");
+    expect((await submitted(onSubmit)).language).toBeUndefined();
+  });
+
+  it("sends the chosen language on create", async () => {
+    const onSubmit = renderForm("create");
+    await choose("Français");
+    expect((await submitted(onSubmit)).language).toBe("fr");
+  });
+
+  it.each([
+    [undefined, "From browser"],
+    ["fr-FR", "Français"],
+    ["sv", "sv"],
+  ])("omits the untouched language of a %s page", async (stored, shown) => {
+    const onSubmit = renderForm("edit", stored);
+    expect(select().textContent).toContain(shown);
+    fireEvent.change(screen.getByTestId("status-page-slug-input"), {
+      target: { value: "acme-two" },
+    });
+    expect((await submitted(onSubmit)).language).toBeUndefined();
+  });
+
+  it("submits null when going back to From browser", async () => {
+    const onSubmit = renderForm("edit", "fr");
+    await choose("From browser");
+    expect((await submitted(onSubmit)).language).toBeNull();
+  });
+
+  it("explains ?lang= in a popover that opens on click", async () => {
+    renderForm("create");
+    fireEvent.click(screen.getByRole("button", { name: "About the default language" }));
+    expect(
+      (await screen.findByTestId("status-page-language-info-content")).textContent,
+    ).toContain("?lang=fr");
   });
 });

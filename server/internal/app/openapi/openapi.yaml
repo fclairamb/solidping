@@ -21842,6 +21842,9 @@ components:
           description: History window (24h, 7d, 30d, 90d)
         language:
           type: string
+          description: >-
+            Default language of the public page. Absent means unset: the public page
+            follows the visitor's browser language.
         autoPublish:
           type: boolean
           description: >-
@@ -22781,6 +22784,10 @@ components:
           type: string
         language:
           type: string
+          description: >-
+            Default language of the public page (e.g. "fr", "pt-BR"). Omitted or ""
+            means the visitor's browser language, and English for the messages the
+            server writes itself.
         autoPublish:
           type: boolean
           description: >-
@@ -22912,6 +22919,15 @@ components:
           type: string
         language:
           type: string
+          nullable: true
+          # Without it the Go client sends "language": null for an unset field.
+          x-omitempty: true
+          description: >-
+            The default language of the public page. A code (e.g. "fr", "pt-BR")
+            sets it; null or "" clears it, and the page then follows the visitor's
+            browser language; omitting the field leaves it unchanged. Messages the
+            server writes itself (automatic incident text, subscriber emails) use
+            this language, or English when unset.
         autoPublish:
           type: boolean
           description: >-
@@ -22972,6 +22988,7 @@ components:
         customDomain:
           type: string
           nullable: true
+          x-omitempty: true
           description: >-
             Set/change the custom domain (non-empty), or clear it (null or "").
             Omit the field to leave the domain unchanged. Setting a new domain

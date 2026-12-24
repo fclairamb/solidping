@@ -18,7 +18,11 @@
     "allPages": "All pages",
     "allSections": "All sections",
     "allChecks": "All checks",
-    "allKinds": "All kinds"
+    "allKinds": "All kinds",
+    "page": "Status page",
+    "section": "Section",
+    "check": "Check",
+    "kind": "Update kind"
   },
   "kinds": {
     "investigating": "Investigating",

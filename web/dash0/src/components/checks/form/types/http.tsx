@@ -396,7 +396,7 @@ export function HttpRequestLine({
             value={state.method}
             onValueChange={(method) => onChange({ ...state, method })}
           >
-            <SelectTrigger className="w-28" data-testid="check-method-select">
+            <SelectTrigger aria-label={t("http.requestMethod")} className="w-28" data-testid="check-method-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

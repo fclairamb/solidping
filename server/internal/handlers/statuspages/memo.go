@@ -144,6 +144,9 @@ type pageMemo struct {
 	// now is the clock. Injectable so the expiry test can cross the TTL
 	// without sleeping; nil means time.Now.
 	now func() time.Time
+	// missed runs between a caller's cache miss and its joining the flight.
+	// Tests only, to drive the race where the flight closes in between.
+	missed func()
 }
 
 // newPageMemo builds an empty memo on the real clock.
@@ -301,7 +304,19 @@ func memoDo[T any](memo *pageMemo, key memoKey, compute func() (T, error)) (T, e
 
 	prommetrics.RecordStatusPageMemoMiss(string(key.product))
 
+	if memo.missed != nil {
+		memo.missed()
+	}
+
 	result, err, shared := memo.flight.Do(key.flightKey(), func() (any, error) {
+		// Look again: a caller that missed just before the previous flight
+		// stored its answer, and got here after it closed, must not recompute.
+		if cached, found := memo.lookup(key); found {
+			if typed, ok := cached.(T); ok {
+				return typed, nil
+			}
+		}
+
 		computed, computeErr := compute()
 		if computeErr != nil {
 			return nil, computeErr

@@ -257,6 +257,7 @@
     "regionsHint": "Ogni regione selezionata esegue il controllo ogni {{period}}.",
     "regionsHintSpread": "Ogni regione selezionata esegue il controllo ogni {{period}}, scaglionata di {{spread}}.",
     "regionSpread": "Scaglionamento delle regioni",
+    "regionSpreadUnit": "Unità di scaglionamento delle regioni",
     "regionSpreadHelp": "Sostituisce la distanza di scaglionamento tra le regioni. Lascia vuoto per mantenere lo scaglionamento automatico.",
     "regionSpreadAutomatic": "Automatico: {{spread}} (periodo / {{count}} regioni)",
     "regionSpreadRangeError": "Lo scaglionamento delle regioni deve essere almeno 0 e inferiore al periodo del controllo ({{period}}).",
@@ -1108,6 +1109,7 @@
       "regionCount_other": "{{count}} regioni",
       "perMinuteShort": "{{rate}}/min"
     },
+    "periodUnitLabel": "Unità di intervallo",
     "periodUnit": {
       "seconds_one": "{{count}} secondo",
       "seconds_other": "{{count}} secondi",
@@ -1197,6 +1199,7 @@
   },
   "http": {
     "request": "Richiesta",
+    "requestMethod": "Metodo della richiesta",
     "expectedStatus": "Stato atteso",
     "usernameOptionalBasicAuth": "Nome utente (facoltativo, Basic Auth)",
     "encryptedEnterNewValues": "(cifrati: inserisci nuovi valori per sostituirli)",
@@ -1423,6 +1426,9 @@
     "payloadReplySummary": "Invia un payload e attendi una risposta corrispondente",
     "sendOptional": "Invio (facoltativo)",
     "expectOptional": "Attesa (facoltativa)",
+    "expectModeLabel": "Modalità di corrispondenza",
+    "sendEncoding": "Codifica del payload",
+    "expectEncoding": "Codifica della risposta attesa",
     "expectModeContains": "Contiene",
     "expectModeRegex": "Corrisponde alla regex",
     "encoding_text": "Testo",

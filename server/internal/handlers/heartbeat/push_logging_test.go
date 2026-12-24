@@ -166,7 +166,7 @@ func TestListenerLoggingNeverLeaksCredentials(t *testing.T) {
 	sink := captureLogs(t)
 	slug := w.checkSlug()
 
-	signed := heartbeatpush.SignSP2(w.org.Slug, slug, testToken, 0, 5, "")
+	var signed string
 
 	t.Cleanup(func() {
 		if t.Failed() {
@@ -174,16 +174,42 @@ func TestListenerLoggingNeverLeaksCredentials(t *testing.T) {
 		}
 	})
 
-	r.Equal("OK\n", string(w.sendUDPExpectReply(t, signed)))
-	r.Nil(w.sendUDP(t, signed))                                       // replay
-	r.Nil(w.sendUDP(t, sp1(w.org.Slug, slug, "a-wrong-token", "")))   // bad token
-	r.Nil(w.sendUDP(t, "SP1 "+w.org.Slug+"/"+slug+" "+testToken+"x")) // near-miss token
+	// The accepted beat. UDP may drop the request or the reply, so each attempt
+	// signs a fresh counter: retransmitting one already processed is a replay.
+	var reply []byte
 
-	// UDP is fire-and-forget: under load the listener may still be handling the
-	// last datagrams when the reply windows expire, so wait for all 3 rejections.
-	r.Eventually(func() bool {
-		return strings.Count(sink.String(), "Heartbeat push beat rejected") >= 3
-	}, 10*time.Second, 20*time.Millisecond)
+	for counter := int64(5); counter < 5+udpAttempts && reply == nil; counter++ {
+		signed = heartbeatpush.SignSP2(w.org.Slug, slug, testToken, 0, counter, "")
+		reply = w.sendUDPWithin(t, signed, 2*time.Second)
+	}
+
+	r.Equal("OK\n", string(reply))
+
+	// Each of these must reach the listener and be rejected. UDP is
+	// fire-and-forget and may drop a datagram, so each one is retransmitted
+	// until its own rejection shows up in the log.
+	sendRejected := func(payload string) {
+		count := func() int { return strings.Count(sink.String(), "Heartbeat push beat rejected") }
+		before := count()
+
+		for range udpAttempts {
+			r.Nil(w.sendUDP(t, payload))
+
+			for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); {
+				if count() > before {
+					return
+				}
+
+				time.Sleep(20 * time.Millisecond)
+			}
+		}
+
+		r.Fail("the listener never logged a rejection")
+	}
+
+	sendRejected(signed)                                                   // replay
+	sendRejected(sp1(w.org.Slug, slug, "a-wrong-token", ""))               // bad token
+	sendRejected("SP1 " + w.org.Slug + "/" + slug + " " + testToken + "x") // near-miss token
 
 	logged := sink.String()
 

@@ -367,6 +367,7 @@ function MembersPage() {
                                 <Select value={member.role} disabled>
                                   <SelectTrigger
                                     className="w-28 sm:w-[140px]"
+                                    aria-label={t("members.roleFor", { name: member.name || member.email })}
                                     data-testid={`member-role-${member.email}`}
                                   >
                                     <SelectValue />
@@ -391,6 +392,7 @@ function MembersPage() {
                           >
                             <SelectTrigger
                               className="w-28 sm:w-[140px]"
+                              aria-label={t("members.roleFor", { name: member.name || member.email })}
                               data-testid={`member-role-${member.email}`}
                             >
                               <SelectValue />

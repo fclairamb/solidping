@@ -18,7 +18,11 @@
     "allPages": "Todas as páginas",
     "allSections": "Todas as seções",
     "allChecks": "Todos os monitores",
-    "allKinds": "Todos os tipos"
+    "allKinds": "Todos os tipos",
+    "page": "Página de status",
+    "section": "Seção",
+    "check": "Monitor",
+    "kind": "Tipo de atualização"
   },
   "kinds": {
     "investigating": "Investigando",

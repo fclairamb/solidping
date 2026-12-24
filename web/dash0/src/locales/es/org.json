@@ -312,6 +312,7 @@
       "user": "Usuario",
       "viewer": "Lector"
     },
+    "roleFor": "Rol de {{name}}",
     "empty": "Aún no hay miembros — invita a tu primer compañero.",
     "cannotEditSelf": "Usa los ajustes de tu perfil para cambiar tu propia membresía.",
     "remove": "Eliminar",

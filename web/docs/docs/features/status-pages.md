@@ -381,7 +381,7 @@ Status pages are managed per organization from the dashboard (**Settings → Sta
 | Show Past Incidents | Let visitors expand the past-incident history on the public page |
 | History Days | Size of the lookback window (default 90 days) |
 | Exclude planned maintenance | Leave probes run during an active maintenance window out of the bars and the uptime percentages (on by default, see below) |
-| Language | Locale used for date formatting on the public page |
+| Default language | Language of the public page for a visitor who has not picked one (see [below](#default-language-and-the-visitors-language)) |
 | Visibility | `Public`, `Private` (signed-in members only) or `Password protected` (see below) |
 | Logo / Favicon | Your own brand assets, replacing the SolidPing mark (see below) |
 | Hide "Powered by SolidPing" | White-label the footer, when your plan includes it (see below) |
@@ -389,6 +389,29 @@ Status pages are managed per organization from the dashboard (**Settings → Sta
 | Auto-publish incidents | Turn monitoring incidents into public incidents automatically (see below) |
 | Publication delay | Debounce before an incident goes public (default 60 s) |
 | When the incident resolves | `always` / `if_untouched` / `never` |
+
+### Default language and the visitor's language
+
+**Default language** is in the status page form, under Display Options. It offers
+**From browser** (the default, no language set) and the languages the public page
+ships. The dashboard control and the remembered visitor pick come with
+SolidPing 0.78.
+
+The public page uses the first of these that applies:
+
+1. `?lang=` in the address, for example `?lang=fr`. It applies to that load and
+   does not change what the visitor picked before.
+2. The language the visitor picked in the page's language menu. It is
+   remembered in their browser, for this page only.
+3. The page's default language.
+4. The browser's language.
+5. English.
+
+The setting is more than a display default: the messages the server writes
+itself (automatic incident text, subscriber emails) use it too, and are in
+English with **From browser**. The server-rendered view shown without
+JavaScript also uses the page's language, or English, and never varies per
+visitor.
 
 ### Planned maintenance and availability
 
@@ -749,8 +772,8 @@ the page's overall status can now be `partial`. The MCP tool
 
 ### Writing an update in several languages
 
-A status page is written in one language (its **Language** setting, English by
-default): the title and body you type are that language. Text the server
+A status page is written in one language (its **Default language** setting,
+English with **From browser**): the title and body you type are that language. Text the server
 writes itself (an auto-published incident, its updates) is already translated
 for every visitor. Text you write by hand is not, so a visitor reading the page
 in French would get your English.
