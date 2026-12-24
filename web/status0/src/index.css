@@ -332,3 +332,24 @@ select:autofill:active {
   height: var(--sp-logo-size, 2rem);
   object-fit: contain;
 }
+
+/*
+ * Reduced motion (prefers-reduced-motion: reduce): collapse every animation
+ * and transition to effectively instantaneous — the hero ping, the skeleton
+ * pulse, the tw-animate-css dropdown/tooltip entrances, all of them.
+ *
+ * Deliberately WITHOUT !important: this rule is unlayered, and unlayered
+ * author styles beat everything Tailwind puts in @layer utilities, which is
+ * where animate-ping / animate-pulse / transition-* live. index.css must stay
+ * free of !important anyway — customer stylesheets have to keep winning.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

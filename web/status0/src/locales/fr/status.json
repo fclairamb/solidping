@@ -123,6 +123,8 @@
   "unlockSubmitting": "Vérification…",
   "unlockGenericError": "Impossible de vérifier le mot de passe. Veuillez réessayer.",
   "tv": {
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
     "stale": "Données indisponibles",
     "staleSince": "Aucune mise à jour reçue depuis {{time}}",
     "updatedAt": "mis à jour à {{time}}",

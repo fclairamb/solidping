@@ -123,6 +123,8 @@
   "unlockSubmitting": "Verificando…",
   "unlockGenericError": "Não foi possível verificar a senha. Por favor, tente novamente.",
   "tv": {
+    "pause": "Pausar",
+    "resume": "Retomar",
     "stale": "Dados indisponíveis",
     "staleSince": "Nenhuma atualização recebida desde {{time}}",
     "updatedAt": "atualizado {{time}}",

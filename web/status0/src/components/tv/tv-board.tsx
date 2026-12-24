@@ -5,10 +5,13 @@ import {
   AlertTriangle,
   CheckCircle2,
   HelpCircle,
+  Pause,
+  Play,
   WifiOff,
   Wrench,
   XCircle,
 } from "lucide-react";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { PublicIncident, StatusPage } from "@/api/hooks";
 import { severityStyle, statusStyle } from "@/lib/status-style";
 import {
@@ -332,6 +335,26 @@ export function TvBoard({
   const now = useNow();
   const cursorIdle = useIdleCursor();
   const formatDuration = useDurationText();
+  const prefersReducedMotion = usePrefersReducedMotion();
+
+  // The cycle is motion, so an OS-level reduced-motion preference pauses it by
+  // default (see §4 D3: pause button + auto-pause). But the preference must
+  // not be a cage: once someone explicitly toggles pause/play, THEIR choice
+  // wins for the rest of the session — an operator who resumes under reduced
+  // motion wants the cycle, regardless of what the OS thinks. Until then the
+  // state simply follows the preference, including a flip made while the
+  // board is already on the wall.
+  const [paused, setPaused] = useState(prefersReducedMotion);
+  const userTouched = useRef(false);
+
+  useEffect(() => {
+    if (!userTouched.current) setPaused(prefersReducedMotion);
+  }, [prefersReducedMotion]);
+
+  const togglePaused = () => {
+    userTouched.current = true;
+    setPaused((p) => !p);
+  };
 
   // Both the severity floor and the panel read the SAME list, off the SAME
   // response — see activeIncidents(). `page.activeIncidents` is deliberately
@@ -370,7 +393,10 @@ export function TvBoard({
   // Only one of the two middle panels is ever mounted, so both share a single
   // timer rather than racing two of them at the same cadence.
   const failingCycling = active.length === 0 && failing.length > FAILING_PER_PAGE;
-  const tick = useCycleTick(CYCLE_MS, cycling || failingCycling);
+  const tick = useCycleTick(
+    CYCLE_MS,
+    (cycling || failingCycling) && !paused,
+  );
   const visibleActive = cycleWindow(active, ACTIVE_INCIDENTS_PER_PAGE, tick);
   const visibleFailing = cycleWindow(failing, FAILING_PER_PAGE, tick);
 
@@ -469,6 +495,30 @@ export function TvBoard({
             </div>
           </div>
         )}
+
+        {/* --- Pause/play for the cycle — motion control, keyboard-reachable.
+
+             Always rendered, even when nothing is cycling, so the control
+             keeps its place on the wall (and under reduced motion, which
+             pauses by default, the room can still see and override the
+             state). It stays visible when the cursor hides: it is reachable
+             by keyboard and by touch regardless of mouse stillness. --- */}
+        <button
+          type="button"
+          onClick={togglePaused}
+          aria-pressed={paused}
+          data-testid="tv-pause-toggle"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-current/30 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {paused ? (
+            <Play className="h-6 w-6 sm:h-8 sm:w-8" aria-hidden="true" />
+          ) : (
+            <Pause className="h-6 w-6 sm:h-8 sm:w-8" aria-hidden="true" />
+          )}
+          <span className="sr-only">
+            {paused ? t("tv.resume") : t("tv.pause")}
+          </span>
+        </button>
       </header>
 
       {/* --- Middle: whatever is most worth the room's attention. --- */}

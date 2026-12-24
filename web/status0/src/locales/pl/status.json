@@ -123,6 +123,8 @@
   "unlockSubmitting": "Sprawdzanie…",
   "unlockGenericError": "Nie udało się sprawdzić hasła. Spróbuj ponownie.",
   "tv": {
+    "pause": "Wstrzymaj",
+    "resume": "Wznów",
     "stale": "Dane niedostępne",
     "staleSince": "Brak aktualizacji od {{time}}",
     "updatedAt": "zaktualizowano {{time}}",
