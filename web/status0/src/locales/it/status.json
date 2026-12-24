@@ -57,7 +57,8 @@
     "checkInbox": "Ci siamo quasi! Controlla la tua casella di posta per confermare l'iscrizione.",
     "error": "Qualcosa è andato storto. Riprova.",
     "feedLink": "Iscriviti via RSS",
-    "emailOnlyNote": "Le notifiche webhook e Slack sono configurate dall'operatore di questa pagina: contattalo se ti servono."
+    "emailOnlyNote": "Le notifiche webhook e Slack sono configurate dall'operatore di questa pagina: contattalo se ti servono.",
+    "errorInvalid": "Questo indirizzo email non sembra corretto. Controllalo e riprova."
   },
   "servicesOperational": "{{ok}} di {{total}} servizi operativi",
   "activeIncidents": "Incidenti attivi",
@@ -166,5 +167,9 @@
   "availabilityHistoryCaption": "Cronologia della disponibilità",
   "availabilityTableDate": "Data",
   "availabilityTableStatus": "Stato",
-  "availabilityTableUptime": "Disponibilità"
+  "availabilityTableUptime": "Disponibilità",
+  "temporarilyUnavailable": "Pagina di stato temporaneamente non disponibile",
+  "temporarilyUnavailableDescription": "Non siamo riusciti a raggiungere la pagina di stato. Di solito è temporaneo: riprova.",
+  "retry": "Riprova",
+  "historyLoadError": "Impossibile caricare la cronologia degli incidenti. Riprova."
 }

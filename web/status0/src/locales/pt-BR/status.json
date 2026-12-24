@@ -57,7 +57,8 @@
     "checkInbox": "Quase lá! Verifique sua caixa de entrada para confirmar a inscrição.",
     "error": "Algo deu errado. Por favor, tente novamente.",
     "feedLink": "Receber via RSS",
-    "emailOnlyNote": "Notificações por webhook e Slack são configuradas por quem opera esta página — fale com essa pessoa se precisar de uma."
+    "emailOnlyNote": "Notificações por webhook e Slack são configuradas por quem opera esta página — fale com essa pessoa se precisar de uma.",
+    "errorInvalid": "Esse endereço de e-mail não parece válido. Verifique-o e tente novamente."
   },
   "servicesOperational": "{{ok}} de {{total}} serviços operacionais",
   "activeIncidents": "Incidentes ativos",
@@ -166,5 +167,9 @@
   "availabilityHistoryCaption": "Histórico de disponibilidade",
   "availabilityTableDate": "Data",
   "availabilityTableStatus": "Status",
-  "availabilityTableUptime": "Disponibilidade"
+  "availabilityTableUptime": "Disponibilidade",
+  "temporarilyUnavailable": "Página de status temporariamente indisponível",
+  "temporarilyUnavailableDescription": "Não conseguimos acessar a página de status. Isso geralmente é temporário — tente novamente.",
+  "retry": "Tentar novamente",
+  "historyLoadError": "Não foi possível carregar o histórico de incidentes. Tente novamente."
 }

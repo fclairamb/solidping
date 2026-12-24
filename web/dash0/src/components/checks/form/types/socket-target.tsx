@@ -93,6 +93,8 @@ export function SocketTargetSwitch({
             value={socket}
             onChange={(e) => onSocketChange(e.target.value)}
             className={cn("font-mono", error && "border-destructive")}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${prefix}-socket-error` : undefined}
             data-testid={`${prefix}-socket-path`}
           />
           <p className="text-xs text-muted-foreground">
@@ -100,6 +102,7 @@ export function SocketTargetSwitch({
           </p>
           {error && (
             <p
+              id={`${prefix}-socket-error`}
               className="text-xs text-destructive"
               data-testid={`${prefix}-socket-error`}
             >

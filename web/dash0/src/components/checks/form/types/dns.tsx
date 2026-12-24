@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
 import { getConfigField, splitBlocklists, validationMessage } from "./common";
+import { fieldErrorId, fieldErrorProps } from "./field-error";
 
 // ── DNS ──
 // The queried domain is bound to the backend `host` key (label stays "Domain").
@@ -167,7 +168,7 @@ function DnsFields({ state, onChange, errors }: CheckTypeFieldsProps<DnsState>) 
     <>
       <div className="space-y-2">
         <Label htmlFor="domain">{t("form.domain")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "host")}
           id="domain"
           type="text"
           placeholder="example.com"
@@ -177,9 +178,7 @@ function DnsFields({ state, onChange, errors }: CheckTypeFieldsProps<DnsState>) 
           data-testid="check-domain-input"
         />
         {getFieldError(errors, "host") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "host")}
-          </p>
+          <p id={fieldErrorId("host")} className="text-xs text-destructive">{getFieldError(errors, "host")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -202,7 +201,7 @@ function DnsFields({ state, onChange, errors }: CheckTypeFieldsProps<DnsState>) 
       </div>
       <div className="space-y-2">
         <Label htmlFor="dnsNameserver">{t("form.dnsServerOptional")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "nameserver")}
           id="dnsNameserver"
           type="text"
           placeholder={t("form.dnsServerPlaceholder")}
@@ -217,9 +216,7 @@ function DnsFields({ state, onChange, errors }: CheckTypeFieldsProps<DnsState>) 
           {t("form.dnsServerHelp")}
         </p>
         {getFieldError(errors, "nameserver") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "nameserver")}
-          </p>
+          <p id={fieldErrorId("nameserver")} className="text-xs text-destructive">{getFieldError(errors, "nameserver")}</p>
         )}
       </div>
       {ipMode ? (
@@ -231,6 +228,12 @@ function DnsFields({ state, onChange, errors }: CheckTypeFieldsProps<DnsState>) 
             id="dnsExpectedIps"
             value={state.expectedIps}
             onChange={(expectedIps) => onChange({ ...state, expectedIps })}
+            aria-invalid={!!getFieldError(errors, "expected_ips")}
+            aria-describedby={
+              getFieldError(errors, "expected_ips")
+                ? fieldErrorId("expected_ips")
+                : undefined
+            }
             validate={validateIp}
             normalize={(token) => token.trim().toLowerCase()}
             placeholder={state.recordType === "AAAA" ? "2606:4700::1111" : "1.1.1.1"}
@@ -252,6 +255,7 @@ function DnsFields({ state, onChange, errors }: CheckTypeFieldsProps<DnsState>) 
           </p>
           {getFieldError(errors, "expected_ips") && (
             <p
+              id={fieldErrorId("expected_ips")}
               className="text-xs text-destructive"
               data-testid="check-dns-expected-ips-error"
             >
@@ -285,9 +289,7 @@ function DnsFields({ state, onChange, errors }: CheckTypeFieldsProps<DnsState>) 
             )}
           </p>
           {getFieldError(errors, "expected_values") && (
-            <p className="text-xs text-destructive">
-              {getFieldError(errors, "expected_values")}
-            </p>
+            <p id={fieldErrorId("expected_values")} className="text-xs text-destructive">{getFieldError(errors, "expected_values")}</p>
           )}
         </div>
       )}
@@ -337,7 +339,7 @@ function DnsChangeDetectionFields({ state, onChange, errors }: CheckTypeFieldsPr
               </p>
             )}
             {getFieldError(errors, "on_change") && (
-              <p className="text-xs text-destructive">{getFieldError(errors, "on_change")}</p>
+              <p id={fieldErrorId("on_change")} className="text-xs text-destructive">{getFieldError(errors, "on_change")}</p>
             )}
           </div>
           <div className="space-y-2" data-testid="check-dns-baseline">
@@ -369,7 +371,7 @@ function DnsChangeDetectionFields({ state, onChange, errors }: CheckTypeFieldsPr
               </>
             )}
             {getFieldError(errors, "baseline") && (
-              <p className="text-xs text-destructive">{getFieldError(errors, "baseline")}</p>
+              <p id={fieldErrorId("baseline")} className="text-xs text-destructive">{getFieldError(errors, "baseline")}</p>
             )}
           </div>
         </>
@@ -437,7 +439,7 @@ function DomainFields({
     <>
       <div className="space-y-2">
         <Label htmlFor="domain">{t("form.domain")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "domain")}
           id="domain"
           type="text"
           placeholder="example.com"
@@ -447,9 +449,7 @@ function DomainFields({
           data-testid="check-domain-input"
         />
         {getFieldError(errors, "domain") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "domain")}
-          </p>
+          <p id={fieldErrorId("domain")} className="text-xs text-destructive">{getFieldError(errors, "domain")}</p>
         )}
       </div>
       <div className="flex gap-4">
@@ -579,7 +579,7 @@ function DnsblFields({
     <>
       <div className="space-y-2">
         <Label htmlFor="dnsblTarget">{t("dnsbl.target")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "target")}
           id="dnsblTarget"
           type="text"
           placeholder="203.0.113.10"
@@ -590,9 +590,7 @@ function DnsblFields({
         />
         <p className="text-xs text-muted-foreground">{t("dnsbl.targetHelp")}</p>
         {getFieldError(errors, "target") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "target")}
-          </p>
+          <p id={fieldErrorId("target")} className="text-xs text-destructive">{getFieldError(errors, "target")}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -611,7 +609,7 @@ function DnsblFields({
       </div>
       <div className="space-y-2">
         <Label htmlFor="dnsblNameserver">{t("dnsbl.nameserver")}</Label>
-        <Input
+        <Input {...fieldErrorProps(errors, "nameserver")}
           id="dnsblNameserver"
           type="text"
           placeholder="127.0.0.1:53"
@@ -626,9 +624,7 @@ function DnsblFields({
           {t("dnsbl.nameserverHelp")}
         </p>
         {getFieldError(errors, "nameserver") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "nameserver")}
-          </p>
+          <p id={fieldErrorId("nameserver")} className="text-xs text-destructive">{getFieldError(errors, "nameserver")}</p>
         )}
       </div>
     </>

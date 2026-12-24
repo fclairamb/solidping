@@ -17,6 +17,20 @@ import { StatusPageForm } from "./status-page-form";
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { error: toastError, success: vi.fn() } }));
 
+// The unsaved-changes guard needs the router's history; this test renders the
+// form bare, so stand in an idle blocker (the guard itself is covered by
+// hooks/use-unsaved-changes.test.ts and e2e/unsaved-changes.spec.ts).
+vi.mock("@tanstack/react-router", () => ({
+  useBlocker: () => ({
+    status: "idle" as const,
+    current: undefined,
+    next: undefined,
+    action: undefined,
+    proceed: undefined,
+    reset: undefined,
+  }),
+}));
+
 // jsdom has no ResizeObserver; the Radix Select inside the form measures itself.
 globalThis.ResizeObserver ??= class {
   observe() {}

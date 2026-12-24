@@ -20,6 +20,9 @@ export interface TokenChipsInputProps {
   placeholder?: string;
   id?: string;
   "data-testid"?: string;
+  /** Forwarded to the free-text input so validation errors are announced. */
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   /** Title/tooltip shown on a chip that fails `validate`. */
   invalidTitle?: string;
   /** aria-label for a chip's remove button; defaults to `Remove {token}`. */
@@ -49,6 +52,8 @@ export function TokenChipsInput({
   placeholder,
   id,
   "data-testid": testid,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedby,
   invalidTitle,
   getRemoveLabel,
 }: TokenChipsInputProps) {
@@ -170,6 +175,8 @@ export function TokenChipsInput({
       })}
       <input
         id={id}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedby}
         ref={inputRef}
         value={draft}
         onChange={handleChange}
