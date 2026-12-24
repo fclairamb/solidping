@@ -330,7 +330,7 @@ function PolicyRow({ org, policy, onDelete }: PolicyRowProps) {
           </Badge>
         ) : (
           <span className="inline-flex items-center gap-1.5">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary-strong">
               {stepCount}
             </span>
             <span className="text-xs text-muted-foreground">

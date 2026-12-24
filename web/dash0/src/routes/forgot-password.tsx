@@ -92,7 +92,7 @@ function ForgotPasswordPage() {
               <p className="text-muted-foreground">{t("resetLinkSent")}</p>
               <Link
                 {...backToLogin}
-                className="text-primary underline-offset-4 hover:underline text-sm"
+                className="text-primary underline underline-offset-4 hover:underline text-sm"
               >
                 {t("backToLogin")}
               </Link>
@@ -133,7 +133,7 @@ function ForgotPasswordPage() {
               <div className="text-center">
                 <Link
                   {...backToLogin}
-                  className="text-sm text-muted-foreground hover:underline"
+                  className="text-sm text-muted-foreground underline underline-offset-4 hover:underline"
                 >
                   {t("backToLogin")}
                 </Link>

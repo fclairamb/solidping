@@ -860,7 +860,7 @@ function LoginPage() {
                         to="/forgot-password"
                         search={{ email: emailOnly(email), returnTo, org }}
                         reloadDocument
-                        className="text-sm text-muted-foreground hover:underline"
+                        className="text-sm text-muted-foreground underline underline-offset-4 hover:underline"
                         data-testid="login-forgot-password"
                       >
                         {t("forgotPassword")}
@@ -966,7 +966,7 @@ function LoginPage() {
               <Link
                 to="/orgs/$org/register"
                 params={{ org }}
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-primary underline underline-offset-4 hover:underline"
               >
                 {t("createOne")}
               </Link>
@@ -985,7 +985,7 @@ function LoginPage() {
             target="_blank"
             rel="noopener noreferrer"
             data-testid="login-brand-link"
-            className="underline-offset-4 hover:underline"
+            className="underline underline-offset-4 hover:underline"
           >
             SolidPing
           </a>{" "}
@@ -994,7 +994,7 @@ function LoginPage() {
             target="_blank"
             rel="noopener noreferrer"
             data-testid="login-version"
-            className="underline-offset-4 hover:underline"
+            className="underline underline-offset-4 hover:underline"
           >
             v{versionData.version || "unknown"}
           </a>
@@ -1016,7 +1016,7 @@ function LoginPage() {
             type="button"
             onClick={() => void feedback.open()}
             disabled={feedback.isCapturing}
-            className="inline-flex items-center gap-1 underline-offset-4 hover:underline disabled:opacity-50"
+            className="inline-flex items-center gap-1 underline underline-offset-4 hover:underline disabled:opacity-50"
             data-testid="login-report-bug"
           >
             <Bug className="h-3 w-3" />
