@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Activity, ArrowLeft } from "lucide-react";
 
@@ -70,6 +71,8 @@ function CheckJobDetailPage() {
   // The job row carries the raw region slug; show the friendly
   // "{emoji} {name}" label from the region definitions (raw-slug fallback).
   const { data: regionsData } = useRegions(org);
+  // The h1 shows the check name; fall back to the uid while it loads.
+  useDocumentTitle(row?.checkName ?? row?.checkUid ?? checkJobUid.slice(0, 8));
 
   if (isLoading) {
     return (

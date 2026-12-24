@@ -2,6 +2,7 @@ import { useDisabledIntegrationTypes } from "@/api/public-config";
 import { allowedIntegrationTypes } from "@/lib/integration-policy";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,6 +84,7 @@ const ALL_TYPES: ConnectionType[] = [
 
 function NewIntegrationPage() {
   const { t } = useTranslation("integrations");
+  useDocumentTitle(t("newTitle", "Add an integration"));
   const { org } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate();

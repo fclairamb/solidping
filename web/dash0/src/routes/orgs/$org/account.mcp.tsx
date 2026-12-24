@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot,
@@ -66,6 +67,7 @@ function vscodeDeepLink(mcpUrl: string, insiders = false): string {
 
 function McpPage() {
   const { t } = useTranslation(["org", "common"]);
+  useDocumentTitle(t("ai.title"));
   const { org } = Route.useParams();
   const { from } = Route.useSearch();
   // A SaaS instance is public over HTTPS by construction, so the

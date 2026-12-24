@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateStatusUpdate } from "@/api/hooks";
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/orgs/$org/status-updates/new")({
 
 function NewStatusUpdatePage() {
   const { t } = useTranslation(["statusUpdates", "common"]);
+  useDocumentTitle(t("statusUpdates:newStatusUpdate"));
   const { org } = Route.useParams();
   const navigate = useNavigate();
   const createMutation = useCreateStatusUpdate(org);

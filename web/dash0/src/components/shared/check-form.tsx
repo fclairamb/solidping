@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { filterCheckTypesForDemo, isDemoReadOnlyError } from "@/lib/demo";
 import { DemoReadOnlyNote } from "@/components/shared/demo-read-only-note";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { translateIntervalLabel } from "./interval-label";
 import { AlertTriangle, ArrowLeft, Loader2, ChevronsUpDown, Check, FolderPlus, Search, Shuffle, Sparkles, WifiOff } from "lucide-react";
 import {
@@ -575,6 +576,8 @@ export function CheckForm({
   onConfigChange,
 }: CheckFormProps) {
   const { t } = useTranslation("checks");
+  // The h1 of the form is the page heading; the tab title follows it.
+  useDocumentTitle(mode === "edit" ? t("form.editCheck") : t("form.newCheck"));
   // Fetch enabled check types from API; fall back to hardcoded list if unavailable
   const { data: apiCheckTypes } = useCheckTypes(org);
   const { user } = useAuth();
