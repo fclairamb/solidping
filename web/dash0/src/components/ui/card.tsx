@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
 
 import { cn } from "@/lib/utils";
 
@@ -34,16 +35,24 @@ const CardHeader = React.forwardRef<
 ));
 CardHeader.displayName = "CardHeader";
 
+type CardTitleProps = React.HTMLAttributes<HTMLHeadingElement> & {
+  /** Render the passed child element (e.g. an `<h1>`) instead of the default `<h3>`, merging this component's classes into it. */
+  asChild?: boolean;
+};
+
 const CardTitle = React.forwardRef<
   HTMLHeadingElement,
-  React.HTMLAttributes<HTMLHeadingElement>
->(({ className, ...props }, ref) => (
-  <h3
-    ref={ref}
-    className={cn("font-semibold leading-none tracking-tight", className)}
-    {...props}
-  />
-));
+  CardTitleProps
+>(({ className, asChild = false, ...props }, ref) => {
+  const Comp = asChild ? Slot : "h3";
+  return (
+    <Comp
+      ref={ref}
+      className={cn("font-semibold leading-none tracking-tight", className)}
+      {...props}
+    />
+  );
+});
 CardTitle.displayName = "CardTitle";
 
 const CardDescription = React.forwardRef<

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LayoutTemplate, ShieldOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { toast } from "sonner";
 
 import { ApiError } from "@/api/client";
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/orgs/$org/checks/$checkUid/save-as-templa
 
 function SaveAsTemplatePage() {
   const { t } = useTranslation(["checks", "common", "nav"]);
+  useDocumentTitle(t("templates.saveTitle"));
   const { org, checkUid } = Route.useParams();
   const navigate = useNavigate();
   const { data: check, isLoading, error, refetch } = useCheck(org, checkUid);

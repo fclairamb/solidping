@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft } from "lucide-react";
 
 import { useCreateOnCallSchedule } from "@/api/hooks";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/orgs/$org/on-call/new")({
 
 function NewOnCallSchedulePage() {
   const { t } = useTranslation(["oncall", "common"]);
+  useDocumentTitle(t("oncall:form.create"));
   const { org } = Route.useParams();
   const navigate = useNavigate();
 

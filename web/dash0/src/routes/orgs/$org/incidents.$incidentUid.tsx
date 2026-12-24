@@ -2,6 +2,7 @@ import type { TranslateFn } from "@/lib/i18n-types";
 import { useState, useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -400,6 +401,18 @@ function IncidentDetailPage() {
     refetch,
     isRefetching,
   } = useIncident(org, incidentUid);
+  // The h1 names the incident (localized title, else the check it is about);
+  // mirror it in the tab title, falling back to the uid while it loads.
+  useDocumentTitle(
+    incident
+      ? ((incident.title
+          ? localizeGenerated(t, incident.titleI18n, incident.title)
+          : undefined) ||
+        incident.checkName ||
+        incident.checkSlug ||
+        t("fallbackTitle"))
+      : incidentUid.slice(0, 8),
+  );
 
   const { data: events } = useEvents(org, { incidentUid, size: 20 });
 

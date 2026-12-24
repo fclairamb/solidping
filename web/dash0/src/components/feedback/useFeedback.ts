@@ -4,6 +4,7 @@ import { toBlob } from "html-to-image";
 import { getToken } from "@/api/client";
 import { getRecentConsoleErrors } from "./errorCollector";
 import { listenForShake } from "./shake";
+import { viewportFilter } from "./viewportFilter";
 
 export interface SubmitPayload {
   comment: string;
@@ -70,6 +71,8 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
         // shift it with a negative margin: in-flow content moves up, fixed
         // elements stay where the user sees them.
         const body = document.body;
+        // Computed after the canvas swap, so the stand-in images are seen.
+        const inViewport = viewportFilter(body);
         blob = await toBlob(body, {
           cacheBust: true,
           imagePlaceholder: IMAGE_PLACEHOLDER,
@@ -77,7 +80,9 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
           onImageErrorHandler: () => undefined,
           // A canvas that could not be swapped (tainted) is skipped, it
           // would not serialize anyway.
+          // Content that is off screen is left out too (viewportFilter).
           filter: (node) =>
+            inViewport(node) &&
             !(node instanceof HTMLCanvasElement && node.dataset.feedbackSkip === "1"),
           pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
           width: window.innerWidth,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/orgs/$org/organization/teams/new")({
 
 function TeamNewPage() {
   const { t } = useTranslation(["org", "common"]);
+  useDocumentTitle(t("teams.form.newTitle"));
   const { org } = Route.useParams();
   const navigate = useNavigate();
   const createTeam = useCreateTeam(org);
