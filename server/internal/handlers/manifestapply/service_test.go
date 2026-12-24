@@ -1236,3 +1236,208 @@ func TestApplyRejectsMaskedURLOnCreate(t *testing.T) {
 	r.ErrorIs(err, manifestapply.ErrInvalidManifest)
 	r.Empty(e.channels(t))
 }
+
+const (
+	headerAuthorization = "Authorization"
+	headerSource        = "X-Source"
+	storedAuthorization = "Bearer stored-credential"
+	maskedHeader        = "…"
+)
+
+// headersChannel builds a generic-webhook channel entry with plain headers.
+func headersChannel(headers map[string]any) checks.ExportChannel {
+	ch := webhookChannel("https://hooks.internal.example/ingest")
+	ch.Settings["headers"] = headers
+
+	return ch
+}
+
+// setupHeaders applies a webhook with two plain headers under manifest "prod".
+func setupHeaders(t *testing.T) *env {
+	t.Helper()
+
+	e := setup(t)
+	doc := manifest("prod")
+	doc.Channels = []checks.ExportChannel{headersChannel(map[string]any{
+		headerAuthorization: storedAuthorization, headerSource: "solidping",
+	})}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	return e
+}
+
+func (e *env) storedHeaders(t *testing.T) any {
+	t.Helper()
+
+	rows := e.channels(t)
+	require.Len(t, rows, 1)
+
+	return rows[0].Settings["headers"]
+}
+
+// TestExportMasksWebhookHeaderValues: regression for spec 2026-12-24-02. The
+// plain headers of a webhook can carry an Authorization: the export keeps the
+// names and never the values, and leaves the other settings as stored.
+func TestExportMasksWebhookHeaderValues(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setupHeaders(t)
+	ctx := t.Context()
+
+	conn := models.NewIntegration(e.org.UID, models.ConnectionTypeNtfy, "Plain")
+	conn.Settings = models.JSONMap{"topic": "ops-visible"}
+	r.NoError(e.db.CreateChannel(ctx, conn))
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+
+	raw, err := json.Marshal(exported)
+	r.NoError(err)
+	r.Contains(string(raw), headerAuthorization)
+	r.NotContains(string(raw), "stored-credential")
+	r.Contains(string(raw), "ops-visible", "a setting that is not a credential is exported as stored")
+
+	for _, ch := range exported.Channels {
+		if ch.Type == "webhook" {
+			r.Equal(map[string]any{headerAuthorization: maskedHeader, headerSource: maskedHeader},
+				ch.Settings["headers"])
+		}
+	}
+}
+
+// TestApplyPlanMasksWebhookHeaderValues: regression for spec 2026-12-24-02. A
+// plan never prints the old nor the new value of a header; the real apply
+// stores the new one.
+func TestApplyPlanMasksWebhookHeaderValues(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setupHeaders(t)
+
+	doc := manifest("prod")
+	doc.Channels = []checks.ExportChannel{headersChannel(map[string]any{headerAuthorization: "Bearer next-credential"})}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{DryRun: true})
+	r.Len(res.Plan, 1)
+	r.Equal([]checks.CheckFieldChange{{Field: "settings.headers", From: "***", To: "***"}}, res.Plan[0].Changes)
+
+	raw, err := json.Marshal(res)
+	r.NoError(err)
+	r.NotContains(string(raw), "-credential")
+
+	e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]any{headerAuthorization: "Bearer next-credential"}, e.storedHeaders(t))
+}
+
+// TestExportWebhookHeadersRoundTrip: applying an export back is a no-op.
+func TestExportWebhookHeadersRoundTrip(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setupHeaders(t)
+	before := e.storedHeaders(t)
+
+	exported, err := e.svc.Export(t.Context(), orgSlug)
+	r.NoError(err)
+
+	exported.Organization = "prod"
+
+	res := e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Equal(map[string]string{"hooks": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+	r.Equal(before, e.storedHeaders(t))
+}
+
+// TestApplyMixesMaskedAndRealHeaders: the mask is resolved per header, and
+// without regard to the case of the name.
+func TestApplyMixesMaskedAndRealHeaders(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{headerAuthorization, "authorization"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+			e := setupHeaders(t)
+
+			doc := manifest("prod")
+			doc.Channels = []checks.ExportChannel{headersChannel(map[string]any{
+				name: maskedHeader, headerSource: "acme",
+			})}
+
+			res := e.mustApply(t, doc, checks.ApplyOptions{})
+			r.Equal(1, res.Updated)
+			r.Equal(map[string]any{name: storedAuthorization, headerSource: "acme"}, e.storedHeaders(t))
+		})
+	}
+}
+
+// TestApplyRefusesMaskedHeaderWithoutStoredValue: the mask is never written,
+// neither on a create nor on an update.
+func TestApplyRefusesMaskedHeaderWithoutStoredValue(t *testing.T) {
+	t.Parallel()
+
+	refused := func(t *testing.T, e *env, ch checks.ExportChannel, setting string) {
+		t.Helper()
+		r := require.New(t)
+
+		doc := manifest("prod")
+		doc.Channels = []checks.ExportChannel{ch}
+
+		for _, dry := range []bool{true, false} {
+			_, err := e.apply(t, doc, checks.ApplyOptions{DryRun: dry})
+			r.ErrorIs(err, manifestapply.ErrInvalidManifest)
+			r.ErrorContains(err, setting)
+			r.ErrorContains(err, "give a real value")
+			r.ErrorContains(err, "secretHeaders")
+		}
+	}
+
+	t.Run("create", func(t *testing.T) {
+		t.Parallel()
+		e := setup(t)
+
+		refused(t, e, headersChannel(map[string]any{headerAuthorization: maskedHeader}),
+			"settings.headers.Authorization")
+		require.Empty(t, e.channels(t))
+	})
+
+	t.Run("update", func(t *testing.T) {
+		t.Parallel()
+		e := setupHeaders(t)
+		before := e.storedHeaders(t)
+
+		refused(t, e, headersChannel(map[string]any{headerSource: "acme", "X-Api-Key": maskedHeader}),
+			"settings.headers.X-Api-Key")
+		require.Equal(t, before, e.storedHeaders(t))
+	})
+
+	// The masked line of an export, moved by hand to secretHeaders.
+	t.Run("moved to secretHeaders", func(t *testing.T) {
+		t.Parallel()
+		e := setupHeaders(t)
+		before := e.storedHeaders(t)
+		sealed := e.channels(t)[0].SettingsPrivate
+
+		ch := webhookChannel("https://hooks.internal.example/ingest")
+		ch.Settings["secretHeaders"] = map[string]any{headerAuthorization: maskedHeader}
+
+		refused(t, e, ch, "settings.secretHeaders.Authorization")
+		require.Equal(t, before, e.storedHeaders(t))
+		require.Equal(t, sealed, e.channels(t)[0].SettingsPrivate)
+	})
+}
+
+// TestApplyRefusesReferenceInPlainHeader: a reference belongs in
+// secretHeaders, and the error says so.
+func TestApplyRefusesReferenceInPlainHeader(t *testing.T) {
+	r := require.New(t)
+	e := setup(t)
+
+	t.Setenv("ACME_NTFY_TOKEN", "tk_header_value")
+
+	doc := manifest("prod")
+	doc.Channels = []checks.ExportChannel{headersChannel(map[string]any{headerAuthorization: "${env:ACME_NTFY_TOKEN}"})}
+
+	_, err := e.apply(t, doc, checks.ApplyOptions{})
+	r.ErrorIs(err, manifestapply.ErrInvalidManifest)
+	r.ErrorContains(err, "move a header that takes a reference from headers to secretHeaders")
+	r.NotContains(err.Error(), "tk_header_value")
+	r.Empty(e.channels(t))
+}
