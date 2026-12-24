@@ -11,8 +11,8 @@
  *   - a manifest entry refers to a file that does not exist,
  *   - an up-to-date translated page dropped/changed a link target, modified a
  *     fenced code block or changed its headings compared to its English source.
- *     A stale page is not compared: its English source moved on (a Renovate
- *     tag bump in a code block, a reworded link), so it would always differ,
+ *     A stale page is not compared: its English source moved on (a reworded
+ *     link, a new code block), so it would always differ,
  *     and the stale warning already covers it. The comparison comes back once
  *     the page is re-translated.
  *
