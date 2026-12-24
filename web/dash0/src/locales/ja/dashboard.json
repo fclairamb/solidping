@@ -212,8 +212,6 @@
     "shown": "{{total}} 件中 {{shown}} 件のチェックを表示",
     "openCheck": "チェックを開く",
     "openCheckAll_other": "チェックを開いて失敗した実行 {{count}} 件をすべて表示",
-    "disabled": "無効",
-    "toggle": "{{name}} の失敗した実行を表示",
-    "openRun": "{{time}} の失敗した実行を開く"
+    "disabled": "無効"
   }
 }

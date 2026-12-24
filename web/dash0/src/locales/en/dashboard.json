@@ -226,8 +226,6 @@
     "openCheck": "Open check",
     "openCheckAll_one": "Open check to see all {{count}} failed run",
     "openCheckAll_other": "Open check to see all {{count}} failed runs",
-    "disabled": "Disabled",
-    "toggle": "Show the failed runs of {{name}}",
-    "openRun": "Open the failed run of {{time}}"
+    "disabled": "Disabled"
   }
 }

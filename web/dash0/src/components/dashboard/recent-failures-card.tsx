@@ -154,7 +154,6 @@ function RecentFailureRow({ org, row, open, onOpenChange, now }: RecentFailureRo
       >
         <CollapsibleTrigger
           className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring sm:flex-nowrap"
-          aria-label={t("recentFailures.toggle", { name })}
           data-testid="recent-failure-toggle"
         >
           <ChevronRight
@@ -226,9 +225,6 @@ function RecentFailureRow({ org, row, open, onOpenChange, now }: RecentFailureRo
                 params={{ org, checkUid: row.checkUid, resultUid: run.uid }}
                 search={{ region: undefined }}
                 className="flex items-center gap-3 py-1.5 pl-10 pr-4 text-xs hover:bg-muted/60 sm:pl-12 sm:pr-6"
-                aria-label={t("recentFailures.openRun", {
-                  time: formatResultTime(run.periodStart, now),
-                })}
                 data-testid="recent-failure-run"
               >
                 <span className="shrink-0 font-mono tabular-nums text-muted-foreground">

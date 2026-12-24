@@ -226,8 +226,6 @@
     "openCheck": "Abrir la comprobación",
     "openCheckAll_one": "Abrir la comprobación para ver {{count}} ejecución fallida",
     "openCheckAll_other": "Abrir la comprobación para ver las {{count}} ejecuciones fallidas",
-    "disabled": "Desactivada",
-    "toggle": "Mostrar las ejecuciones fallidas de {{name}}",
-    "openRun": "Abrir la ejecución fallida de {{time}}"
+    "disabled": "Desactivada"
   }
 }

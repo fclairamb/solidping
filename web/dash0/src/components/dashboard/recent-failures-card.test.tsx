@@ -106,6 +106,12 @@ describe("RecentFailuresCard", () => {
     expect(run.getAttribute("data-params")).toContain('"resultUid":"r1"');
     expect(run.textContent).toContain("us-east");
     expect(run.textContent).toContain("12ms");
+    // Named by their content: an aria-label would hide the reason and count
+    // from screen readers.
+    expect(run.getAttribute("aria-label")).toBeNull();
+    expect(toggle.getAttribute("aria-label")).toBeNull();
+    expect(toggle.textContent).toContain("connection refused");
+    expect(toggle.textContent).toContain("1 failed run");
     expect(screen.getByTestId("recent-failure-open-check").textContent).toBe("Open check");
 
     view.rerender(

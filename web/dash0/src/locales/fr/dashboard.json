@@ -226,8 +226,6 @@
     "openCheck": "Ouvrir le contrôle",
     "openCheckAll_one": "Ouvrir le contrôle pour voir {{count}} exécution en échec",
     "openCheckAll_other": "Ouvrir le contrôle pour voir les {{count}} exécutions en échec",
-    "disabled": "Désactivé",
-    "toggle": "Afficher les échecs de {{name}}",
-    "openRun": "Ouvrir l’échec de {{time}}"
+    "disabled": "Désactivé"
   }
 }

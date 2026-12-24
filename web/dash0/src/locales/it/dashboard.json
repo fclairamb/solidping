@@ -226,8 +226,6 @@
     "openCheck": "Apri il controllo",
     "openCheckAll_one": "Apri il controllo per vedere {{count}} esecuzione fallita",
     "openCheckAll_other": "Apri il controllo per vedere tutte le {{count}} esecuzioni fallite",
-    "disabled": "Disattivato",
-    "toggle": "Mostra le esecuzioni fallite di {{name}}",
-    "openRun": "Apri l’esecuzione fallita di {{time}}"
+    "disabled": "Disattivato"
   }
 }

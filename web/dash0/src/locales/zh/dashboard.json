@@ -212,8 +212,6 @@
     "shown": "显示 {{total}} 个检查中的 {{shown}} 个",
     "openCheck": "打开检查",
     "openCheckAll_other": "打开检查以查看全部 {{count}} 次失败运行",
-    "disabled": "已禁用",
-    "toggle": "显示 {{name}} 的失败运行",
-    "openRun": "打开 {{time}} 的失败运行"
+    "disabled": "已禁用"
   }
 }

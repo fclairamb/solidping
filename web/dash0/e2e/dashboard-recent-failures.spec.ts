@@ -107,7 +107,6 @@ test.describe("Dashboard recent failures", () => {
     await page.getByTestId("recent-failure-total").click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
-    await page.getByTestId("recent-failures").screenshot({ path: "/tmp/rf-desktop.png" });
     await page.getByTestId("recent-failure-run").click();
     await expect(page).toHaveURL(new RegExp(`/orgs/${org.slug}/checks/[^/]+/results/[^/?]+`));
 
@@ -133,6 +132,5 @@ test.describe("Dashboard recent failures", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.getByTestId("recent-failures").screenshot({ path: "/tmp/rf-phone.png" });
   });
 });

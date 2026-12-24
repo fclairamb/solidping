@@ -254,8 +254,6 @@
     "openCheckAll_few": "Otwórz test, aby zobaczyć wszystkie {{count}} nieudane uruchomienia",
     "openCheckAll_many": "Otwórz test, aby zobaczyć wszystkie {{count}} nieudanych uruchomień",
     "openCheckAll_other": "Otwórz test, aby zobaczyć wszystkie {{count}} nieudanego uruchomienia",
-    "disabled": "Wyłączony",
-    "toggle": "Pokaż nieudane uruchomienia: {{name}}",
-    "openRun": "Otwórz nieudane uruchomienie z {{time}}"
+    "disabled": "Wyłączony"
   }
 }

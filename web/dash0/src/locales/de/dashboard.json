@@ -226,8 +226,6 @@
     "openCheck": "Check öffnen",
     "openCheckAll_one": "Check öffnen, um {{count}} fehlgeschlagenen Lauf zu sehen",
     "openCheckAll_other": "Check öffnen, um alle {{count}} fehlgeschlagenen Läufe zu sehen",
-    "disabled": "Deaktiviert",
-    "toggle": "Fehlgeschlagene Läufe von {{name}} anzeigen",
-    "openRun": "Fehlgeschlagenen Lauf von {{time}} öffnen"
+    "disabled": "Deaktiviert"
   }
 }

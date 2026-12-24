@@ -212,8 +212,6 @@
     "shown": "점검 {{total}}개 중 {{shown}}개 표시",
     "openCheck": "점검 열기",
     "openCheckAll_other": "점검을 열어 실패한 실행 {{count}}건 모두 보기",
-    "disabled": "비활성화됨",
-    "toggle": "{{name}}의 실패한 실행 표시",
-    "openRun": "{{time}}의 실패한 실행 열기"
+    "disabled": "비활성화됨"
   }
 }
