@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, NetworkError, apiFetch } from "./client";
 import type { ThemeSettings } from "../lib/theme-css";
 // Relative, not the "@/" alias: that alias is a Vite resolve.alias
@@ -666,6 +666,11 @@ export function useStagedPublicStatusPage(
   // Days of updates the visitor asked for with "show older"; undefined is the
   // server's default window.
   const [olderDays, setOlderDays] = useState<number>();
+  // True only while the fetch triggered by showOlder() is in flight — NOT
+  // during every background poll, which would flicker the button and steal
+  // focus back to the updates list every refresh interval.
+  const [widening, setWidening] = useState(false);
+  const sawWideningFetchRef = useRef(false);
 
   const fullOptions: PublicReadOptions = {
     ...options,
@@ -748,6 +753,21 @@ export function useStagedPublicStatusPage(
   const page = fullMode ? (full.data ?? staged) : staged;
   const historyDays = page?.historyDays ?? 0;
 
+  // Clear the widening flag once the widened fetch has actually started and
+  // settled; ignore background polls (widening stays false then).
+  const wideningFetching = fullMode ? full.isFetching : updates.isFetching;
+  useEffect(() => {
+    if (!widening) {
+      sawWideningFetchRef.current = false;
+      return;
+    }
+    if (wideningFetching) {
+      sawWideningFetchRef.current = true;
+      return;
+    }
+    if (sawWideningFetchRef.current) setWidening(false);
+  }, [widening, wideningFetching]);
+
   return {
     page,
     isLoading: fullMode ? full.isLoading : base.isLoading,
@@ -755,8 +775,14 @@ export function useStagedPublicStatusPage(
     refetch: fullMode ? full.refetch : base.refetch,
     detailsLoading: !fullMode && ready && details.isLoading,
     updatesLoading: !fullMode && ready && updates.isLoading,
+    // Only the fetch started by showOlder() — not background polling.
+    olderLoading: widening,
     canShowOlder: historyDays > DEFAULT_UPDATES_DAYS && olderDays === undefined,
-    showOlder: () => setOlderDays(historyDays),
+    showOlder: () => {
+      sawWideningFetchRef.current = false;
+      setWidening(true);
+      setOlderDays(historyDays);
+    },
   };
 }
 

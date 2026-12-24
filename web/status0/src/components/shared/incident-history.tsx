@@ -37,7 +37,7 @@ export function IncidentHistory({ org, slug }: { org: string; slug: string }) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="text-sm font-medium text-primary hover:underline"
+        className="inline-flex min-h-6 items-center text-sm font-medium text-primary hover:underline"
         data-testid="incident-history-toggle"
       >
         {open ? t("hideIncidentHistory") : t("showIncidentHistory")}

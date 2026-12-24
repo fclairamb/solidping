@@ -146,6 +146,16 @@ describe("status0 locale key parity", () => {
       "retry",
       "historyLoadError",
       "subscribe.errorInvalid",
+      "skipToContent",
+      "statusChangedTo",
+      "incidentCountChanged",
+      "allUpdatesShown",
+      "sectionSummary.operational",
+      "sectionSummary.degraded",
+      "sectionSummary.partial",
+      "sectionSummary.down",
+      "sectionSummary.maintenance",
+      "sectionSummary.unknown",
     ]) {
       expect(enKeys).toContain(key);
     }

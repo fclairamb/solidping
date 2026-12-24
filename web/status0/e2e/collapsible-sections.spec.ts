@@ -124,7 +124,7 @@ test.describe("Public status page - collapsible sections", () => {
     await expect(page.getByTestId("resource-status-badge")).toHaveCount(2);
     await expect(
       toggle(page, "broken").getByTestId("status-section-summary-count"),
-    ).toHaveText("1/2 operational");
+    ).toHaveText("1/2 operational · 1 down");
   });
 
   test("a section without the flag starts open and can be closed", async ({
