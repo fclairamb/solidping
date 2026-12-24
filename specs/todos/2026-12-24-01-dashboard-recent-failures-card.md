@@ -210,21 +210,16 @@ lines), rendered between `ActiveIncidentsList` / `MyOnCallWidget` and the checks
 - The insert and aggregation cost of one more partial index
   on `results`: only failed runs enter it, but compare `make bench-checks` before and after.
 
-## Open questions
+## Resolved open questions
 
-1. **In which order are the rows?** With 10 rows, a large outage would fill the card with checks that are
-   already under "Active incidents" and hide the short failures the reporter is after.
-   **Recommended**: checks without an active incident first, then the others, each part by latest failure
-   first. All stay in the list, as the maintainer wants. Trade-off: the card is not strictly
-   chronological, unlike the mockup, which has a down check on top.
-2. **Does a row say that its failures opened an incident?** "Up" alone does not tell a blip from an
-   incident that was resolved an hour ago. **Recommended**: yes, a small `#42` link to the most recent
-   incident of the window, and nothing for a blip. Trade-off: one more query per load and one more element
-   in the row.
-3. **Do failures during a maintenance window count?** **Recommended**: follow the organization's
-   availability setting (`uptimebar.OrgPolicy`): left out by default, like the availability figures of the
-   same page. Trade-off: the count can be lower than the number of failed runs on the check page, which
-   shows them all; the docs must say it.
+1. **Row order** (autopilot: recommended answer): list the checks without an active incident first, then
+   the others, each part by latest failure first. All stay in the list. The card is not strictly
+   chronological, unlike the mockup: a large outage must not hide the short failures the reporter wants.
+2. **Incident marker** (autopilot: recommended answer): show a small `#42` link to the most recent incident
+   of the check that was open in the window, and nothing for a blip.
+3. **Maintenance windows** (autopilot: recommended answer): follow the organization's availability setting
+   (`uptimebar.OrgPolicy`), so these failures are left out by default. The docs must say that the count can
+   be lower than the number of failed runs on the check page.
 
 ## Closing the issue
 
