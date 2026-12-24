@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ export const Route = createFileRoute("/orgs/$org/incidents/new")({
 /** Declares an internal incident by hand (spec 2026-12-05-04). */
 function DeclareIncidentPage() {
   const { t } = useTranslation("incidents");
+  useDocumentTitle(t("declare.title"));
   const navigate = useNavigate();
   const { org } = Route.useParams();
   const declare = useDeclareIncident(org);

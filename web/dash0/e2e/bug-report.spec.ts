@@ -241,6 +241,9 @@ async function submitAndGetPNG(page: Page): Promise<string> {
   });
   await page.getByTestId("feedback-submit").click();
   await expect.poll(() => png.length).toBeGreaterThan(0);
+  // The dialog closes once the response is in. Until then a new
+  // `feedback:open` is ignored, so hand back a closed dialog.
+  await expect(page.getByTestId("feedback-comment")).toBeHidden();
   return png;
 }
 

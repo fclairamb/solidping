@@ -89,9 +89,7 @@ test.describe("Public status page — response-time chart", () => {
     await expect(page.getByText("Response Time", { exact: true })).toBeVisible({
       timeout: 10000,
     });
-    await expect(
-      page.getByTestId("response-time-chart-legend"),
-    ).toHaveCount(0);
+    await expect(page.getByTestId("response-time-chart-legend")).toHaveCount(0);
   });
 
   test("legacy NULL-region payload (no region field) renders like single series", async ({
@@ -111,9 +109,7 @@ test.describe("Public status page — response-time chart", () => {
     await expect(page.getByText("Response Time", { exact: true })).toBeVisible({
       timeout: 10000,
     });
-    await expect(
-      page.getByTestId("response-time-chart-legend"),
-    ).toHaveCount(0);
+    await expect(page.getByTestId("response-time-chart-legend")).toHaveCount(0);
   });
 
   test("two regions render a legend with two chips", async ({ page }) => {
@@ -137,7 +133,9 @@ test.describe("Public status page — response-time chart", () => {
 
     const legend = page.getByTestId("response-time-chart-legend");
     await expect(legend).toBeVisible({ timeout: 10000 });
-    await expect(page.getByTestId("response-time-chart-legend-item")).toHaveCount(2);
+    await expect(
+      page.getByTestId("response-time-chart-legend-item"),
+    ).toHaveCount(2);
     await expect(legend).toContainText("eu2");
     await expect(legend).toContainText("us1");
   });
@@ -159,14 +157,62 @@ test.describe("Public status page — response-time chart", () => {
     const t1 = isoMinutesAgo(5);
     const t2 = isoMinutesAgo(0);
     const eu2Points = [
-      { time: t0, durationP95: 40, status: "down", totalChecks: 1, successfulChecks: 0, availabilityPct: 0, availabilityStatus: "degraded" },
-      { time: t1, durationP95: 40, status: "down", totalChecks: 60, successfulChecks: 20, availabilityPct: 33.3, availabilityStatus: "down" },
-      { time: t2, durationP95: 40, status: "up", totalChecks: 60, successfulChecks: 60, availabilityPct: 100, availabilityStatus: "up" },
+      {
+        time: t0,
+        durationP95: 40,
+        status: "down",
+        totalChecks: 1,
+        successfulChecks: 0,
+        availabilityPct: 0,
+        availabilityStatus: "degraded",
+      },
+      {
+        time: t1,
+        durationP95: 40,
+        status: "down",
+        totalChecks: 60,
+        successfulChecks: 20,
+        availabilityPct: 33.3,
+        availabilityStatus: "down",
+      },
+      {
+        time: t2,
+        durationP95: 40,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 60,
+        availabilityPct: 100,
+        availabilityStatus: "up",
+      },
     ];
     const us1Points = [
-      { time: t0, durationP95: 160, status: "up", totalChecks: 60, successfulChecks: 60, availabilityPct: 100, availabilityStatus: "up" },
-      { time: t1, durationP95: 160, status: "up", totalChecks: 60, successfulChecks: 60, availabilityPct: 100, availabilityStatus: "up" },
-      { time: t2, durationP95: 160, status: "up", totalChecks: 60, successfulChecks: 60, availabilityPct: 100, availabilityStatus: "up" },
+      {
+        time: t0,
+        durationP95: 160,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 60,
+        availabilityPct: 100,
+        availabilityStatus: "up",
+      },
+      {
+        time: t1,
+        durationP95: 160,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 60,
+        availabilityPct: 100,
+        availabilityStatus: "up",
+      },
+      {
+        time: t2,
+        durationP95: 160,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 60,
+        availabilityPct: 100,
+        availabilityStatus: "up",
+      },
     ];
     await mockStatusPage(page, [
       { region: "eu2", points: eu2Points },
@@ -179,9 +225,10 @@ test.describe("Public status page — response-time chart", () => {
     const strip = page.getByTestId("response-time-chart-availability-strip");
     await expect(strip.first()).toBeVisible({ timeout: 10000 });
 
-    const statuses = await strip.first().locator("[data-status]").evaluateAll(
-      (nodes) => nodes.map((n) => n.getAttribute("data-status")),
-    );
+    const statuses = await strip
+      .first()
+      .locator("[data-status]")
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-status")));
     // ["degraded", "down", "up"] — the first slot is the one that would read
     // "down" if the merge averaged percentages instead of summing counts.
     expect(statuses).toEqual(["degraded", "down", "up"]);
@@ -195,9 +242,33 @@ test.describe("Public status page — response-time chart", () => {
     // client availability math at all. A point with no countable probe (a
     // lifecycle marker) must render as a distinct gray cell, never as green.
     const points = [
-      { time: isoMinutesAgo(10), durationP95: 40, status: "up", totalChecks: 60, successfulChecks: 60, availabilityPct: 100, availabilityStatus: "up" },
-      { time: isoMinutesAgo(5), durationP95: 40, status: "down", totalChecks: 60, successfulChecks: 20, availabilityPct: 33.3, availabilityStatus: "down" },
-      { time: isoMinutesAgo(2), durationP95: 40, status: "up", totalChecks: 60, successfulChecks: 59, availabilityPct: 98.3, availabilityStatus: "degraded" },
+      {
+        time: isoMinutesAgo(10),
+        durationP95: 40,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 60,
+        availabilityPct: 100,
+        availabilityStatus: "up",
+      },
+      {
+        time: isoMinutesAgo(5),
+        durationP95: 40,
+        status: "down",
+        totalChecks: 60,
+        successfulChecks: 20,
+        availabilityPct: 33.3,
+        availabilityStatus: "down",
+      },
+      {
+        time: isoMinutesAgo(2),
+        durationP95: 40,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 59,
+        availabilityPct: 98.3,
+        availabilityStatus: "degraded",
+      },
       { time: isoMinutesAgo(0), durationP95: 40, status: "created" },
     ];
     await mockStatusPage(page, [{ region: "eu2", points }]);
@@ -208,9 +279,10 @@ test.describe("Public status page — response-time chart", () => {
     const strip = page.getByTestId("response-time-chart-availability-strip");
     await expect(strip.first()).toBeVisible({ timeout: 10000 });
 
-    const statuses = await strip.first().locator("[data-status]").evaluateAll(
-      (nodes) => nodes.map((n) => n.getAttribute("data-status")),
-    );
+    const statuses = await strip
+      .first()
+      .locator("[data-status]")
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-status")));
     expect(statuses).toEqual(["up", "down", "degraded", "noData"]);
 
     // The no-data cell must say so rather than claim a percentage.
@@ -459,5 +531,197 @@ test.describe("Public status page — response-time chart", () => {
       .locator(".recharts-cartesian-axis-tick-value")
       .allInnerTexts();
     expect(labels.length).toBeGreaterThan(0);
+  });
+});
+
+test.describe("Public status page — response-time chart accessible alternative", () => {
+  // PR 9b: the pointer-only chart gets a non-visual equivalent — a
+  // role="img" summary on the chart wrapper and always-rendered sr-only
+  // tables (response times, availability strip buckets). English text is
+  // asserted with ?lang=en pinned.
+  test("chart wrapper exposes role=img with a summary accessible name", async ({
+    page,
+  }) => {
+    const points = [1, 0].map((m) => ({
+      time: isoMinutesAgo(m * 10),
+      durationP95: 42,
+      status: "up",
+    }));
+    await mockStatusPage(page, [{ region: "eu2", points }]);
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}?lang=en`);
+    await page.waitForLoadState("networkidle");
+
+    const wrapper = page
+      .getByTestId("response-time-chart")
+      .locator("[role='img']")
+      .first();
+    await expect(wrapper).toBeAttached({ timeout: 10000 });
+    await expect(wrapper).toHaveAttribute("role", "img");
+
+    const label = await wrapper.getAttribute("aria-label");
+    expect(label).toBeTruthy();
+    // Summary must carry the period and both summary values, not be an empty
+    // placeholder.
+    expect(label).toContain("Response time");
+    expect(label).toContain("average 42ms");
+    expect(label).toContain("peak 42ms");
+  });
+
+  test("sr-only response-time data table renders caption, headers and rows", async ({
+    page,
+  }) => {
+    const points = [2, 1, 0].map((m) => ({
+      time: isoMinutesAgo(m * 10),
+      durationP95: 40 + m * 5,
+      status: "up",
+    }));
+    await mockStatusPage(page, [{ region: "eu2", points }]);
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}?lang=en`);
+    await page.waitForLoadState("networkidle");
+
+    const table = page.getByTestId("response-time-data-table");
+    await expect(table).toBeAttached({ timeout: 10000 });
+    await expect(table.locator("caption")).toHaveText("Response time history");
+    await expect(table.locator("thead th")).toHaveText([
+      "Time",
+      "Average",
+      "Peak",
+    ]);
+    const rows = table.locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+    // Rows are chronological (oldest first): the 20-minutes-ago point has p95
+    // 50ms, the newest point has 40ms.
+    await expect(rows.first()).toContainText("50ms");
+    await expect(rows.last()).toContainText("40ms");
+  });
+
+  test("a large series is bounded to at most 96 table rows by merging buckets", async ({
+    page,
+  }) => {
+    // 200 points (more than the table's 96-row bound) must be downsampled:
+    // consecutive buckets merge, response times average/peak within the group.
+    const points = Array.from({ length: 200 }, (_, i) => ({
+      time: new Date(Date.now() - (200 - i) * 60_000).toISOString(),
+      durationP95: 50 + (i % 10),
+      status: "up",
+    }));
+    await mockStatusPage(page, [{ region: "eu2", points }]);
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}?lang=en`);
+    await page.waitForLoadState("networkidle");
+
+    const table = page.getByTestId("response-time-data-table");
+    await expect(table).toBeAttached({ timeout: 10000 });
+    const rowCount = await table.locator("tbody tr").count();
+    expect(rowCount).toBeGreaterThan(0);
+    expect(rowCount).toBeLessThanOrEqual(96);
+
+    // The availability table mirrors the same bound for its strip buckets.
+    const availabilityTable = page.getByTestId(
+      "response-time-availability-table",
+    );
+    await expect(availabilityTable).toBeAttached();
+    const availabilityRows = await availabilityTable
+      .locator("tbody tr")
+      .count();
+    expect(availabilityRows).toBeLessThanOrEqual(96);
+    expect(availabilityRows).toBeGreaterThan(0);
+  });
+
+  test("availability strip exposes role=img with a summary and its buckets in an sr-only table", async ({
+    page,
+  }) => {
+    const points = [
+      {
+        time: isoMinutesAgo(10),
+        durationP95: 40,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 60,
+        availabilityPct: 100,
+        availabilityStatus: "up",
+      },
+      {
+        time: isoMinutesAgo(5),
+        durationP95: 40,
+        status: "down",
+        totalChecks: 60,
+        successfulChecks: 20,
+        availabilityPct: 33.3,
+        availabilityStatus: "down",
+      },
+      {
+        time: isoMinutesAgo(0),
+        durationP95: 40,
+        status: "up",
+        totalChecks: 60,
+        successfulChecks: 59,
+        availabilityPct: 98.3,
+        availabilityStatus: "degraded",
+      },
+    ];
+    await mockStatusPage(page, [{ region: "eu2", points }]);
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}?lang=en`);
+    await page.waitForLoadState("networkidle");
+
+    // The strip container carries the role and a translated summary; the
+    // cells keep their visual title tooltips for mouse users.
+    const strip = page.getByTestId("response-time-chart-availability-strip");
+    await expect(strip.first()).toBeVisible({ timeout: 10000 });
+    await expect(strip.first()).toHaveAttribute("role", "img");
+    const stripLabel = await strip.first().getAttribute("aria-label");
+    expect(stripLabel).toBeTruthy();
+    expect(stripLabel).toContain("Availability for");
+
+    // Per-bucket values land in the sr-only availability table: status
+    // words, percentages and probe counts — the non-hover equivalent of the
+    // cells' title attributes.
+    const table = page.getByTestId("response-time-availability-table");
+    await expect(table).toBeAttached();
+    await expect(table.locator("caption")).toHaveText("Availability history");
+    await expect(table.locator("thead th")).toHaveText([
+      "Time",
+      "Status",
+      "Availability",
+      "Probes",
+    ]);
+    const rows = table.locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText("Up");
+    await expect(rows.nth(0)).toContainText("100%");
+    await expect(rows.nth(0)).toContainText("60/60");
+    await expect(rows.nth(1)).toContainText("Down");
+    await expect(rows.nth(1)).toContainText("20/60");
+    await expect(rows.nth(2)).toContainText("Degraded");
+    await expect(rows.nth(2)).toContainText("59/60");
+
+    // The strip cells themselves keep their visual tooltips.
+    const cells = strip.first().locator("[data-status]");
+    await expect(cells).toHaveCount(3);
+    await expect(cells.first()).toHaveAttribute("title", /.+/);
+  });
+
+  test("a chart with no plottable points renders no chart and no tables", async ({
+    page,
+  }) => {
+    // A lifecycle-only point (created, no p95, no probes) gives the chart
+    // nothing to draw; the whole component stays out of the DOM rather than
+    // exposing an empty summary or an empty table.
+    const points = [{ time: isoMinutesAgo(5), status: "created" }];
+    await mockStatusPage(page, [{ region: "eu2", points }]);
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}?lang=en`);
+    await page.waitForLoadState("networkidle");
+
+    await expect(page.getByTestId("response-time-chart")).toHaveCount(0, {
+      timeout: 10000,
+    });
+    await expect(page.getByTestId("response-time-data-table")).toHaveCount(0);
+    await expect(
+      page.getByTestId("response-time-availability-table"),
+    ).toHaveCount(0);
   });
 });

@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useAuth } from "@/contexts/AuthContext";
 import { TabNav } from "@/components/shared/tab-nav";
 
@@ -9,6 +10,9 @@ export const Route = createFileRoute("/orgs/$org/server")({
 
 function ServerLayout() {
   const { t } = useTranslation("server");
+  // Section layout: every server.* subpage renders inside this h1 and sets
+  // no tab title of its own, so the layout owns the title for the section.
+  useDocumentTitle(t("title"));
   const { org } = Route.useParams();
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();

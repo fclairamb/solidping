@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSubmitShortcut } from "@/hooks/use-hotkey";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 
 import {
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/orgs/$org/escalation-policies/new")({
 function NewEscalationPolicyPage() {
   useSubmitShortcut();
   const { t } = useTranslation(["escalation", "common"]);
+  useDocumentTitle(t("escalation:new.title"));
   const { org } = Route.useParams();
   const navigate = useNavigate();
   const create = useCreateEscalationPolicy(org);

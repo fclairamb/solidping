@@ -70,8 +70,11 @@ export function AuthSplitLayout({ children, mobileWordmark = true }: AuthSplitLa
         <p className="text-xs text-white/50">© SolidPing</p>
       </AuroraPanel>
 
-      {/* Form / card column, over the page glow at every breakpoint. */}
-      <div
+      {/* Form / card column, over the page glow at every breakpoint. A <main>
+          landmark: auth pages render no SidebarInset, so this is the page's
+          one main. */}
+      <main
+        id="auth-main"
         className="flex min-w-0 flex-col items-center justify-center gap-6 bg-page-glow p-4"
         data-testid="auth-form-column"
       >
@@ -88,7 +91,7 @@ export function AuthSplitLayout({ children, mobileWordmark = true }: AuthSplitLa
           </div>
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

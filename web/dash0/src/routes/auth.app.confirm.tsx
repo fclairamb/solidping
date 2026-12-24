@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { AlertCircle, CheckCircle2, Loader2, Smartphone } from "lucide-react";
 import { ApiError } from "@/api/client";
 import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
@@ -37,6 +38,8 @@ function AppSignInConfirmPage() {
     decision: AppSignInDecision;
     redirectUrl: string;
   } | null>(null);
+  // Keep the tab title in step with the card's title.
+  useDocumentTitle(answered ? t("appSignIn.title") : t("appSignIn.loading"));
 
   const signIn = useQuery({
     queryKey: ["app-sign-in", requestId],
