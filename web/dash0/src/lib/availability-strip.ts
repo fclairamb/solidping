@@ -79,13 +79,18 @@ export function cellZoomWindow(
 }
 
 /**
- * The chart's own left gutter in pixels: recharts' `<YAxis width={60}>` plus the
- * `<AreaChart>` default 5px left margin. The strip is inset by exactly this so
- * its cells sit under the plot area rather than under the y-axis labels.
- *
- * **If the chart's YAxis width or margin changes, change this too** — nothing
- * but this comment links the two.
+ * Font size of the chart's axis labels, in pixels. Pass it through the axis
+ * `tick` prop: recharts renders tick labels in a layer of their own, outside the
+ * axis element, so a `text-xs` class on the axis never reaches them.
  */
-export const CHART_PLOT_INSET_LEFT = 65;
-/** The `<AreaChart>` default right margin. */
+export const CHART_TICK_FONT_SIZE = 12;
+
+/**
+ * The chart's left gutter in pixels: the `<YAxis>` width, with no `<AreaChart>`
+ * left margin. Just wide enough for "500ms" or "100.0s" at CHART_TICK_FONT_SIZE,
+ * since on a phone every pixel here is taken from the plot. The strip is inset
+ * by the same amount so its cells sit under the plot area.
+ */
+export const CHART_PLOT_INSET_LEFT = 44;
+/** The `<AreaChart>` right margin, and the strip's right inset. */
 export const CHART_PLOT_INSET_RIGHT = 5;

@@ -1,4 +1,4 @@
-import { type ReactNode, useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { type ReactNode, useState, useMemo, useRef, useCallback, useEffect, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ListTree, Loader2, ZoomOut } from "lucide-react";
 import {
@@ -31,6 +31,7 @@ import {
   cellZoomWindow,
   CHART_PLOT_INSET_LEFT,
   CHART_PLOT_INSET_RIGHT,
+  CHART_TICK_FONT_SIZE,
   shouldRenderStrip,
   stripBucketSeconds,
 } from "@/lib/availability-strip";
@@ -908,11 +909,25 @@ export function ResponseTimeChart({
   // cached dot position (dotPositions, populated by every series' own
   // dot/activeDot renderer) sits closest to the click — i.e. the line the
   // user actually clicked on screen.
-  const handleChartClick = (state: MouseHandlerDataParam) => {
+  const handleChartClick = (
+    state: MouseHandlerDataParam,
+    event?: SyntheticEvent,
+  ) => {
     // A drag-to-zoom just finished: recharts still fires this trailing click —
     // swallow it once so the zoom gesture never also toggles a point selection.
     if (didZoomRef.current) {
       didZoomRef.current = false;
+      return;
+    }
+    // A click that lands on a dot names its result itself. The x-axis lookup
+    // below snaps to the nearest timestamp instead, which can be a neighbour
+    // (another region's point half a pixel away, or the next one in a dense
+    // series) rather than the dot under the pointer.
+    const dotUid = (event?.target as Element | undefined)
+      ?.closest("[data-result-uid]")
+      ?.getAttribute("data-result-uid");
+    if (dotUid) {
+      handleDotClick(dotUid);
       return;
     }
     if (isMultiSeries) {
@@ -965,17 +980,25 @@ export function ResponseTimeChart({
     didZoomRef.current = false;
     const ts = activeTs(state);
     if (ts == null) return;
+    // No state update here: a re-render remounts the dots, and a dot replaced
+    // between mousedown and mouseup never receives its click.
     dragStartRef.current = ts;
     dragEndRef.current = null;
-    setRefAreaLeft(ts);
-    setRefAreaRight(null);
   };
 
+  // Below 1% of the currently-visible domain (floor 1s), a drag is a jittery
+  // click: no selection band, no zoom.
+  const isDragSpan = (from: number, to: number) =>
+    Math.abs(to - from) >= Math.max((domainMax - domainMin) * 0.01, 1000);
+
   const handleSelectMove = (state: MouseHandlerDataParam) => {
-    if (dragStartRef.current == null) return;
+    const start = dragStartRef.current;
+    if (start == null) return;
     const ts = activeTs(state);
     if (ts == null) return;
     dragEndRef.current = ts;
+    if (refAreaLeft == null && !isDragSpan(start, ts)) return;
+    setRefAreaLeft(start);
     setRefAreaRight(ts);
   };
 
@@ -989,11 +1012,7 @@ export function ResponseTimeChart({
     if (start == null || end == null) return;
     const from = Math.min(start, end);
     const to = Math.max(start, end);
-    // Ignore a jittery near-zero drag (treat as a click): require the window to
-    // span at least 1% of the currently-visible domain (floor 1s).
-    const domainSpan = domainMax - domainMin;
-    const minSpan = Math.max(domainSpan * 0.01, 1000);
-    if (to - from < minSpan) return;
+    if (!isDragSpan(from, to)) return;
     didZoomRef.current = true;
     onZoomChange?.(from, to);
   };
@@ -1182,6 +1201,12 @@ export function ResponseTimeChart({
             <ResponsiveContainer width="100%" height={300}>
               <AreaChart
                 data={isMultiSeries ? undefined : chartData}
+                margin={{
+                  top: 5,
+                  right: CHART_PLOT_INSET_RIGHT,
+                  bottom: 5,
+                  left: 0,
+                }}
                 onClick={handleChartClick}
                 onMouseDown={handleSelectStart}
                 onMouseMove={handleSelectMove}
@@ -1249,8 +1274,10 @@ export function ResponseTimeChart({
                   ticks={ticks}
                   tickFormatter={(v) => adaptiveFormat(v, formatSpanMs, dateLocale)}
                   minTickGap={50}
-                  className="text-xs"
-                  tick={{ fill: "var(--muted-foreground)" }}
+                  tick={{
+                    fill: "var(--muted-foreground)",
+                    fontSize: CHART_TICK_FONT_SIZE,
+                  }}
                 />
                 {/* No `domain`: recharts rescales from the data, so merging
                     pass 2 (raw, at the right-hand edge) CAN move the y-axis.
@@ -1264,9 +1291,14 @@ export function ResponseTimeChart({
                     the rescale itself is deliberate. */}
                 <YAxis
                   tickFormatter={formatMs}
-                  className="text-xs"
-                  tick={{ fill: "var(--muted-foreground)" }}
-                  width={60}
+                  tick={{
+                    fill: "var(--muted-foreground)",
+                    fontSize: CHART_TICK_FONT_SIZE,
+                  }}
+                  tickLine={false}
+                  tickSize={0}
+                  tickMargin={4}
+                  width={CHART_PLOT_INSET_LEFT}
                 />
                 <Tooltip
                   content={({ active, payload }) => {
@@ -1470,6 +1502,7 @@ export function ResponseTimeChart({
                       return (
                         <circle
                           key={reactKey}
+                          data-result-uid={uid}
                           cx={cx}
                           cy={cy}
                           r={isSelected ? 5 : 3.5}
@@ -1507,6 +1540,7 @@ export function ResponseTimeChart({
                       return (
                         <circle
                           key={reactKey}
+                          data-result-uid={uid}
                           cx={cx}
                           cy={cy}
                           r={5}
@@ -1574,6 +1608,7 @@ export function ResponseTimeChart({
                           return (
                             <circle
                               key={reactKey}
+                              data-result-uid={uid}
                               cx={cx}
                               cy={cy}
                               r={isSelected ? 5 : 3.5}
@@ -1616,6 +1651,7 @@ export function ResponseTimeChart({
                           return (
                             <circle
                               key={reactKey}
+                              data-result-uid={uid}
                               cx={cx}
                               cy={cy}
                               r={5}
@@ -1643,8 +1679,8 @@ export function ResponseTimeChart({
           </div>
         )}
         {/* Availability strip, sharing the chart's x-scale, window, zoom and
-            region filter. Inset by the chart's own left gutter (YAxis width +
-            the AreaChart default margin) so a cell sits under the slice of the
+            region filter. Inset by the chart's own left gutter (the YAxis
+            width) and right margin so a cell sits under the slice of the
             plot it describes rather than under the y-axis labels.
 
             Not rendered below the 3h floor: the header figure above is the

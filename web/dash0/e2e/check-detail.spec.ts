@@ -677,6 +677,8 @@ test.describe("Check Detail Page", () => {
     await expect(page.getByTestId("pinned-result-box")).toBeVisible({
       timeout: 5000,
     });
+    // The down result itself, not the healthy region's point next to it.
+    await expect(page).toHaveURL(new RegExp(`graphSelected=${downUid}`));
   });
 
   test("Recent Results: region filter narrows the list server-side, cross-filters the chart, and a row badge click selects that region", async ({

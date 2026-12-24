@@ -248,4 +248,56 @@ test.describe("Chart availability strip", () => {
     await expectHourZoom();
     await expect(resetZoom).toBeVisible();
   });
+
+  // The y-axis labels used to render at 16px in a 65px gutter, more than a
+  // fifth of the chart on a phone.
+  test("on a phone the y-axis leaves the width to the plot, with the strip still under it", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await gotoCheckDetail(page);
+    await page.setViewportSize({ width: 361, height: 740 });
+    await centerStrip(page);
+
+    const measure = () =>
+      page.getByTestId("response-time-chart-availability-strip").evaluate(() => {
+        const chart = document.querySelector(".recharts-wrapper")!;
+        const rect = (el: Element) => el.getBoundingClientRect();
+        const plot = rect(
+          chart.querySelector(".recharts-cartesian-grid-horizontal line")!,
+        );
+        const cells = document.querySelectorAll(
+          '[data-testid="response-time-chart-availability-strip-cell"]',
+        );
+        const labels = [
+          ...chart.querySelectorAll(".recharts-yAxis-tick-labels text"),
+        ].map(rect);
+        return {
+          chartWidth: rect(chart).width,
+          plotShare: plot.width / rect(chart).width,
+          stripLeftOffset: Math.abs(rect(cells[0]).left - plot.left),
+          stripRightOffset: Math.abs(
+            rect(cells[cells.length - 1]).right - plot.right,
+          ),
+          labelCount: labels.length,
+          // Negative when a label is cut off by the chart's left edge.
+          labelRoom:
+            Math.min(...labels.map((label) => label.left)) - rect(chart).left,
+        };
+      });
+
+    // The chart resizes a moment after the viewport does.
+    await expect
+      .poll(async () => (await measure()).chartWidth)
+      .toBeLessThan(361);
+    await expect
+      .poll(async () => (await measure()).plotShare)
+      .toBeGreaterThan(0.8);
+
+    const layout = await measure();
+    expect(layout.stripLeftOffset).toBeLessThanOrEqual(1);
+    expect(layout.stripRightOffset).toBeLessThanOrEqual(1);
+    expect(layout.labelCount).toBeGreaterThan(1);
+    expect(layout.labelRoom).toBeGreaterThanOrEqual(0);
+  });
 });
