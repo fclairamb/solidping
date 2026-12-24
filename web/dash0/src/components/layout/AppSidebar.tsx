@@ -289,7 +289,7 @@ export function AppSidebar() {
                       group: tNav(group.labelKey),
                     })}
                     data-testid={`sidebar-group-${testId}-toggle`}
-                    className="flex h-full w-full cursor-pointer items-center justify-between outline-none"
+                    className="flex h-full w-full cursor-pointer items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:rounded-sm"
                   >
                     {tNav(group.labelKey)}
                     <ChevronRight
@@ -302,8 +302,12 @@ export function AppSidebar() {
                   forceMount
                   className="data-[state=closed]:hidden group-data-[collapsible=icon]:!block"
                 >
+                  {/* A labelled nav landmark per group: screen-reader users can
+                      jump straight to a section (e.g. "Monitoring") instead of
+                      walking every link in the sidebar. */}
                   <SidebarGroupContent>
-                    <SidebarMenu>
+                    <nav aria-label={tNav(group.labelKey)}>
+                      <SidebarMenu>
                       {items.map((item) => {
                         const itemPath = item.path.replace("$org", org);
                         const title = tNav(item.titleKey);
@@ -314,7 +318,12 @@ export function AppSidebar() {
                               isActive={location.pathname === itemPath}
                               tooltip={title}
                             >
-                              <Link to={item.path} params={{ org }} search={item.search}>
+                              <Link
+                                to={item.path}
+                                params={{ org }}
+                                search={item.search}
+                                activeOptions={{ exact: true }}
+                              >
                                 <item.icon />
                                 <span>{title}</span>
                               </Link>
@@ -323,6 +332,7 @@ export function AppSidebar() {
                         );
                       })}
                     </SidebarMenu>
+                    </nav>
                   </SidebarGroupContent>
                 </CollapsibleContent>
               </SidebarGroup>
@@ -343,7 +353,7 @@ export function AppSidebar() {
                         isActive={location.pathname === itemPath}
                         tooltip={title}
                       >
-                        <Link to={item.path} params={{ org }}>
+                        <Link to={item.path} params={{ org }} activeOptions={{ exact: true }}>
                           <item.icon />
                           <span>{title}</span>
                         </Link>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +54,7 @@ export const Route = createFileRoute("/no-org")({
 
 function NoOrgPage() {
   const { t } = useTranslation("auth");
+  useDocumentTitle(t("noOrg.welcome"));
   const navigate = useNavigate();
   const { logout, user, isLoading } = useAuth();
   const { membershipPending, returnTo, join } = Route.useSearch();

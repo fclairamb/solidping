@@ -1,7 +1,20 @@
-import { describe, expect, it } from "vitest";
+/**
+ * @vitest-environment jsdom
+ *
+ * The page-header icon tile is the primary gradient by default (white icon,
+ * no glow), and a flat neutral tile for third-party logos. jsdom (not node)
+ * because the title effect below needs document.title.
+ */
+import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { cleanup, render } from "@testing-library/react";
 import { Globe } from "lucide-react";
 import { PageHeader } from "./page-header";
+
+afterEach(() => {
+  cleanup();
+  document.title = "";
+});
 
 // The page-header icon tile is the primary gradient by default (white icon,
 // no glow), and a flat neutral tile for third-party logos.
@@ -58,6 +71,25 @@ describe("PageHeader", () => {
     expect(c).toContain("bg-transparent");
     expect(c).not.toContain("bg-primary-fill");
     expect(c).not.toContain("bg-primary-gradient");
+  });
+});
+
+describe("PageHeader tab title", () => {
+  it("sets document.title from its translated title prop", () => {
+    render(<PageHeader icon={Globe} title="Checks" />);
+    expect(document.title).toBe("Checks — SolidPing");
+  });
+
+  it("follows a language change: a new title prop rewrites the tab title", () => {
+    const { rerender } = render(<PageHeader icon={Globe} title="Checks" />);
+    rerender(<PageHeader icon={Globe} title="Prüfungen" />);
+    expect(document.title).toBe("Prüfungen — SolidPing");
+  });
+
+  it("unmount does not touch the title (the next page owns it)", () => {
+    const { unmount } = render(<PageHeader icon={Globe} title="Checks" />);
+    unmount();
+    expect(document.title).toBe("Checks — SolidPing");
   });
 });
 

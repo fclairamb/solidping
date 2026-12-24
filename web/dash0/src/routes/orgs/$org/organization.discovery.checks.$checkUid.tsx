@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink, Radar } from "lucide-react";
 
@@ -62,6 +63,7 @@ function CheckSuggestionsPage() {
   );
 
   const name = check?.name || source?.check.name || check?.slug || checkUid;
+  useDocumentTitle(t("suggestions.title", { name }));
   const type = check?.type ?? source?.check.type;
 
   return (
