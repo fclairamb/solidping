@@ -89,7 +89,7 @@ async function seedNoJsPage(request: APIRequestContext): Promise<{
 }
 
 /**
- * The no-JS snapshot (S-M6, D-M2): with JavaScript disabled the served
+ * The no-JS snapshot: with JavaScript disabled the served
  * <noscript> block must still be a readable document — real <main> landmark,
  * uptime bars whose values are actual text, and a legend naming the status
  * colors. The English status words hold for the seeded pages, which have no
@@ -124,8 +124,10 @@ test.describe("No-JS snapshot accessibility", () => {
         await expect(bar).toContainText(title as string);
       }
 
-      // The legend names the status colors under the bars.
-      const legend = main.locator(".legend");
+      // One page-level legend names the status colors under the bars
+      // (never repeated under every check).
+      await expect(main.locator(".legend")).toHaveCount(1);
+      const legend = main.locator(":scope > .legend");
       await expect(legend).toBeVisible();
       await expect(legend.locator(".sw")).toHaveCount(4);
       await expect(legend).toContainText("Operational");

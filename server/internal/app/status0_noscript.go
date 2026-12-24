@@ -255,6 +255,10 @@ type noScriptView struct {
 	PixelURL    string
 	ShowBrand   bool
 	Description string
+	// HasBars reports whether any resource rendered uptime bars, so the
+	// template renders the status colour legend once for the whole snapshot
+	// instead of repeating it under every check.
+	HasBars bool
 }
 
 // noScriptStatusClass maps a status to the snapshot's CSS modifier.
@@ -438,6 +442,9 @@ func buildNoScriptView(page *statuspages.StatusPageResponse, orgSlug string, now
 			}
 			noScriptDisabled(&item, resource, &labels)
 			noScriptAvailability(&item, resource.Availability, &labels)
+			if len(item.Bars) > 0 {
+				view.HasBars = true
+			}
 			section.Resources = append(section.Resources, item)
 		}
 

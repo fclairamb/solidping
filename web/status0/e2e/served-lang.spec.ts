@@ -3,7 +3,7 @@ import { API_BASE as BASE, STATUS_BASE, resolveDefaultStatusPage } from "./fixtu
 
 /**
  * The served shell's <html lang> follows the status page's own language
- * setting (S-M4). The rewrite happens server-side, before any JavaScript, so
+ * setting. The rewrite happens server-side, before any JavaScript, so
  * the raw response HTML — what crawlers, translation tools and screen readers
  * see first — already carries the right language (WCAG 3.1.1).
  */

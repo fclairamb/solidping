@@ -94,8 +94,10 @@ func TestInjectStatus0NoScript_RendersSnapshot(t *testing.T) {
 	r.Contains(body, `<span class="ok" title="2026-12-05: 100.00% uptime"><span class="sr">2026-12-05: 100.00% uptime</span></span>`)
 	r.Contains(body, `<span class="down" title="2026-12-06: 98.50% uptime"><span class="sr">2026-12-06: 98.50% uptime</span></span>`)
 	r.Contains(body, `<span class="none" title="2026-12-07: No data"><span class="sr">2026-12-07: No data</span></span>`)
-	// The bars carry a legend with the status words, and the snapshot is a landmark.
+	// The snapshot carries one page-level legend with the status words and is
+	// a landmark.
 	r.Contains(body, `<main class="sp-nojs" lang="en">`)
+	r.Equal(1, strings.Count(body, `<div class="legend">`))
 	r.Contains(body, `<div class="legend"><span class="legend-title">Legend:</span>`)
 	r.Contains(body, `<span><span class="sw ok"></span>Operational</span>`)
 	r.Contains(body, `<span><span class="sw warn"></span>Degraded</span>`)
@@ -113,6 +115,41 @@ func TestInjectStatus0NoScript_RendersSnapshot(t *testing.T) {
 	// Operator text is escaped.
 	r.Contains(body, "Acme &lt;Status&gt;")
 	r.NotContains(body, "<script>alert(1)</script>")
+}
+
+func TestInjectStatus0NoScript_LegendRenderedOnceForManyBars(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	page := noScriptTestPage()
+	avail := &statuspages.ResourceAvailabilityData{
+		OverallAvailabilityPct: floatPtr(100),
+		BucketUnit:             "day",
+		DailyAvailability: []statuspages.AvailabilityPoint{
+			{Date: "2026-12-06", AvailabilityPct: 100, Status: "up"},
+		},
+	}
+	for i := range page.Sections[0].Resources {
+		page.Sections[0].Resources[i].Availability = avail
+	}
+	page.Sections = append(page.Sections, statuspages.StatusPageSectionResponse{
+		Name: "Billing",
+		Resources: []statuspages.StatusPageResourceResponse{{
+			PublicName:   strPtr("Invoices"),
+			Check:        &statuspages.ResourceCheckInfo{Status: "up"},
+			Availability: avail,
+		}},
+	})
+
+	view := buildNoScriptView(&page, "acme", time.Now())
+	r.True(view.HasBars)
+	out := injectStatus0NoScript(noScriptTestRequest(t), status0MetaGenericDoc, &page, "acme")
+
+	_, body, found := strings.Cut(out, "</head>")
+	r.True(found)
+	r.Equal(1, strings.Count(body, `<div class="legend">`))
+	r.Greater(strings.Count(body, `class="bars"`), 1)
+	r.Less(strings.Index(body, `class="legend"`), strings.Index(body, `class="bars"`))
 }
 
 func TestInjectStatus0NoScript_OnlyPublicEnabledPages(t *testing.T) {

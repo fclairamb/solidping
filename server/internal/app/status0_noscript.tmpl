@@ -30,7 +30,7 @@ html,body{background:#f5f9fc!important}
 .sp-nojs .banner.down{background:#b91c1c}.sp-nojs .st.down{color:#b91c1c}
 .sp-nojs .banner.maint{background:#1d4ed8}.sp-nojs .st.maint{color:#1d4ed8}
 .sp-nojs .banner.unknown{background:#475569}.sp-nojs .st.unknown{color:#475569}
-.sp-nojs .legend{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:.35rem;font-size:.75rem;color:#475569}
+.sp-nojs .legend{display:flex;gap:.75rem;flex-wrap:wrap;margin:.75rem 0 0;font-size:.75rem;color:#475569}
 .sp-nojs .legend .sw{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.25rem;vertical-align:-1px}
 .sp-nojs .legend .sw.ok{background:#15803d}.sp-nojs .legend .sw.warn{background:#b45309}.sp-nojs .legend .sw.down{background:#b91c1c}.sp-nojs .legend .sw.maint{background:#1d4ed8}
 .sp-nojs .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -44,13 +44,13 @@ html,body{background:#f5f9fc!important}
 <header>{{if .Logo}}<img src="{{.Logo}}" alt="" />{{end}}<h1>{{.Name}}</h1></header>
 {{if .Description}}<p class="muted">{{.Description}}</p>{{end}}
 <div class="banner {{.Class}}"><span>{{.Overall}}</span>{{if .Uptime}}<span>{{.Uptime}} {{.L.Uptime}}</span>{{end}}</div>
+{{if .HasBars}}<div class="legend"><span class="legend-title">{{.L.Legend}}:</span><span><span class="sw ok"></span>{{.L.Operational}}</span><span><span class="sw warn"></span>{{.L.Degraded}}</span><span><span class="sw down"></span>{{.L.Down}}</span><span><span class="sw maint"></span>{{.L.Maintenance}}</span></div>{{end}}
 {{if .Incidents}}<h2>{{.L.ActiveIncidents}}</h2>{{range .Incidents}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.Started}}</p>{{if .Update}}<p class="update">{{.Update}}</p>{{end}}</div>{{end}}{{end}}
 {{if .Ongoing}}<h2>{{.L.MaintenanceOngoing}}</h2>{{range .Ongoing}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.When}}</p></div>{{end}}{{end}}
 {{range .Sections}}<h2>{{.Name}}</h2><div class="card"><ul>{{range .Resources}}<li>
 <div class="row"><span>{{.Name}}</span>{{if .Uptime}}<span class="pct">{{.Uptime}}</span>{{end}}<span class="st {{.Class}}"{{if .Title}} title="{{.Title}}"{{end}}>{{.Status}}</span></div>
 {{if .Bars}}<div class="bars">{{range .Bars}}<span class="{{.Class}}" title="{{.Title}}"><span class="sr">{{.Title}}</span></span>{{end}}</div>
-<div class="axis"><span>{{.From}}</span><span>{{.To}}</span></div>
-<div class="legend"><span class="legend-title">{{$.L.Legend}}:</span><span><span class="sw ok"></span>{{$.L.Operational}}</span><span><span class="sw warn"></span>{{$.L.Degraded}}</span><span><span class="sw down"></span>{{$.L.Down}}</span><span><span class="sw maint"></span>{{$.L.Maintenance}}</span></div>{{end}}
+<div class="axis"><span>{{.From}}</span><span>{{.To}}</span></div>{{end}}
 </li>{{end}}</ul></div>{{end}}
 {{if .Upcoming}}<h2>{{.L.MaintenanceUpcoming}}</h2>{{range .Upcoming}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.When}}</p></div>{{end}}{{end}}
 <footer><span>{{.L.NoJSNote}} {{.L.UpdatedAt}} {{.Updated}}.</span>{{if .FeedURL}}<a href="{{.FeedURL}}">{{.L.Feed}}</a>{{end}}{{if .ShowBrand}}<span>{{.L.PoweredBy}}</span>{{end}}</footer>
