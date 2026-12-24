@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { DocsLink } from "@/components/shared/docs-link";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { cn } from "@/lib/utils";
 
 type PageHeaderProps = {
@@ -36,6 +37,10 @@ export function PageHeader({
   tone = "brand",
   docsHref,
 }: PageHeaderProps) {
+  // The title prop is already translated, so the tab title follows the active
+  // locale for free — see use-document-title.ts for why this lives here rather
+  // than in per-route `head()` boilerplate.
+  useDocumentTitle(title);
   return (
     // flex-wrap: on a phone the title block claims the whole row next to the
     // tile, so the actions (a primary button plus extras) always drop below

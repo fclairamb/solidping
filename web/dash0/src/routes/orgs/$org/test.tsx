@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useRunMode } from "@/api/public-config";
 import { TabNav } from "@/components/shared/tab-nav";
 
@@ -9,6 +10,8 @@ export const Route = createFileRoute("/orgs/$org/test")({
 
 function TestToolsLayout() {
   const { t } = useTranslation("nav");
+  // Layout-level title: the test.* subpages render inside this h1.
+  useDocumentTitle(t("test.layoutTitle"));
   const { org } = Route.useParams();
   const isTestMode = useRunMode() === "test";
 

@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { HttpTimingCard } from "@/components/checks/http-timing-card";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -155,6 +156,10 @@ function ResultDetailPage() {
   // email"). Shares the canonical ["check", org, uid] cache entry with the
   // check page, so arriving from it costs no extra request.
   const { data: check } = useCheck(org, checkUid);
+  // The h1 reads "Result <short-uid>"; keep the tab title in step.
+  useDocumentTitle(
+    `${t("checks:resultDetail.title")} ${data?.uid?.slice(0, 8) ?? resultUid.slice(0, 8)}`,
+  );
 
   if (isLoading) {
     return (
