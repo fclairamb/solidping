@@ -60,6 +60,7 @@ No Docker or Postgres is needed. SQLite is the default database. Full runbook: [
 | `make migrate` | Run database migrations |
 | `make bench-checks` | Benchmark check throughput (SQLite + Postgres) |
 | `make bench-memory` | Measure memory precisely — fresh server per repetition, fixed sampling protocol, inter-run spread, `--compare` against a saved baseline. `BENCH_MEM_MODE=docker` (with `make bench-memory-image`) is the authoritative run; the default local mode is labelled non-authoritative in its own report. See `wiki/runbooks/memory-profiling.md` §5 |
+| `make bench-compare` | Compare CPU, memory and schedule accuracy with Uptime Kuma, or two SolidPing builds with each other (`BENCH_COMPARE_ARGS`). Protocol and publication rules: `wiki/competitors/benchmark-uptime-kuma/` |
 
 ## Default credentials
 
