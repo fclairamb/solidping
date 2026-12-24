@@ -178,7 +178,6 @@
   "availabilityBarSummaryNoData": "Availability history: no data for this period",
   "availabilityHistoryCaption": "Availability history",
   "availabilityTableDate": "Date",
-  "availabilityTableStatus": "Status",
   "availabilityTableUptime": "Uptime",
   "temporarilyUnavailable": "Status Page Temporarily Unavailable",
   "temporarilyUnavailableDescription": "We couldn't reach the status page. This is usually temporary — please try again.",

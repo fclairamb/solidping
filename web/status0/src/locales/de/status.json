@@ -178,7 +178,6 @@
   "availabilityBarSummaryNoData": "Verfügbarkeitsverlauf: keine Daten für diesen Zeitraum",
   "availabilityHistoryCaption": "Verfügbarkeitsverlauf",
   "availabilityTableDate": "Datum",
-  "availabilityTableStatus": "Status",
   "availabilityTableUptime": "Verfügbarkeit",
   "temporarilyUnavailable": "Statusseite vorübergehend nicht verfügbar",
   "temporarilyUnavailableDescription": "Wir konnten die Statusseite nicht erreichen. Dies ist meist vorübergehend — bitte versuchen Sie es erneut.",

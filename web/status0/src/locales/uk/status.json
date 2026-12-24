@@ -184,7 +184,6 @@
   "availabilityBarSummaryNoData": "Історія доступності: немає даних за цей період",
   "availabilityHistoryCaption": "Історія доступності",
   "availabilityTableDate": "Дата",
-  "availabilityTableStatus": "Статус",
   "availabilityTableUptime": "Аптайм",
   "temporarilyUnavailable": "Сторінку статусу тимчасово недоступно",
   "temporarilyUnavailableDescription": "Не вдалося з'єднатися зі сторінкою статусу. Зазвичай це тимчасово — спробуйте ще раз.",

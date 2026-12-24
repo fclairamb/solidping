@@ -175,7 +175,6 @@
   "availabilityBarSummaryNoData": "가동률 기록: 이 기간의 데이터가 없습니다",
   "availabilityHistoryCaption": "가동률 기록",
   "availabilityTableDate": "날짜",
-  "availabilityTableStatus": "상태",
   "availabilityTableUptime": "가동률",
   "temporarilyUnavailable": "상태 페이지를 일시적으로 사용할 수 없음",
   "temporarilyUnavailableDescription": "상태 페이지에 연결하지 못했습니다. 대개 일시적인 문제입니다. 다시 시도해 주세요.",

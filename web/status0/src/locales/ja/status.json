@@ -175,7 +175,6 @@
   "availabilityBarSummaryNoData": "稼働率の履歴: この期間のデータはありません",
   "availabilityHistoryCaption": "稼働率の履歴",
   "availabilityTableDate": "日付",
-  "availabilityTableStatus": "状態",
   "availabilityTableUptime": "稼働率",
   "temporarilyUnavailable": "ステータスページは一時的に利用できません",
   "temporarilyUnavailableDescription": "ステータスページに接続できませんでした。通常は一時的な問題です。もう一度お試しください。",

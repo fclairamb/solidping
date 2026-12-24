@@ -178,7 +178,6 @@
   "availabilityBarSummaryNoData": "Histórico de disponibilidade: sem dados para este período",
   "availabilityHistoryCaption": "Histórico de disponibilidade",
   "availabilityTableDate": "Data",
-  "availabilityTableStatus": "Status",
   "availabilityTableUptime": "Disponibilidade",
   "temporarilyUnavailable": "Página de status temporariamente indisponível",
   "temporarilyUnavailableDescription": "Não conseguimos acessar a página de status. Isso geralmente é temporário — tente novamente.",

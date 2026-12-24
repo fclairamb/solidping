@@ -178,7 +178,6 @@
   "availabilityBarSummaryNoData": "Cronologia della disponibilità: nessun dato per questo periodo",
   "availabilityHistoryCaption": "Cronologia della disponibilità",
   "availabilityTableDate": "Data",
-  "availabilityTableStatus": "Stato",
   "availabilityTableUptime": "Disponibilità",
   "temporarilyUnavailable": "Pagina di stato temporaneamente non disponibile",
   "temporarilyUnavailableDescription": "Non siamo riusciti a raggiungere la pagina di stato. Di solito è temporaneo: riprova.",

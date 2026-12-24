@@ -184,7 +184,6 @@
   "availabilityBarSummaryNoData": "Historia dostępności: brak danych dla tego okresu",
   "availabilityHistoryCaption": "Historia dostępności",
   "availabilityTableDate": "Data",
-  "availabilityTableStatus": "Status",
   "availabilityTableUptime": "Dostępność",
   "temporarilyUnavailable": "Strona statusu tymczasowo niedostępna",
   "temporarilyUnavailableDescription": "Nie udało się połączyć ze stroną statusu. Zwykle jest to tymczasowe — spróbuj ponownie.",
