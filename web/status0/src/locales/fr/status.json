@@ -164,5 +164,6 @@
   "temporarilyUnavailable": "Page de statut temporairement indisponible",
   "temporarilyUnavailableDescription": "Nous n'avons pas pu joindre la page de statut. C'est généralement temporaire — veuillez réessayer.",
   "retry": "Réessayer",
-  "historyLoadError": "Impossible de charger l'historique des incidents. Veuillez réessayer."
+  "historyLoadError": "Impossible de charger l'historique des incidents. Veuillez réessayer.",
+  "opensInNewTab": "s'ouvre dans un nouvel onglet"
 }

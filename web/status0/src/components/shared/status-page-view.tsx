@@ -994,9 +994,10 @@ export function StatusPageView({
               href="https://www.solidping.io"
               target="_blank"
               rel="noreferrer noopener"
-              className="sp-powered-by text-brand hover:underline"
+              className="sp-powered-by inline-flex min-h-6 items-center gap-1.5 text-brand hover:underline"
             >
               {t("poweredBy")}
+              <span className="sr-only">{t("opensInNewTab")}</span>
             </a>
           )}
           {versionInfo ? (

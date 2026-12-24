@@ -178,3 +178,112 @@ test.describe("Public status page — dark mode (colorScheme: dark)", () => {
     expect(hasDarkClass).toBe(false);
   });
 });
+
+test.describe("Public status page — theme toggle robustness", () => {
+  test("renders without an error boundary when localStorage throws, and the toggle works in-memory", async ({
+    page,
+  }) => {
+    await mockStatusPage(page);
+    // Sandboxed embeds / privacy settings can make every localStorage access
+    // throw. The toggle must survive that: guarded reads/writes, in-memory
+    // fallback — an unhandled throw here would land in the error boundary.
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new Error("blocked");
+        },
+      });
+    });
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}`, {
+      waitUntil: "domcontentloaded",
+    });
+
+    // The page itself rendered (not the error boundary / unavailable state).
+    await expect(page.getByTestId("theme-toggle")).toBeVisible();
+    await expect(page.getByText("Dark Mode Test").first()).toBeVisible();
+    await expect(page.getByTestId("status-page-unavailable")).toHaveCount(0);
+
+    // The toggle still flips the theme for this page load, even though
+    // persisting is impossible.
+    const before = await page.evaluate(() =>
+      document.documentElement.classList.contains("dark"),
+    );
+    await page.getByTestId("theme-toggle").click();
+    const after = await page.evaluate(() =>
+      document.documentElement.classList.contains("dark"),
+    );
+    expect(after).toBe(!before);
+    await expect(page.getByTestId("status-page-unavailable")).toHaveCount(0);
+  });
+
+  test("after the visitor toggles, an OS theme change no longer overrides the stored choice", async ({
+    page,
+  }) => {
+    await mockStatusPage(page);
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}`, {
+      waitUntil: "domcontentloaded",
+    });
+    const toggle = page.getByTestId("theme-toggle");
+    await expect(toggle).toBeVisible();
+
+    // Fresh visitor (default light) flips the toggle -> explicit stored dark.
+    await toggle.click();
+    expect(
+      await page.evaluate(() => localStorage.getItem("theme")),
+    ).toBe("dark");
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.classList.contains("dark"),
+      ),
+    ).toBe(true);
+
+    // The matchMedia listener from the follow-system mount must now be a
+    // no-op: drive a REAL light->dark then dark->light OS transition (a
+    // light->light no-op fires no change event and would prove nothing).
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForTimeout(100);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(150);
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.classList.contains("dark"),
+      ),
+    ).toBe(true);
+  });
+
+  test("with no stored preference the toggle follows OS colorScheme changes", async ({
+    page,
+  }) => {
+    await mockStatusPage(page);
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}`, {
+      waitUntil: "domcontentloaded",
+    });
+
+    // Playwright's default colorScheme is light; the toggle must subscribe to
+    // the matchMedia change event so the UI tracks the OS theme live.
+    await expect(page.getByTestId("theme-toggle")).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.classList.contains("dark"),
+      ),
+    ).toBe(false);
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(async () => {
+      expect(
+        await page.evaluate(() =>
+          document.documentElement.classList.contains("dark"),
+        ),
+      ).toBe(true);
+    }).toPass({ timeout: 5_000 });
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(async () => {
+      expect(
+        await page.evaluate(() =>
+          document.documentElement.classList.contains("dark"),
+        ),
+      ).toBe(false);
+    }).toPass({ timeout: 5_000 });
+  });
+});

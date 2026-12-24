@@ -161,5 +161,6 @@
   "temporarilyUnavailable": "ステータスページは一時的に利用できません",
   "temporarilyUnavailableDescription": "ステータスページに接続できませんでした。通常は一時的な問題です。もう一度お試しください。",
   "retry": "再試行",
-  "historyLoadError": "インシデント履歴を読み込めませんでした。もう一度お試しください。"
+  "historyLoadError": "インシデント履歴を読み込めませんでした。もう一度お試しください。",
+  "opensInNewTab": "新しいタブで開きます"
 }

@@ -164,5 +164,6 @@
   "temporarilyUnavailable": "Página de status temporariamente indisponível",
   "temporarilyUnavailableDescription": "Não conseguimos acessar a página de status. Isso geralmente é temporário — tente novamente.",
   "retry": "Tentar novamente",
-  "historyLoadError": "Não foi possível carregar o histórico de incidentes. Tente novamente."
+  "historyLoadError": "Não foi possível carregar o histórico de incidentes. Tente novamente.",
+  "opensInNewTab": "abre em uma nova aba"
 }

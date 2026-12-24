@@ -129,10 +129,11 @@ export function SubscribeWidget({
             href={feedUrl}
             target="_blank"
             rel="noreferrer noopener"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-6 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
-            <Rss className="h-4 w-4" />
+            <Rss className="h-4 w-4" aria-hidden="true" />
             {t("subscribe.feedLink")}
+            <span className="sr-only">{t("opensInNewTab")}</span>
           </a>
         </div>
       </CardContent>

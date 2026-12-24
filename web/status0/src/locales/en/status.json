@@ -164,5 +164,6 @@
   "temporarilyUnavailable": "Status Page Temporarily Unavailable",
   "temporarilyUnavailableDescription": "We couldn't reach the status page. This is usually temporary — please try again.",
   "retry": "Retry",
-  "historyLoadError": "Couldn't load the incident history. Please try again."
+  "historyLoadError": "Couldn't load the incident history. Please try again.",
+  "opensInNewTab": "opens in a new tab"
 }

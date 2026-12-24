@@ -12,6 +12,7 @@ import {
 } from "@/lib/status-style";
 import { StatusUpdateThreadList } from "./status-updates-timeline";
 import { localizeGenerated } from "@/lib/localized-text";
+import { displayLocale } from "@/lib/display-locale";
 
 function stateBadgeVariant(state: string) {
   switch (state) {
@@ -24,12 +25,20 @@ function stateBadgeVariant(state: string) {
   }
 }
 
-function formatTimestamp(value: string): string {
+function formatTimestamp(value: string, lang: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
+  // Page language (not the browser's) and a timezone abbreviation, so a
+  // visitor can tell when the incident actually started.
+  // timeZoneName cannot be combined with dateStyle/timeStyle (Intl throws
+  // RangeError: Invalid option), so spell out the fields explicitly.
+  return date.toLocaleString(lang, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
   });
 }
 
@@ -57,6 +66,7 @@ function toTimelineUpdate(
 
 export function IncidentCard({ incident }: { incident: PublicIncident }) {
   const { t, i18n } = useTranslation();
+  const lang = displayLocale(i18n);
   const updates = incident.updates ?? [];
   const severity = severityStyle(incident.severity);
 
@@ -117,13 +127,13 @@ export function IncidentCard({ incident }: { incident: PublicIncident }) {
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span translate="no">
             {t("incidentStartedAt", {
-              when: formatTimestamp(incident.startedAt),
+              when: formatTimestamp(incident.startedAt, lang),
             })}
           </span>
           {incident.resolvedAt && (
             <span translate="no">
               {t("incidentResolvedAt", {
-                when: formatTimestamp(incident.resolvedAt),
+                when: formatTimestamp(incident.resolvedAt, lang),
               })}
             </span>
           )}
