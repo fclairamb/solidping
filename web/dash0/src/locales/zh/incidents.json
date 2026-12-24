@@ -417,6 +417,7 @@
       "groupOpenedTitle": "部分服务出现故障",
       "resolvedTitle": "{{name}} 已恢复",
       "resolvedBody": "{{name}} 已恢复正常运行。本次故障已解决。",
+      "resolvedGenericBody": "本次故障已解决。",
       "monitoringTitle": "{{name}} 已恢复",
       "monitoringBody": "受影响的组件已恢复。我们正在监控情况。",
       "relapseTitle": "{{name}} 再次出现故障",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "尚未公开：请将其发布到状态页。",
       "postUpdate": "为客户发布一条更新。",
-      "resolvePublication": "检查已恢复：请解决该发布。",
+      "resolvePublication": "问题已结束：请解决该发布。",
       "resolveIncident": "发布已解决但事件仍处于活动状态：请解决事件。",
       "none": "无需再做任何操作。"
     },
@@ -523,6 +524,12 @@
       "body": "消息（Markdown）",
       "submit": "发布更新",
       "failed": "无法发布更新。"
+    },
+    "resolveOnPage": {
+      "button": "在状态页上解决",
+      "hint": "向客户发布一条标准的“已解决”消息。如需自行撰写，请使用“发布更新”。",
+      "done": "已在 {{page}} 上解决。客户会看到一条“已解决”消息。",
+      "failed": "无法解决 {{page}} 上的发布。"
     },
     "standalone": {
       "title": "独立通知",

@@ -22645,14 +22645,18 @@ components:
           enum: [investigating, identified, monitoring, resolved, maintenance, info]
           description: >-
             The first four also advance the publication's state, so the header
-            and the timeline can never disagree.
+            and the timeline can never disagree. `resolved` without a
+            `bodyMarkdown` on an open publication posts a standard recovery
+            message in the page's language.
         title:
           type: string
           maxLength: 200
         bodyMarkdown:
           type: string
           maxLength: 16384
-          description: Required unless the update changes components.
+          description: >-
+            Required unless the update changes components or resolves an open
+            publication.
         components:
           type: array
           description: >-

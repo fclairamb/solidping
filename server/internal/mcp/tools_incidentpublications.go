@@ -208,7 +208,8 @@ func createStatusPageIncidentUpdateDef() ToolDefinition {
 			"out to status-page subscribers under a per-publication hourly cap, and its event " +
 			"reaches webhook connections. components changes impact levels with this update (the " +
 			"public timeline shows each change); with components, bodyMarkdown may be empty. A " +
-			"resolved update closes every impact. Returns the created update. Requires the mcp scope " +
+			"resolved update closes every impact, and without bodyMarkdown posts a standard recovery message in " +
+			"the page's language. Returns the created update. Requires the mcp scope " +
 			"(mcp:read tokens are refused) and at least the user role in the organization.",
 		InputSchema: objectSchema(map[string]any{
 			propPageIdentifier: stringProp("Status page UID or URL-friendly slug, e.g. \"public\"."),
@@ -216,7 +217,7 @@ func createStatusPageIncidentUpdateDef() ToolDefinition {
 			propKind: stringProp(
 				"Update kind (required). Allowed: \"investigating\", \"identified\", \"monitoring\", " +
 					"\"resolved\", \"maintenance\", \"info\". The first four also advance the publication's state."),
-			propBodyMarkdown: stringProp("Update body in Markdown (required unless components is given)."),
+			propBodyMarkdown: stringProp("Update body in Markdown (required unless components is given or kind is resolved)."),
 			propTitle:        stringProp("Optional headline; defaults to the publication's title."),
 			propComponents:   componentsProp(),
 		}, []string{propPageIdentifier, propPublicationUID, propKind}),
@@ -235,7 +236,9 @@ func (h *Handler) toolCreateStatusPageIncidentUpdate(
 
 	components := getComponentsArg(args)
 
-	if page == "" || uid == "" || kind == "" || (body == "" && len(components) == 0) {
+	// A resolved update may have no body: the service posts the standard message.
+	needsBody := kind != "resolved" && len(components) == 0
+	if page == "" || uid == "" || kind == "" || (body == "" && needsBody) {
 		return errorResult("pageIdentifier, publicationUid, kind and bodyMarkdown (or components) are required")
 	}
 

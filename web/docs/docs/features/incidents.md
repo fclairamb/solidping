@@ -412,6 +412,10 @@ Standalone notices stay available from **Updates & notices**.
   as down until the check passes, and if the check fails again the same
   incident reopens.
 - Resolving a publication offers to resolve the linked incident too.
+- Since v0.78: when the incident is resolved but a publication is still open,
+  **Resolve on the status page** closes it in one click with a standard
+  "resolved" message in the page's language. The warning on the checks list and
+  on the status page has the same button.
 - The public page polls: it refreshes every few seconds (the page's refresh
   interval, 30 s by default), so there is no need to reload it by hand.
 

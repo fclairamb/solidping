@@ -71,6 +71,8 @@ function seedQueries(client: QueryClient): void {
     ["allResults", ORG, {}],
     ["checkAvailability", ORG, "uid-1", ["24h"], undefined],
     ["incidents", ORG, {}],
+    ["incidentPublications", ORG, "page-1", true, true],
+    ["incidentPublicationsForIncident", ORG, "inc-1"],
     ["events", ORG, {}],
     ["jobsStats", ORG, { allOrgs: false }],
     ["backgroundJobs", ORG, {}],
@@ -395,6 +397,12 @@ describe("LiveRegistry scope-accurate invalidation", () => {
     conn.update({ entity: "incidents" }, []);
     const stale = staleKeys(client);
     expect(stale).toContain(JSON.stringify(["incidents", ORG, {}]));
+    expect(stale).toContain(
+      JSON.stringify(["incidentPublicationsForIncident", ORG, "inc-1"]),
+    );
+    expect(stale).toContain(
+      JSON.stringify(["incidentPublications", ORG, "page-1", true, true]),
+    );
   });
 
   it("resync invalidates every currently subscribed scope once", () => {

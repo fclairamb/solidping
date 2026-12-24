@@ -163,6 +163,7 @@
     "groupOpenedTitle": "Alcuni servizi riscontrano problemi",
     "resolvedTitle": "{{name}} funziona di nuovo",
     "resolvedBody": "{{name}} funziona di nuovo regolarmente. L'incidente è stato risolto.",
+    "resolvedGenericBody": "L'incidente è stato risolto.",
     "monitoringTitle": "{{name}} funziona di nuovo",
     "monitoringBody": "Il componente interessato è stato ripristinato. Stiamo monitorando la situazione.",
     "relapseTitle": "{{name}} presenta di nuovo problemi",

@@ -163,6 +163,7 @@
     "groupOpenedTitle": "Certains services rencontrent des difficultés",
     "resolvedTitle": "{{name}} a été rétabli",
     "resolvedBody": "{{name}} fonctionne de nouveau normalement. L'incident est résolu.",
+    "resolvedGenericBody": "L'incident est résolu.",
     "monitoringTitle": "{{name}} a été rétabli",
     "monitoringBody": "Le composant affecté a été rétabli. Nous surveillons la situation.",
     "relapseTitle": "{{name}} rencontre de nouveau des difficultés",

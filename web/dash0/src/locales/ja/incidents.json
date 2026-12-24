@@ -417,6 +417,7 @@
       "groupOpenedTitle": "一部のサービスで障害が発生しています",
       "resolvedTitle": "{{name}} は復旧しました",
       "resolvedBody": "{{name}} は正常に動作しています。インシデントは解決済みです。",
+      "resolvedGenericBody": "インシデントは解決済みです。",
       "monitoringTitle": "{{name}} は復旧しました",
       "monitoringBody": "影響を受けていたコンポーネントは復旧しました。状況を監視しています。",
       "relapseTitle": "{{name}} で再び障害が発生しています",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "まだ公開されていません: ステータスページで公開してください。",
       "postUpdate": "顧客向けに更新を投稿してください。",
-      "resolvePublication": "チェックが正常に戻りました: 公開を解決してください。",
+      "resolvePublication": "問題は収まりました: 公開を解決してください。",
       "resolveIncident": "公開は解決済みですがインシデントはまだ進行中です: インシデントを解決してください。",
       "none": "やるべきことはありません。"
     },
@@ -523,6 +524,12 @@
       "body": "メッセージ（Markdown）",
       "submit": "更新を投稿",
       "failed": "更新を投稿できませんでした。"
+    },
+    "resolveOnPage": {
+      "button": "ステータスページで解決",
+      "hint": "顧客向けに標準の「解決済み」メッセージを投稿します。自分で書く場合は「更新を投稿」を使ってください。",
+      "done": "{{page}} で解決しました。顧客には「解決済み」メッセージが表示されます。",
+      "failed": "{{page}} の公開を解決できませんでした。"
     },
     "standalone": {
       "title": "単独のお知らせ",

@@ -3755,6 +3755,11 @@ function useIncidentAction<TVars extends IncidentMutationVars>(
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ["incidents", org] });
       queryClient.invalidateQueries({ queryKey: ["incident", org, vars.uid] });
+      // A publication's `stale` flag and state follow its incident.
+      queryClient.invalidateQueries({
+        queryKey: ["incidentPublicationsForIncident", org, vars.uid],
+      });
+      queryClient.invalidateQueries({ queryKey: ["incidentPublications", org] });
     },
   });
 }
@@ -11094,11 +11099,15 @@ export function useResolveIncidentPublication(org: string) {
       statusPageUid: string;
       uid: string;
     }) =>
-      apiFetch<IncidentPublication>(
-        `/api/v1/orgs/${org}/status-pages/${statusPageUid}/incidents/${uid}`,
-        { method: "PATCH", body: JSON.stringify({ state: "resolved" }) },
+      apiFetch<PublicationUpdate>(
+        `/api/v1/orgs/${org}/status-pages/${statusPageUid}/incidents/${uid}/updates`,
+        // No body: the server posts its standard message in the page's language.
+        { method: "POST", body: JSON.stringify({ kind: "resolved" }) },
       ),
-    onSuccess: () => {
+    onSuccess: (_update, { statusPageUid, uid }) => {
+      queryClient.invalidateQueries({
+        queryKey: ["incidentPublication", org, statusPageUid, uid],
+      });
       queryClient.invalidateQueries({ queryKey: ["incidentPublications", org] });
       queryClient.invalidateQueries({
         queryKey: ["incidentPublicationsForIncident", org],

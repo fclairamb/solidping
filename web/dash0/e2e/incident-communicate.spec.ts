@@ -135,7 +135,7 @@ test.describe("Incident page Communicate block", () => {
     );
   });
 
-  test("unchecked keeps the publication open", async ({ authenticatedPage }) => {
+  test("unchecked keeps the publication open, one click resolves it", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
     const stamp = uniqueStamp().toLowerCase();
@@ -178,6 +178,30 @@ test.describe("Incident page Communicate block", () => {
       "data-action",
       "resolvePublication",
     );
+
+    // One click closes it, with the standard message.
+    await page.getByTestId("resolve-publication-button").click();
+    await expect(page.getByTestId("communicate-page-badge")).toHaveAttribute(
+      "data-state",
+      "resolved",
+    );
+    await expect(page.getByTestId("resolve-publication-button")).toHaveCount(0);
+
+    const pubs = await api<{ data: { uid: string }[] }>(
+      page,
+      token,
+      "get",
+      `/api/v1/orgs/test/incidents/${incident.uid}/publications`,
+    );
+    const detail = await api<{ updates?: { kind: string; bodyMarkdown: string }[] }>(
+      page,
+      token,
+      "get",
+      `/api/v1/orgs/test/status-pages/${statusPage.uid}/incidents/${pubs.data[0].uid}`,
+    );
+    expect(
+      detail.updates?.filter((u) => u.kind === "resolved").map((u) => u.bodyMarkdown),
+    ).toEqual(["This incident is resolved."]);
   });
 
   test("publication page offers to resolve the incident", async ({

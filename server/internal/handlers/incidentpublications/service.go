@@ -638,7 +638,13 @@ func (s *Service) isStale(ctx context.Context, orgUID string, pub *models.Incide
 		return false
 	}
 
-	return incident.State == models.IncidentStateResolved
+	if incident.State != models.IncidentStateResolved {
+		return false
+	}
+
+	// A consolidated entry whose own incident recovered still speaks for the
+	// members that are down.
+	return !s.coversActiveSibling(ctx, incident, pub)
 }
 
 // GetPublication reads one publication with its narrative.
@@ -1003,6 +1009,9 @@ type appendInput struct {
 	kind    models.StatusUpdateKind
 	changes []models.ImpactChange
 	title   string
+	// standardResolve asks for the templated resolved message: the caller
+	// resolves an open entry and wrote no text.
+	standardResolve bool
 }
 
 // validateAppend checks an AppendUpdateRequest against the publication's page.
@@ -1022,9 +1031,14 @@ func (s *Service) validateAppend(
 
 	input.changes = changes
 
+	// Resolving an open entry without a message posts the standard one, in the
+	// page's language.
+	input.standardResolve = input.kind == models.StatusUpdateKindResolved &&
+		strings.TrimSpace(req.BodyMarkdown) == "" && !pub.IsResolved()
+
 	// An update that only changes impacts may have no text: the timeline
 	// renders its changes.
-	if len(changes) == 0 || req.BodyMarkdown != "" {
+	if !input.standardResolve && (len(changes) == 0 || req.BodyMarkdown != "") {
 		if err := validateBody(req.BodyMarkdown); err != nil {
 			return nil, err
 		}
@@ -1085,8 +1099,18 @@ func (s *Service) appendUpdate(
 		write.closeAll = true
 	}
 
-	written, componentChanges := s.postPlainUpdateWithImpacts(
-		ctx, page, pub, kind, title, req.BodyMarkdown, &actorUID, write)
+	titleText, bodyText := renderedText{Value: title}, renderedText{Value: req.BodyMarkdown}
+	if input.standardResolve {
+		standardTitle, standardBody := s.standardResolveTexts(ctx, page, pub)
+		bodyText = standardBody
+
+		if req.Title == nil || *req.Title == "" {
+			titleText = standardTitle
+		}
+	}
+
+	written, componentChanges := s.postUpdateWithImpacts(
+		ctx, page, pub, kind, titleText, bodyText, &actorUID, write)
 	if written == nil {
 		return PublicationUpdateResponse{}, ErrUpdateWriteFailed
 	}
@@ -1111,6 +1135,45 @@ func (s *Service) appendUpdate(
 		PublishedAt:      written.PublishedAt,
 		AuthorUID:        written.AuthorUID,
 	}, nil
+}
+
+// standardResolveTexts is the message of a publication a person resolves
+// without writing one. "X is operating normally again" is only claimed when
+// the check behind the entry is up; otherwise (check still failing or gone, or
+// a free-form entry) it only says that the incident is resolved.
+func (s *Service) standardResolveTexts(
+	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
+) (renderedText, renderedText) {
+	tpl := templatesFor(page.Language)
+
+	if name := s.recoveredName(ctx, page, pub); name != "" {
+		return tpl.render(keyResolvedTitle, name), tpl.render(keyResolvedBody, name)
+	}
+
+	return renderedText{Value: pub.PublicTitle, I18n: pub.PublicTitleI18n}, tpl.render(keyResolvedGenericBody, "")
+}
+
+// recoveredName is the public name of the component the publication is about,
+// or "" when it cannot be named or is not known to be back up.
+func (s *Service) recoveredName(
+	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
+) string {
+	if pub.IncidentUID == nil {
+		return ""
+	}
+
+	incident, err := s.db.GetIncident(ctx, pub.OrganizationUID, *pub.IncidentUID)
+	if err != nil || incident == nil || incident.CheckUID == "" {
+		return ""
+	}
+
+	check, err := s.db.GetCheck(ctx, pub.OrganizationUID, incident.CheckUID)
+	if err != nil || check == nil || check.Status != models.CheckStatusUp ||
+		s.coversActiveSibling(ctx, incident, pub) {
+		return ""
+	}
+
+	return s.affectedName(ctx, pub.OrganizationUID, page, incident)
 }
 
 // applyStatePatch applies a PATCH's state to the publication. Only the

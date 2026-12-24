@@ -6,8 +6,9 @@
  * operator with nothing to review.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
-import type { PropsWithChildren } from "react";
+import { cleanup, fireEvent, render as rtlRender, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { PropsWithChildren, ReactElement } from "react";
 import "@/i18n";
 import type { StalePublication } from "@/api/hooks";
 
@@ -32,7 +33,24 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
+const auth = vi.hoisted(() => ({ roles: ["admin"] }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: auth.roles } }),
+}));
+
+const apiFetch = vi.hoisted(() => vi.fn());
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  apiFetch,
+}));
+
 const { StalePublicationsBanner } = await import("./stale-publications-banner");
+
+function render(ui: ReactElement) {
+  return rtlRender(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+  );
+}
 
 function entry(uid: string, title: string): StalePublication {
   return {
@@ -56,6 +74,8 @@ function entry(uid: string, title: string): StalePublication {
 describe("StalePublicationsBanner", () => {
   afterEach(() => {
     cleanup();
+    apiFetch.mockReset();
+    auth.roles = ["admin"];
   });
 
   it("links one entry straight to its edit page", () => {
@@ -88,5 +108,33 @@ describe("StalePublicationsBanner", () => {
       "/orgs/acme/status-pages/page-1/incidents/pub-1",
       "/orgs/acme/status-pages/page-1/incidents/pub-2",
     ]);
+  });
+
+  it("resolves the clicked entry with one request and no message", async () => {
+    apiFetch.mockResolvedValue({});
+    const { getAllByTestId } = render(
+      <StalePublicationsBanner
+        org="acme"
+        stale={[entry("pub-1", "API down"), entry("pub-2", "Docs down")]}
+      />,
+    );
+    fireEvent.click(getAllByTestId("resolve-publication-button")[1]);
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
+    expect(apiFetch).toHaveBeenCalledWith(
+      "/api/v1/orgs/acme/status-pages/page-1/incidents/pub-2/updates",
+      { method: "POST", body: JSON.stringify({ kind: "resolved" }) },
+    );
+  });
+
+  it("keeps the link but offers no resolve to a viewer", () => {
+    auth.roles = ["viewer"];
+    const { getAllByTestId, queryAllByTestId } = render(
+      <StalePublicationsBanner
+        org="acme"
+        stale={[entry("pub-1", "API down")]}
+      />,
+    );
+    expect(getAllByTestId("stale-publication-link")).toHaveLength(1);
+    expect(queryAllByTestId("resolve-publication-button")).toHaveLength(0);
   });
 });

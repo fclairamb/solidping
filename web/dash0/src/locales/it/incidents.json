@@ -417,6 +417,7 @@
       "groupOpenedTitle": "Alcuni servizi riscontrano problemi",
       "resolvedTitle": "{{name}} funziona di nuovo",
       "resolvedBody": "{{name}} funziona di nuovo regolarmente. L'incidente è stato risolto.",
+      "resolvedGenericBody": "L'incidente è stato risolto.",
       "monitoringTitle": "{{name}} funziona di nuovo",
       "monitoringBody": "Il componente interessato è stato ripristinato. Stiamo monitorando la situazione.",
       "relapseTitle": "{{name}} presenta di nuovo problemi",
@@ -509,7 +510,7 @@
     "next": {
       "publish": "Non ancora pubblica: pubblicala su una pagina di stato.",
       "postUpdate": "Pubblica un aggiornamento per i tuoi clienti.",
-      "resolvePublication": "Il controllo è di nuovo attivo: risolvi la pubblicazione.",
+      "resolvePublication": "Il problema è terminato: risolvi la pubblicazione.",
       "resolveIncident": "La pubblicazione è risolta ma l'incidente è ancora attivo: risolvi l'incidente.",
       "none": "Nulla più da fare."
     },
@@ -523,6 +524,12 @@
       "body": "Messaggio (Markdown)",
       "submit": "Pubblica aggiornamento",
       "failed": "Impossibile pubblicare l'aggiornamento."
+    },
+    "resolveOnPage": {
+      "button": "Risolvi sulla pagina di stato",
+      "hint": "Pubblica un messaggio standard di risoluzione per i tuoi clienti. Per scriverne uno tuo, usa «Pubblica un aggiornamento».",
+      "done": "Risolto su {{page}}. I tuoi clienti vedono un messaggio di risoluzione.",
+      "failed": "Impossibile risolvere la pubblicazione su {{page}}."
     },
     "standalone": {
       "title": "Avvisi autonomi",
