@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/orgs/$org/on-call/$uid/edit")({
 
 function EditOnCallSchedulePage() {
   const { t } = useTranslation(["oncall", "common"]);
+  useDocumentTitle(t("oncall:form.edit"));
   const { org, uid } = Route.useParams();
   const navigate = useNavigate();
 

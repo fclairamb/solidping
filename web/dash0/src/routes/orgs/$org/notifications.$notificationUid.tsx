@@ -32,6 +32,7 @@ import {
   sourceLabel,
 } from "@/lib/notifications";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { channelTypeLabel, failureReasonLabel } from "@/lib/channel-labels";
 import { EventTypeBadge } from "@/components/dashboard/event-display";
 
@@ -272,6 +273,7 @@ function NotificationDetailPage() {
   const { t: tInt } = useTranslation("integrations");
   const navigate = useNavigate();
   const { org, notificationUid } = Route.useParams();
+  useDocumentTitle(tInt("notificationDetail.title"));
   const { from } = Route.useSearch();
   const { data, isLoading, error, refetch } = useOrgNotification(
     org,

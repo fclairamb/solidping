@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,6 +75,14 @@ function AuthCompletePage() {
   // A session that was stored and then lost before the landing could be followed
   // is a failure too: the page would otherwise spin forever.
   const failed = signedOutWithoutCode || exchangeFailed || landingState === "stranded";
+  // Keep the tab title in step with the card's title (same conditions).
+  useDocumentTitle(
+    failed
+      ? t("authComplete.failedTitle")
+      : challenge !== null && landing === null
+        ? t("authComplete.twoFactorTitle")
+        : t("authComplete.finishing"),
+  );
 
   const followLanding = useCallback((resolved: HandoffLanding) => {
     if ("href" in resolved) {

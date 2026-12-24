@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft, Loader2, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -205,6 +206,7 @@ function CheckGroupEditForm({
   onSubmit: (data: CheckGroupEditFormSubmit) => Promise<void>;
 }) {
   const { t } = useTranslation("checks");
+  useDocumentTitle(t("groupForm.title"));
   const editable = group.canEdit !== false;
   const [name, setName] = useState(group.name);
   const [description, setDescription] = useState(group.description ?? "");

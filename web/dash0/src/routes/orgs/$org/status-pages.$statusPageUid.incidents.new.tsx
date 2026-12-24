@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -48,6 +49,7 @@ const SEVERITIES: PublicationSeverity[] = ["minor", "major", "critical"];
  */
 function NewPublicationPage() {
   const { t } = useTranslation("incidents");
+  useDocumentTitle(t("publications.declareIncident"));
   const navigate = useNavigate();
   const { org, statusPageUid } = Route.useParams();
   const createPublication = useCreateIncidentPublication(org, statusPageUid);

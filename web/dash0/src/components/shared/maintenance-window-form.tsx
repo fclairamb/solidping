@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useParams } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft, Loader2 } from "lucide-react";
 
@@ -192,6 +193,8 @@ export function MaintenanceWindowForm({
   onCancel: () => void;
 }) {
   const { t } = useTranslation("maintenanceWindows");
+  // The h1 of the form is the page heading; the tab title follows it.
+  useDocumentTitle(mode === "create" ? t("form.createTitle") : t("form.editTitle"));
   // The form is always rendered under the /orgs/$org/* route tree; read the
   // org slug for the check pickers from the router.
   const org = (useParams({ strict: false }) as { org?: string }).org ?? "";

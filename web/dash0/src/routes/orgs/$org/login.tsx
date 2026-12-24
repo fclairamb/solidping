@@ -6,6 +6,7 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useAuth, type OrganizationSummary, type LoginResult } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -143,6 +144,9 @@ function LoginPage() {
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const { org } = Route.useParams();
+  // The card's title is the page heading; keep the tab title in step with it
+  // (and with a language switch).
+  useDocumentTitle(t("signInTo", { org }));
   const {
     session_expired,
     returnTo,
@@ -691,8 +695,8 @@ function LoginPage() {
           <div className="flex justify-center mb-2" data-testid="login-logo">
             <Logo size={36} variant="wordmark" />
           </div>
-          <CardTitle className="text-xl" data-testid="login-title">
-            {t("signInTo", { org })}
+          <CardTitle className="text-xl" data-testid="login-title" asChild>
+            <h1>{t("signInTo", { org })}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent>

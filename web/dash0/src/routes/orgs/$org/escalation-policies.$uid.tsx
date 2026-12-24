@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSubmitShortcut } from "@/hooks/use-hotkey";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 
 import {
@@ -35,6 +36,7 @@ function EscalationPolicyDetailPage() {
   const { org, uid } = Route.useParams();
   const navigate = useNavigate();
   const { data: policy, isLoading } = useEscalationPolicy(org, uid);
+  useDocumentTitle(policy?.name || uid);
   const update = useUpdateEscalationPolicy(org, uid);
   const del = useDeleteEscalationPolicy(org);
 

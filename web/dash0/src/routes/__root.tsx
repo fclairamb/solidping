@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Toaster } from "@/components/ui/sonner";
@@ -6,6 +6,8 @@ import { AnalyticsProvider } from "@/components/shared/analytics-provider";
 import { AuroraPanel } from "@/components/ui/aurora-panel";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
+import { useDocumentTitle } from "@/lib/use-document-title";
+import { isOrgPublicRoute } from "@/lib/org-public-routes";
 
 interface AuthContext {
   user: { email: string; name?: string; avatarUrl?: string; roles: string[]; isAdmin: boolean } | null;
@@ -26,14 +28,25 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootLayout() {
+  // The authenticated org shell carries a 48px header + banners on top of the
+  // 144px stack, so toasts sit below the header actions there; every other
+  // surface (auth pages, 404, standalone routes) has no header, and a 144px
+  // gap would push toasts into the middle of the card. The pathname (which
+  // includes the app's base path) tells the two shells apart: an /orgs/<slug>/
+  // URL that is not one of the org-level public pages renders the header.
+  // Reuse isOrgPublicRoute — the same shape test the auth redirect uses.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hasShellHeader = /\/orgs\/[^/]+(\/|$)/.test(pathname) && !isOrgPublicRoute(pathname);
   return (
     <>
       <Outlet />
-      {/* The offset keeps toasts below the page header actions (spec 2026-10-12-05). */}
+      {/* The offset keeps toasts below the page header actions (spec 2026-10-12-05)
+          on org routes; auth/404 pages have no header, so they use the small
+          default. */}
       <Toaster
         position="top-right"
-        offset={{ top: 144, right: 16 }}
-        mobileOffset={{ top: 144, left: 16, right: 16 }}
+        offset={{ top: hasShellHeader ? 144 : 16, right: 16 }}
+        mobileOffset={{ top: hasShellHeader ? 144 : 16, left: 16, right: 16 }}
       />
       {/* Renders nothing; loads PostHog only when the server says it is
           configured (spec 2026-08-02-08). */}
@@ -44,6 +57,7 @@ function RootLayout() {
 
 function NotFound() {
   const { t } = useTranslation("common");
+  useDocumentTitle(t("notFoundPage.title"));
 
   return (
     <AuroraPanel className="min-h-screen">
