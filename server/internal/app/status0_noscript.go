@@ -256,7 +256,7 @@ type noScriptView struct {
 	ShowBrand   bool
 	Description string
 	// HasBars reports whether any resource rendered uptime bars, so the
-	// template renders the status colour legend once for the whole snapshot
+	// template renders the status color legend once for the whole snapshot
 	// instead of repeating it under every check.
 	HasBars bool
 }

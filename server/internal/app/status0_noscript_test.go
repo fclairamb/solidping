@@ -91,8 +91,10 @@ func TestInjectStatus0NoScript_RendersSnapshot(t *testing.T) {
 	r.Contains(body, "System Outage")
 	r.Contains(body, `<span>Public API</span><span class="pct">99.500%</span><span class="st ok">Operational</span>`)
 	r.Contains(body, `<span>System Outage</span><span>97.250% uptime</span>`)
-	r.Contains(body, `<span class="ok" title="2026-12-05: 100.00% uptime"><span class="sr">2026-12-05: 100.00% uptime</span></span>`)
-	r.Contains(body, `<span class="down" title="2026-12-06: 98.50% uptime"><span class="sr">2026-12-06: 98.50% uptime</span></span>`)
+	r.Contains(body, `<span class="ok" title="2026-12-05: 100.00% uptime">`+
+		`<span class="sr">2026-12-05: 100.00% uptime</span></span>`)
+	r.Contains(body, `<span class="down" title="2026-12-06: 98.50% uptime">`+
+		`<span class="sr">2026-12-06: 98.50% uptime</span></span>`)
 	r.Contains(body, `<span class="none" title="2026-12-07: No data"><span class="sr">2026-12-07: No data</span></span>`)
 	// The snapshot carries one page-level legend with the status words and is
 	// a landmark.
