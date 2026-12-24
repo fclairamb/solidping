@@ -777,6 +777,10 @@ export const STATUS0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   // Words spelled the same in the target language.
   "status:status.error": ["es"], // "Error"
   "status:incidentState.maintenance": ["fr"], // "Maintenance"
+  "status:availabilityTableStatus": ["de", "pl"], // "Status"
+  // Unit symbols on the response-time chart.
+  "status:hoursShort": ["fr", "es", "pt-BR", "pt-PT", "it"], // "{{count}} h"
+  "status:daysShort": ["es", "pt-BR", "pt-PT", "pl"], // "{{count}} d"
   "status:subscribe.emailPlaceholder": ["ja", "zh", "pt-BR", "pt-PT", "ru", "ko", "it", "uk"], // "you@example.com"
   // Portuguese (pt-BR, pt-PT): values that stay as in English — brand and
   // product names, protocols, format tokens, unit symbols, sample values and

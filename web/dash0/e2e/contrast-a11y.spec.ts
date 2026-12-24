@@ -4,7 +4,7 @@ import { test, expect, DASH_BASE, stubSavedPreferences } from "./fixtures";
 import { contrastOf } from "./contrast";
 
 /**
- * PR 7a (contrast fixes): per-element WCAG contrast assertions on the three
+ * Contrast fixes: per-element WCAG contrast assertions on the three
  * elements the fix touched, plus a positive control that proves the helper
  * can see a passing ratio in the same run. Each assertion measures exactly
  * one element's computed colors — no page-wide scans, so a low-contrast
@@ -124,7 +124,7 @@ async function mockGlance(page: Page, checks: GlanceCheck[]) {
   );
 }
 
-test.describe("PR 7a: element contrast", () => {
+test.describe("Element contrast", () => {
   test("resolved incident's 'lasted' time clears 4.5:1 (was 3.68 with /80 alpha)", async ({
     authenticatedPage,
   }) => {
@@ -164,8 +164,8 @@ test.describe("PR 7a: element contrast", () => {
     const row = page.locator('[data-testid="glance-row"][data-check-name="Paused Job"]');
     await expect(row).toBeVisible();
 
-    // The PR 7a fix: no whole-row opacity dimming (the old wrapper's
-    // opacity-60 dragged the badge to ~3.1:1).
+    // No whole-row opacity dimming (the old wrapper's opacity-60 dragged
+    // the badge to ~3.1:1); the paused look comes from desaturation.
     const rows = await page.getByTestId("glance-row").evaluateAll((els) =>
       els.map((el) => ({
         opacity: getComputedStyle(el).opacity,
@@ -183,7 +183,9 @@ test.describe("PR 7a: element contrast", () => {
     const badgeContrast = await contrastOf(badge);
     expect(badgeContrast.ratio).toBeGreaterThanOrEqual(4.5);
 
-    // The row stays visually distinct: the check name reads muted foreground.
+    // The row stays visually distinct: desaturated (grayscale) and the
+    // check name reads muted foreground.
+    await expect(row.locator(".grayscale")).toHaveCount(1);
     await expect(row.getByTestId("glance-check-name")).toHaveClass(/text-muted-foreground/);
   });
 

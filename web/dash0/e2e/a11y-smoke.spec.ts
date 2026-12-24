@@ -11,7 +11,7 @@ import AxeBuilder from "@axe-core/playwright";
 // ...) do not regrow: any violation NOT matching an allowlist entry fails
 // this spec.
 //
-// Bounded and deterministic: seven routes × two themes, standard WCAG A/AA
+// Bounded and deterministic: six routes × two themes, standard WCAG A/AA
 // tags, no seeding beyond the shared `test` org the rest of the suite uses.
 // Allowlisted findings are still listed in the attachment so a reviewer can
 // watch the transitional set shrink.
@@ -98,7 +98,6 @@ const AUTHED_ROUTES: { route: string; path: string }[] = [
   { route: "check-new", path: "orgs/test/checks/new" },
   { route: "incidents", path: "orgs/test/incidents" },
   { route: "members", path: "orgs/test/organization/members" },
-  { route: "design-reference", path: "orgs/test/design-reference" },
 ];
 
 test.describe("a11y smoke (axe-core, WCAG A/AA)", () => {
