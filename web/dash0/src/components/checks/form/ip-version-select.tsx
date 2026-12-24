@@ -31,7 +31,9 @@ export function IPVersionSelect({
   value,
   onChange,
   tunneled = false,
-}: IPVersionSelectProps) {
+  error,
+  errorId,
+}: IPVersionSelectProps & { error?: string; errorId?: string }) {
   const { t } = useTranslation("checks");
   return (
     <div className="space-y-2">
@@ -43,6 +45,8 @@ export function IPVersionSelect({
       >
         <SelectTrigger
           id="check-ip-version"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error && errorId ? errorId : undefined}
           data-testid="check-ip-version-select"
         >
           <SelectValue placeholder={t("ipVersion.auto")} />
