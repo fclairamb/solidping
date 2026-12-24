@@ -309,7 +309,16 @@ func (s *Service) regionStates(
 		}
 
 		if states[i].LastResultAt.Before(current.LastResultAt) {
+			// Also true of the row just written for this very result: the
+			// database rounds to the microsecond. Keep when the region
+			// entered this side, which only the row knows.
+			since := states[i].Since
+			sameSide := states[i].Status.IsFailure() == current.Status.IsFailure()
 			states[i] = *current
+
+			if sameSide && current.Since.IsZero() {
+				states[i].Since = since
+			}
 		}
 
 		return states, nil

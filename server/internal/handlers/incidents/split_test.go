@@ -29,6 +29,9 @@ func splitChecks(t *testing.T, w *quorumWorld) map[string]*quorumCheck {
 func scenarioSplitStatusIsStable(t *testing.T, w *quorumWorld) {
 	t.Helper()
 
+	// Real clocks have nanoseconds, the databases store microseconds.
+	w.clk.Advance(123456789 * time.Nanosecond)
+
 	for name, c := range splitChecks(t, w) {
 		r := require.New(t)
 		c.round(t, up("a"), up("b"), up("c"))
