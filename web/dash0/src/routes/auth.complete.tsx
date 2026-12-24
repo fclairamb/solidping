@@ -276,7 +276,7 @@ function AuthCompletePage() {
               <Link
                 to="/login"
                 search={{ returnTo: undefined }}
-                className="text-primary underline-offset-4 hover:underline text-sm"
+                className="text-primary underline underline-offset-4 hover:underline text-sm"
                 data-testid="auth-complete-back-to-login"
               >
                 {t("backToLogin")}

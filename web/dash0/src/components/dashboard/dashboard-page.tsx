@@ -1096,6 +1096,11 @@ function ChecksGlanceList({
                       <button>s inside an <a> — invalid nested interactive
                       content that axe (nested-interactive) and screen
                       readers both reject. */}
+                  {/* A disabled check keeps full opacity: whole-row opacity-
+                     dimming dragged the status badge and type tag under the
+                     4.5:1 text-contrast bar. The row still reads dimmed via
+                     the muted name, dot and the muted-foreground metadata
+                     every row already carries. */}
                   <div className="flex items-center gap-3 px-4 py-2.5 transition-colors group-hover:bg-muted/50 sm:px-6">
                   <Link
                     to="/orgs/$org/checks/$checkUid"
@@ -1119,6 +1124,7 @@ function ChecksGlanceList({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span
+                          data-testid="glance-check-name"
                           className={`truncate text-sm font-medium ${
                             isDisabled ? "text-muted-foreground" : "text-foreground"
                           }`}

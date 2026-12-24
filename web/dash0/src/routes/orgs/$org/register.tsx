@@ -100,7 +100,7 @@ function RegisterPage() {
               to="/orgs/$org/login"
               params={{ org }}
               search={{ session_expired: false, returnTo: undefined }}
-              className="text-primary underline-offset-4 hover:underline text-sm"
+              className="text-primary underline underline-offset-4 hover:underline text-sm"
             >
               {t("auth:backToLogin")}
             </Link>
@@ -220,7 +220,7 @@ function RegisterPage() {
               to="/orgs/$org/login"
               params={{ org }}
               search={{ session_expired: false, returnTo: undefined }}
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-primary underline underline-offset-4 hover:underline"
             >
               {t("auth:signIn")}
             </Link>

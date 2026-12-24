@@ -15,7 +15,7 @@ export function SignupLegalNotice() {
     return null;
   }
 
-  const linkClass = "text-primary underline underline-offset-4";
+  const linkClass = "text-primary underline underline-offset-4 hover:underline";
 
   return (
     <p className="mt-4 text-center text-xs text-muted-foreground" data-testid="signup-legal-notice">
