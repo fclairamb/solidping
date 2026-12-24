@@ -36,6 +36,9 @@ func TestWSBackendSubmitResultJobGone(t *testing.T) {
 			r := require.New(t)
 			ctx := t.Context()
 
+			token := "claim-1"
+			sentToken := make(chan string, 1)
+
 			fake := newFakeAgentServer(t, "@acme/dc1")
 			fake.handle(func(_ int, conn *websocket.Conn) {
 				for {
@@ -45,6 +48,7 @@ func TestWSBackendSubmitResultJobGone(t *testing.T) {
 					}
 
 					if frame.Type == agents.MsgTypeResult {
+						sentToken <- frame.LeaseToken
 						_ = wsjson.Write(context.Background(), conn, agents.ServerFrame{
 							Type: agents.MsgTypeError, ID: frame.ID, Code: tc.code, Title: "rejected",
 						})
@@ -57,12 +61,13 @@ func TestWSBackendSubmitResultJobGone(t *testing.T) {
 			worker, err := wsBackend.Register(ctx, nil)
 			r.NoError(err)
 
-			job := &models.CheckJob{UID: "00000000-0000-0000-0000-000000000001"}
+			job := &models.CheckJob{UID: "00000000-0000-0000-0000-000000000001", LeaseToken: &token}
 			err = wsBackend.SubmitResult(ctx, job, worker.UID, &backend.SubmitResultRequest{
 				Status: int(models.ResultStatusUp),
 			})
 
 			r.ErrorIs(err, backend.ErrServerError)
+			r.Equal(token, <-sentToken, "the result names the claim it belongs to")
 			r.Equal(tc.gone, errors.Is(err, backend.ErrJobGone))
 			r.Equal(tc.reclaimed, errors.Is(err, backend.ErrLeaseReclaimed))
 		})

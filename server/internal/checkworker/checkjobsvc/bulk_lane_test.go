@@ -137,7 +137,7 @@ func releaseAll(t *testing.T, svc checkjobsvc.Service, jobs []*models.CheckJob) 
 	t.Helper()
 
 	for _, job := range jobs {
-		require.NoError(t, svc.ReleaseLease(t.Context(), job.UID, *job.LeaseWorkerUID, time.Now().Add(48*time.Hour)))
+		require.NoError(t, svc.ReleaseLease(t.Context(), leaseBy(job.UID, *job.LeaseWorkerUID), time.Now().Add(48*time.Hour)))
 	}
 }
 

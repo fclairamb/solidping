@@ -316,7 +316,7 @@ func (e *PassiveEvaluator) evaluate(ctx context.Context, job *models.CheckJob, w
 
 	status, output, grace, err := passiveVerdict(ctx, e.backend, job, now)
 	if err != nil {
-		if relErr := e.jobs.ReleaseLease(ctx, job.UID, workerUID, next); relErr != nil {
+		if relErr := e.jobs.ReleaseLease(ctx, checkjobsvc.LeaseOf(job, workerUID), next); relErr != nil {
 			return errors.Join(err, relErr)
 		}
 
@@ -324,7 +324,7 @@ func (e *PassiveEvaluator) evaluate(ctx context.Context, job *models.CheckJob, w
 	}
 
 	if grace {
-		return e.jobs.ReleaseLease(ctx, job.UID, workerUID, next)
+		return e.jobs.ReleaseLease(ctx, checkjobsvc.LeaseOf(job, workerUID), next)
 	}
 
 	return e.backend.SubmitResult(ctx, job, workerUID, &backend.SubmitResultRequest{
@@ -351,7 +351,7 @@ func (e *PassiveEvaluator) releaseUnevaluated(ctx context.Context, jobs []*model
 			scheduledAt = *job.ScheduledAt
 		}
 
-		if err := e.jobs.ReleaseLease(ctx, job.UID, workerUID, scheduledAt); err != nil {
+		if err := e.jobs.ReleaseLease(ctx, checkjobsvc.LeaseOf(job, workerUID), scheduledAt); err != nil {
 			e.logger.WarnContext(ctx, "Failed to release an unevaluated passive job",
 				"job_uid", job.UID, "error", err)
 		}

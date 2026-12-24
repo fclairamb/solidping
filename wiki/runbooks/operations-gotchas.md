@@ -185,12 +185,13 @@ then `kubectl logs <pod> --previous`. The pod restarts, which also clears the ba
 - A remote checker region whose database link is slow (hundreds of ms per statement)
   can outlive its check-job leases. The lease is `max(scheduled_at, now) +
   max(period, check timeout) + SP_CHECKERS_LEASE_MARGIN` (default `30s`); once it
-  lapses a peer re-claims the job, the check runs twice and the first worker logs
-  `Check lease lost` (with `lease_expires_at`, `missed_by`, `period`, `timeout`) and
-  `failed to release lease: no rows updated`. The regionsweep may then flag `Region
-  stalled`. Read `solidping_check_lease_lost_total` and
+  lapses the job is claimed again, by a peer or by the same worker (`same_worker=true`),
+  the check runs twice and the late worker logs `Check lease lost` (with
+  `lease_expires_at`, `missed_by`, `period`, `timeout`). The regionsweep may then flag
+  `Region stalled`. Read `solidping_check_lease_lost_total` and
   `solidping_check_lease_held_seconds` by region, and raise `SP_CHECKERS_LEASE_MARGIN`
-  (e.g. `2m`) on that region's deployment by more than the largest `missed_by`.
+  (e.g. `2m`) on that region's deployment by more than the largest `missed_by`. A negative
+  `missed_by` means the lease had not expired: the margin is not the cause.
 - A deported agent's late result logs `Agent result arrived after its lease expired`
   instead, once (no `agent result rejected` WARN beside it), with `agent_uid`,
   `since_exec_start` (probe start to arrival, to compare with `timeout`) and

@@ -170,7 +170,7 @@ func TestClaimJobs(t *testing.T) {
 		require.NoError(t, err)
 		// Mark them all as released with far future schedule so they don't interfere
 		for _, existingJob := range existingJobs {
-			_ = svc.ReleaseLease(ctx, existingJob.UID, worker.UID, now.Add(1*time.Hour))
+			_ = svc.ReleaseLease(ctx, leaseBy(existingJob.UID, worker.UID), now.Add(1*time.Hour))
 		}
 
 		// Create job with active lease
@@ -251,7 +251,7 @@ func TestClaimJobs(t *testing.T) {
 		require.NoError(t, err)
 		// Mark them all as released with far future schedule so they don't interfere
 		for _, existingJob := range existingJobs {
-			_ = svc.ReleaseLease(ctx, existingJob.UID, worker.UID, now.Add(2*time.Hour))
+			_ = svc.ReleaseLease(ctx, leaseBy(existingJob.UID, worker.UID), now.Add(2*time.Hour))
 		}
 
 		// Create job far in the future (beyond max_ahead window)
@@ -445,12 +445,12 @@ func TestClaimJobsLaneReservation(t *testing.T) {
 
 		// Drain for the next subtest.
 		for _, j := range jobs {
-			require.NoError(t, svc.ReleaseLease(ctx, j.UID, worker.UID, now.Add(2*time.Hour)))
+			require.NoError(t, svc.ReleaseLease(ctx, leaseBy(j.UID, worker.UID), now.Add(2*time.Hour)))
 		}
 		remaining, _, err := svc.ClaimJobs(ctx, worker.UID, nil, 100, 100, 5*time.Minute)
 		require.NoError(t, err)
 		for _, j := range remaining {
-			require.NoError(t, svc.ReleaseLease(ctx, j.UID, worker.UID, now.Add(2*time.Hour)))
+			require.NoError(t, svc.ReleaseLease(ctx, leaseBy(j.UID, worker.UID), now.Add(2*time.Hour)))
 		}
 	})
 
@@ -468,11 +468,11 @@ func TestClaimJobsLaneReservation(t *testing.T) {
 		assert.Equal(t, fastJob.UID, jobs[0].UID)
 
 		// Drain.
-		require.NoError(t, svc.ReleaseLease(ctx, jobs[0].UID, worker.UID, now.Add(2*time.Hour)))
+		require.NoError(t, svc.ReleaseLease(ctx, leaseBy(jobs[0].UID, worker.UID), now.Add(2*time.Hour)))
 		rest, _, err := svc.ClaimJobs(ctx, worker.UID, nil, 100, 100, 5*time.Minute)
 		require.NoError(t, err)
 		for _, j := range rest {
-			require.NoError(t, svc.ReleaseLease(ctx, j.UID, worker.UID, now.Add(2*time.Hour)))
+			require.NoError(t, svc.ReleaseLease(ctx, leaseBy(j.UID, worker.UID), now.Add(2*time.Hour)))
 		}
 	})
 
@@ -494,12 +494,12 @@ func TestClaimJobsLaneReservation(t *testing.T) {
 
 		// Drain.
 		for _, j := range jobs {
-			require.NoError(t, svc.ReleaseLease(ctx, j.UID, worker.UID, now.Add(2*time.Hour)))
+			require.NoError(t, svc.ReleaseLease(ctx, leaseBy(j.UID, worker.UID), now.Add(2*time.Hour)))
 		}
 		rest, _, err := svc.ClaimJobs(ctx, worker.UID, nil, 100, 100, 5*time.Minute)
 		require.NoError(t, err)
 		for _, j := range rest {
-			require.NoError(t, svc.ReleaseLease(ctx, j.UID, worker.UID, now.Add(2*time.Hour)))
+			require.NoError(t, svc.ReleaseLease(ctx, leaseBy(j.UID, worker.UID), now.Add(2*time.Hour)))
 		}
 	})
 
@@ -525,12 +525,12 @@ func TestClaimJobsLaneReservation(t *testing.T) {
 
 		// Drain for the next subtest.
 		for _, j := range jobs {
-			require.NoError(t, svc.ReleaseLease(ctx, j.UID, worker.UID, now.Add(2*time.Hour)))
+			require.NoError(t, svc.ReleaseLease(ctx, leaseBy(j.UID, worker.UID), now.Add(2*time.Hour)))
 		}
 		rest, _, err := svc.ClaimJobs(ctx, worker.UID, nil, 100, 100, 5*time.Minute)
 		require.NoError(t, err)
 		for _, j := range rest {
-			require.NoError(t, svc.ReleaseLease(ctx, j.UID, worker.UID, now.Add(2*time.Hour)))
+			require.NoError(t, svc.ReleaseLease(ctx, leaseBy(j.UID, worker.UID), now.Add(2*time.Hour)))
 		}
 	})
 
@@ -723,7 +723,7 @@ func TestReleaseLease(t *testing.T) {
 
 		// Release lease with new scheduled time
 		nextScheduled := now.Add(5 * time.Minute)
-		err = svc.ReleaseLease(ctx, job.UID, worker.UID, nextScheduled)
+		err = svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), nextScheduled)
 		require.NoError(t, err)
 
 		// Verify lease was released
@@ -755,7 +755,7 @@ func TestReleaseLease(t *testing.T) {
 
 		// Try to release with wrong worker
 		nextScheduled := now.Add(5 * time.Minute)
-		err = svc.ReleaseLease(ctx, job.UID, worker.UID, nextScheduled)
+		err = svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), nextScheduled)
 		require.Error(t, err, "should fail when trying to release another worker's lease")
 	})
 
@@ -774,7 +774,7 @@ func TestReleaseLease(t *testing.T) {
 		require.NoError(t, err)
 
 		nextScheduled := now.Add(5 * time.Minute)
-		require.NoError(t, svc.ReleaseLease(ctx, job.UID, worker.UID, nextScheduled))
+		require.NoError(t, svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), nextScheduled))
 
 		var dbJob models.CheckJob
 		require.NoError(t, dbSvc.DB().NewSelect().Model(&dbJob).Where("uid = ?", job.UID).Scan(ctx))
@@ -800,7 +800,7 @@ func TestReleaseLease(t *testing.T) {
 		nextScheduled := now.Add(1 * time.Minute)
 		effective := now.Add(80 * time.Second) // penalized past the schedule
 		require.NoError(t, svc.ReleaseLeaseWithSchedulingState(
-			ctx, job.UID, worker.UID, nextScheduled, 1234.5, 678.0, effective, scheduling.LaneSlow,
+			ctx, leaseBy(job.UID, worker.UID), nextScheduled, 1234.5, 678.0, effective, scheduling.LaneSlow,
 		))
 
 		var dbJob models.CheckJob
@@ -833,7 +833,7 @@ func TestReleaseLease(t *testing.T) {
 
 		// The no-sample release (deferral / reaper / remote) must not touch the
 		// lane: there is no fresh cost signal to reclassify from.
-		require.NoError(t, svc.ReleaseLease(ctx, job.UID, worker.UID, now.Add(time.Minute)))
+		require.NoError(t, svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), now.Add(time.Minute)))
 
 		var dbJob models.CheckJob
 		require.NoError(t, dbSvc.DB().NewSelect().Model(&dbJob).Where("uid = ?", job.UID).Scan(ctx))

@@ -114,7 +114,7 @@ func TestPassiveJobsNeverReachCheckWorkersOrAgents(t *testing.T) {
 		r.NoError(err)
 		assertNoPassive("cloud worker", claimed)
 		r.True(jobUIDs(claimed)[cloudHTTP.UID], "positive control: the cloud http job is claimable")
-		r.NoError(svc.ReleaseLease(ctx, cloudHTTP.UID, worker.UID, due))
+		r.NoError(svc.ReleaseLease(ctx, leaseBy(cloudHTTP.UID, worker.UID), due))
 	})
 
 	t.Run("region-less cloud worker", func(t *testing.T) { //nolint:paralleltest // shares database state
@@ -124,7 +124,7 @@ func TestPassiveJobsNeverReachCheckWorkersOrAgents(t *testing.T) {
 		r.NoError(err)
 		assertNoPassive("region-less cloud worker", claimed)
 		r.True(jobUIDs(claimed)[cloudHTTP.UID], "positive control: the cloud http job is claimable")
-		r.NoError(svc.ReleaseLease(ctx, cloudHTTP.UID, worker.UID, due))
+		r.NoError(svc.ReleaseLease(ctx, leaseBy(cloudHTTP.UID, worker.UID), due))
 	})
 
 	t.Run("express claim", func(t *testing.T) { //nolint:paralleltest // shares database state
@@ -145,7 +145,7 @@ func TestPassiveJobsNeverReachCheckWorkersOrAgents(t *testing.T) {
 		r.NoError(err)
 		assertNoPassive("org agent", claimed)
 		r.True(jobUIDs(claimed)[privateHTTP.UID], "positive control: the private http job is claimable")
-		r.NoError(svc.ReleaseLease(ctx, privateHTTP.UID, worker.UID, due))
+		r.NoError(svc.ReleaseLease(ctx, leaseBy(privateHTTP.UID, worker.UID), due))
 
 		// Pinned to one passive check (the agent express path).
 		for _, job := range passive {
@@ -163,7 +163,7 @@ func TestPassiveJobsNeverReachCheckWorkersOrAgents(t *testing.T) {
 		r.NoError(err)
 		assertNoPassive("system agent", claimed)
 		r.True(jobUIDs(claimed)[cloudHTTP.UID], "positive control: the cloud http job is claimable")
-		r.NoError(svc.ReleaseLease(ctx, cloudHTTP.UID, worker.UID, due))
+		r.NoError(svc.ReleaseLease(ctx, leaseBy(cloudHTTP.UID, worker.UID), due))
 	})
 }
 

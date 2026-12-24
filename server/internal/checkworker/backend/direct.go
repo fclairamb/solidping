@@ -370,8 +370,10 @@ func (b *DirectBackend) SubmitResult(
 
 	// What the listening checks heard is recorded only by the worker that
 	// still held the job: a worker that lost it has lost the connection's
-	// turn with it.
-	if releaseErr == nil && len(req.Signals) > 0 {
+	// turn with it. A newer run of this same worker shares the connection, and
+	// what this run drained from it is nowhere else.
+	keepsTurn := releaseErr == nil || errors.Is(releaseErr, checkjobsvc.ErrJobReclaimedBySelf)
+	if keepsTurn && len(req.Signals) > 0 {
 		b.recordBrokerSignals(ctx, job, req)
 	}
 
@@ -418,12 +420,12 @@ func (b *DirectBackend) release(
 	switch {
 	case req.Sched != nil:
 		return b.checkJobSvc.ReleaseLeaseWithSchedulingState(
-			ctx, job.UID, workerUID, req.NextScheduledAt,
+			ctx, checkjobsvc.LeaseOf(job, workerUID), req.NextScheduledAt,
 			req.Sched.CostEWMAMs, req.Sched.DelayEWMAMs,
 			req.Sched.EffectiveScheduledAt, req.Sched.Lane,
 		)
 	default:
-		return b.checkJobSvc.ReleaseLease(ctx, job.UID, workerUID, req.NextScheduledAt)
+		return b.checkJobSvc.ReleaseLease(ctx, checkjobsvc.LeaseOf(job, workerUID), req.NextScheduledAt)
 	}
 }
 
@@ -456,7 +458,7 @@ func (b *DirectBackend) DeferRateLimited(
 	workerUID string,
 	nextScheduledAt time.Time,
 ) error {
-	return b.checkJobSvc.DeferLeaseRateLimited(ctx, job.UID, workerUID, nextScheduledAt)
+	return b.checkJobSvc.DeferLeaseRateLimited(ctx, checkjobsvc.LeaseOf(job, workerUID), nextScheduledAt)
 }
 
 // LastSignals returns the newest INBOUND SIGNAL row per check (passive

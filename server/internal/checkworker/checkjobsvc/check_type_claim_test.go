@@ -70,7 +70,7 @@ func runCheckTypeClaimScenario(ctx context.Context, t *testing.T, db checkTypeDB
 
 		got := jobUIDs(jobs)
 		for _, job := range jobs {
-			r.NoError(svc.ReleaseLease(ctx, job.UID, worker.UID, time.Now().Add(-time.Minute)))
+			r.NoError(svc.ReleaseLease(ctx, leaseBy(job.UID, worker.UID), time.Now().Add(-time.Minute)))
 		}
 
 		return got

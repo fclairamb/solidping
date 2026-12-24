@@ -181,6 +181,7 @@ check per region.
 | lane | smallint | Scheduling lane: 0 = fast, 1 = slow (classified from cost_ewma_ms with hysteresis) |
 | lease_worker_uid | uuid | FK to workers (assigned worker) |
 | lease_expires_at | timestamptz | Lease expiration |
+| lease_token | text | Random ID of the claim that holds the lease; a release must present it |
 | lease_starts | smallint | Execution attempt counter |
 | run_requested_at | timestamptz | Run request parked while the job was leased ("Run now", or a check edit mid-run); every release makes the job due at it and clears it, a fresh claim clears it. NULL: none pending (spec 2026-10-12-05) |
 

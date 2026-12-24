@@ -1350,6 +1350,11 @@ func (r *CheckWorker) logJobError(ctx context.Context, logger *slog.Logger, job 
 		// anyway, so nothing is lost and nothing is broken.
 		logger.InfoContext(ctx, "Result recorded late: the job was re-claimed meanwhile",
 			"check_uid", job.CheckUID)
+	case errors.Is(err, checkjobsvc.ErrJobClaimedByAnother):
+		// Same race in process. The result is stored, and ObserveRelease
+		// already logged the lost lease with its timings.
+		logger.DebugContext(ctx, "Release refused: the job was re-claimed meanwhile",
+			"check_uid", job.CheckUID)
 	default:
 		logger.ErrorContext(ctx, "Error executing job",
 			"error", err,

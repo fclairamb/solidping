@@ -6,6 +6,7 @@
 --   SECTION: user-contact-value-private   user_contacts.value_private — the
 --                                          sealed credential part of webpush /
 --                                          pushover contact values
+--   SECTION: check-job-lease-token   check_jobs.lease_token
 
 -- ==========================================================================
 -- SECTION: agent-description
@@ -33,3 +34,17 @@ alter table user_contacts add column if not exists value_private text;
 --bun:split
 
 comment on column user_contacts.value_private is 'Sealed envelope of the credential part of value for secret-bearing contact types: a web push subscription''s keys.auth, or the whole pushover_user key. NULL for non-secret types and for rows not yet split by the startup backfill.';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: check-job-lease-token
+-- ==========================================================================
+-- Every runner of a worker shares its UID, so lease_worker_uid does not say
+-- which claim a release belongs to: a run that outlived its lease used to
+-- release the lease of the next run of the same job.
+alter table check_jobs add column if not exists lease_token text;
+
+--bun:split
+
+comment on column check_jobs.lease_token is 'Random ID of the claim that holds the lease: a release must present it. NULL if unleased, or leased by a version that predates it.';

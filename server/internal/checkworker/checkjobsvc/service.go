@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
 
@@ -22,19 +23,56 @@ import (
 // ErrJobClaimedByAnother is returned when a job has been claimed by another worker.
 var ErrJobClaimedByAnother = errors.New("job may have been claimed by another worker")
 
+// ErrJobReclaimedBySelf is the ErrJobClaimedByAnother of a run whose own worker
+// claimed the job again: the run outlived its lease, and a newer run of the same
+// process took over.
+var ErrJobReclaimedBySelf = fmt.Errorf("claimed again by the same worker: %w", ErrJobClaimedByAnother)
+
 // ErrJobGone is returned by a release when the job row no longer exists: the
 // check was deleted or disabled, or the region removed, while the run was in
 // flight (spec 2026-10-12-05). Its result is stored; there is nothing left to
 // reschedule, so callers treat it as the normal end of that job.
 var ErrJobGone = errors.New("job no longer exists")
 
+// Lease names one claim of a job. The runners of a worker share its UID, so the
+// worker alone does not tell a run that outlived its lease from the newer run
+// that took the job over: the token does.
+type Lease struct {
+	JobUID    string
+	WorkerUID string
+	// Token is the job's LeaseToken as claimed. Empty for an agent that does
+	// not send it back: the lease then matches on the worker alone.
+	Token string
+}
+
+// LeaseOf is the lease workerUID took on job, which must be the claimed copy: a
+// job read again from the database carries the lease it has now.
+func LeaseOf(job *models.CheckJob, workerUID string) Lease {
+	lease := Lease{JobUID: job.UID, WorkerUID: workerUID}
+	if job.LeaseToken != nil {
+		lease.Token = *job.LeaseToken
+	}
+
+	return lease
+}
+
+// owned restricts an update to the job while the lease still holds it.
+func (l Lease) owned(update *bun.UpdateQuery) *bun.UpdateQuery {
+	update = update.Where("uid = ?", l.JobUID).Where("lease_worker_uid = ?", l.WorkerUID)
+	if l.Token != "" {
+		update = update.Where("lease_token = ?", l.Token)
+	}
+
+	return update
+}
+
 // StickyJobs makes a job stay on one worker between runs (spec 2026-12-13-07):
 // the job of a broker check sticks to the worker that keeps its connection.
 type StickyJobs interface {
 	// SetStickyWorker makes a leased job stick to stickyWorkerUID: until
 	// scheduled_at plus the lease margin, no other worker claims it. nil frees
-	// it. A no-op when leaseWorkerUID does not hold the lease.
-	SetStickyWorker(ctx context.Context, jobUID string, leaseWorkerUID string, stickyWorkerUID *string) error
+	// it. A no-op when lease no longer holds the job.
+	SetStickyWorker(ctx context.Context, lease Lease, stickyWorkerUID *string) error
 
 	// ClearStickyWorker frees every job that sticks to workerUID, and returns
 	// how many. Called when a worker stops.
@@ -140,7 +178,7 @@ type Service interface {
 	// rate limiter turned it away before the probe ran — must use
 	// DeferLeaseRateLimited instead, or it loses the overdue-ness that earns it
 	// priority next window.
-	ReleaseLease(ctx context.Context, jobUID string, workerUID string, nextScheduledAt time.Time) error
+	ReleaseLease(ctx context.Context, lease Lease, nextScheduledAt time.Time) error
 
 	// DeferLeaseRateLimited releases the lease of a job the per-org
 	// MaxChecksPerMinute gate turned away before it ran, advancing scheduled_at
@@ -163,7 +201,7 @@ type Service interface {
 	// cost_ewma_ms, delay_ewma_ms and lane are left untouched as well: the probe
 	// never ran, so there is no sample to fold in, and the delay EWMA is the
 	// diagnostic that exposed this pathology in production.
-	DeferLeaseRateLimited(ctx context.Context, jobUID string, workerUID string, nextScheduledAt time.Time) error
+	DeferLeaseRateLimited(ctx context.Context, lease Lease, nextScheduledAt time.Time) error
 
 	// StickyJobs: the jobs that stay on the worker holding their connection.
 	StickyJobs
@@ -212,8 +250,7 @@ type Service interface {
 	// unchanged.
 	ReleaseLeaseWithSchedulingState(
 		ctx context.Context,
-		jobUID string,
-		workerUID string,
+		lease Lease,
 		nextScheduledAt time.Time,
 		costEWMAMs float64,
 		delayEWMAMs float64,
@@ -1298,9 +1335,11 @@ func (s *serviceImpl) updateSingleJobLease(
 	leaseExpiresAt := latest.Add(LeaseDuration(job, s.checkTimeout, s.leaseMargin))
 
 	// Update the job
+	leaseToken := uuid.NewString()
 	update := tx.NewUpdate().
 		Model((*models.CheckJob)(nil)).
 		Set("lease_worker_uid = ?", workerUID).
+		Set("lease_token = ?", leaseToken).
 		Set("lease_expires_at = ?", leaseExpiresAt).
 		Set("lease_starts = lease_starts + 1").
 		Set("updated_at = ?", now).
@@ -1357,6 +1396,7 @@ func (s *serviceImpl) updateSingleJobLease(
 	// Update the job object with new lease info for return
 	job.LeaseWorkerUID = &workerUID
 	job.LeaseExpiresAt = &leaseExpiresAt
+	job.LeaseToken = &leaseToken
 	job.ClaimedAt = &claimedAt
 	job.LeaseStarts++
 	job.UpdatedAt = now
@@ -1396,13 +1436,11 @@ func stickyScope(query *bun.SelectQuery, workerUID string, now time.Time, margin
 // SetStickyWorker makes the job stick to stickyWorkerUID, or frees it when
 // stickyWorkerUID is nil. Only the worker that holds the lease may change it.
 func (s *serviceImpl) SetStickyWorker(
-	ctx context.Context, jobUID string, leaseWorkerUID string, stickyWorkerUID *string,
+	ctx context.Context, lease Lease, stickyWorkerUID *string,
 ) error {
-	_, err := s.db.NewUpdate().
+	_, err := lease.owned(s.db.NewUpdate().
 		Model((*models.CheckJob)(nil)).
-		Set("sticky_worker_uid = ?", stickyWorkerUID).
-		Where("uid = ?", jobUID).
-		Where("lease_worker_uid = ?", leaseWorkerUID).
+		Set("sticky_worker_uid = ?", stickyWorkerUID)).
 		Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to set the sticky worker: %w", err)
@@ -1443,8 +1481,7 @@ func (s *serviceImpl) ClearStickyWorker(ctx context.Context, workerUID string) (
 // the ordering key where it was so the deficit rotates (spec 2026-08-26-02).
 func (s *serviceImpl) ReleaseLease(
 	ctx context.Context,
-	jobUID string,
-	workerUID string,
+	lease Lease,
 	nextScheduledAt time.Time,
 ) error {
 	now := time.Now()
@@ -1452,6 +1489,7 @@ func (s *serviceImpl) ReleaseLease(
 		Model((*models.CheckJob)(nil)).
 		Set("lease_worker_uid = NULL").
 		Set("lease_expires_at = NULL").
+		Set("lease_token = NULL").
 		Set("lease_starts = 0"). // Reset since the attempt is over
 		Set(pendingRequestOr("scheduled_at"), nextScheduledAt).
 		// Re-anchor the ordering key to the new schedule so a released job does
@@ -1463,11 +1501,9 @@ func (s *serviceImpl) ReleaseLease(
 		// A run request parked under this lease is now honored by the due
 		// time above (spec 2026-10-12-05).
 		Set("run_requested_at = NULL").
-		Set("updated_at = ?", now).
-		Where("uid = ?", jobUID).
-		Where("lease_worker_uid = ?", workerUID) // Safety: only release if we own the lease
+		Set("updated_at = ?", now)
 
-	return s.execRelease(ctx, jobUID, update)
+	return s.execRelease(ctx, lease, update)
 }
 
 // DeferLeaseRateLimited releases the lease of a rate-limited job WITHOUT
@@ -1491,14 +1527,14 @@ func (s *serviceImpl) ReleaseLease(
 // be reset by a deferral.
 func (s *serviceImpl) DeferLeaseRateLimited(
 	ctx context.Context,
-	jobUID string,
-	workerUID string,
+	lease Lease,
 	nextScheduledAt time.Time,
 ) error {
 	update := s.db.NewUpdate().
 		Model((*models.CheckJob)(nil)).
 		Set("lease_worker_uid = NULL").
 		Set("lease_expires_at = NULL").
+		Set("lease_token = NULL").
 		Set("lease_starts = 0"). // The probe never started; don't count it as a crash
 		// A run request parked under this lease makes the job due at it, like
 		// every other release (spec 2026-10-12-05).
@@ -1509,11 +1545,9 @@ func (s *serviceImpl) DeferLeaseRateLimited(
 		Set("capture_requested_at = COALESCE(capture_requested_at, capture_claimed_at)").
 		Set("capture_claimed_at = NULL").
 		// effective_scheduled_at is deliberately NOT set here. See the doc above.
-		Set("updated_at = ?", time.Now()).
-		Where("uid = ?", jobUID).
-		Where("lease_worker_uid = ?", workerUID) // Safety: only release if we own the lease
+		Set("updated_at = ?", time.Now())
 
-	return s.execRelease(ctx, jobUID, update)
+	return s.execRelease(ctx, lease, update)
 }
 
 // ReleaseWorkerLeases frees the leases a previous process of workerUID left
@@ -1531,6 +1565,7 @@ func releaseWorkerLeases(ctx context.Context, idb bun.IDB, workerUID string, cla
 		Model((*models.CheckJob)(nil)).
 		Set("lease_worker_uid = NULL").
 		Set("lease_expires_at = NULL").
+		Set("lease_token = NULL").
 		// lease_starts is deliberately kept: see the interface doc.
 		// scheduled_at / effective_scheduled_at are kept: the job is overdue,
 		// so it is due right away. run_requested_at is kept: no probe ran.
@@ -1613,8 +1648,7 @@ func (s *serviceImpl) ReleaseLeasesOnNewBoot(ctx context.Context, workerUID stri
 // 2026-07-01-03 D2) — into the same UPDATE (spec 2026-06-30-09).
 func (s *serviceImpl) ReleaseLeaseWithSchedulingState(
 	ctx context.Context,
-	jobUID string,
-	workerUID string,
+	lease Lease,
 	nextScheduledAt time.Time,
 	costEWMAMs float64,
 	delayEWMAMs float64,
@@ -1626,6 +1660,7 @@ func (s *serviceImpl) ReleaseLeaseWithSchedulingState(
 		Model((*models.CheckJob)(nil)).
 		Set("lease_worker_uid = NULL").
 		Set("lease_expires_at = NULL").
+		Set("lease_token = NULL").
 		Set("lease_starts = 0"). // Reset since job completed
 		Set(pendingRequestOr("scheduled_at"), nextScheduledAt).
 		Set("cost_ewma_ms = ?", costEWMAMs).
@@ -1634,11 +1669,9 @@ func (s *serviceImpl) ReleaseLeaseWithSchedulingState(
 		Set("capture_claimed_at = NULL").
 		Set("run_requested_at = NULL").
 		Set("lane = ?", lane).
-		Set("updated_at = ?", now).
-		Where("uid = ?", jobUID).
-		Where("lease_worker_uid = ?", workerUID) // Safety: only release if we own the lease
+		Set("updated_at = ?", now)
 
-	return s.execRelease(ctx, jobUID, update)
+	return s.execRelease(ctx, lease, update)
 }
 
 // pendingRequestOr builds a release `SET` for a schedule column that keeps a
@@ -1658,10 +1691,12 @@ func pendingRequestOr(column string) string {
 	return column + " = COALESCE(capture_requested_at, run_requested_at, ?)"
 }
 
-// execRelease runs a release UPDATE and maps the no-rows case to
-// ErrJobGone when the row was deleted, ErrJobClaimedByAnother otherwise.
-func (s *serviceImpl) execRelease(ctx context.Context, jobUID string, update *bun.UpdateQuery) error {
-	result, err := update.Exec(ctx)
+// execRelease runs a release UPDATE, limited to the job the lease still holds.
+// When it no longer does, the error says why: ErrJobGone when the row was
+// deleted, ErrJobReclaimedBySelf when the same worker claimed the job again,
+// ErrJobClaimedByAnother otherwise.
+func (s *serviceImpl) execRelease(ctx context.Context, lease Lease, update *bun.UpdateQuery) error {
+	result, err := lease.owned(update).Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to release lease: %w", err)
 	}
@@ -1675,16 +1710,30 @@ func (s *serviceImpl) execRelease(ctx context.Context, jobUID string, update *bu
 		return nil
 	}
 
-	exists, err := s.db.NewSelect().
-		Model((*models.CheckJob)(nil)).
-		Where("uid = ?", jobUID).
-		Exists(ctx)
+	var current models.CheckJob
+
+	err = s.db.NewSelect().
+		Model(&current).
+		Column("lease_worker_uid", "sticky_worker_uid").
+		Where("uid = ?", lease.JobUID).
+		Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrJobGone
+	}
+
 	if err != nil {
 		return fmt.Errorf("failed to check the released job: %w", err)
 	}
 
-	if !exists {
-		return ErrJobGone
+	// The newer run may be over already: a broker check's job then still sticks
+	// to the worker that ran it.
+	holder := current.LeaseWorkerUID
+	if holder == nil {
+		holder = current.StickyWorkerUID
+	}
+
+	if holder != nil && *holder == lease.WorkerUID {
+		return fmt.Errorf("no rows updated: %w", ErrJobReclaimedBySelf)
 	}
 
 	return fmt.Errorf("no rows updated: %w", ErrJobClaimedByAnother)

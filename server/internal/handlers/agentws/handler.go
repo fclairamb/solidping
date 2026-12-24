@@ -1577,7 +1577,7 @@ func (h *Handler) handleClaim(
 					h.entitlements.RecordRateLimitedSkip(ctx, job.OrganizationUID)
 
 					next := checkjobsvc.NextAgentScheduledAt(job, job.Check, time.Now())
-					_ = h.checkJobSvc.DeferLeaseRateLimited(ctx, job.UID, state.workerUID, next)
+					_ = h.checkJobSvc.DeferLeaseRateLimited(ctx, checkjobsvc.LeaseOf(job, state.workerUID), next)
 
 					continue
 				}
@@ -1589,6 +1589,7 @@ func (h *Handler) handleClaim(
 		}
 
 		wireJob := agentcrypto.ToAgentJob(job)
+		wireJob.LeaseToken = job.LeaseToken
 
 		// Seal-at-claim (spec 2026-07-27-01): a cloud job's secrets live in the
 		// server-side envelope, which a system agent holds no key for. Open it
@@ -1947,10 +1948,11 @@ func (h *Handler) dropUnsealableJob(
 	ctx context.Context, state *connState, job *models.CheckJob, reason error,
 ) {
 	if _, err := h.workersSvc.SubmitResult(ctx, &workers.SubmitResultRequest{
-		JobUID:    job.UID,
-		WorkerUID: state.workerUID,
-		Status:    int(models.ResultStatusError),
-		Output:    map[string]any{checkerdef.OutputKeyError: reason.Error()},
+		JobUID:     job.UID,
+		WorkerUID:  state.workerUID,
+		LeaseToken: checkjobsvc.LeaseOf(job, state.workerUID).Token,
+		Status:     int(models.ResultStatusError),
+		Output:     map[string]any{checkerdef.OutputKeyError: reason.Error()},
 	}); err != nil {
 		h.logger.ErrorContext(ctx, "failed to record credential sealing error",
 			"error", err, "job_uid", job.UID)
@@ -1985,10 +1987,11 @@ func (h *Handler) dropUnsupportedJob(ctx context.Context, state *connState, job 
 		"check_uid", job.CheckUID, "job_uid", job.UID)
 
 	if _, err := h.workersSvc.SubmitResult(ctx, &workers.SubmitResultRequest{
-		JobUID:    job.UID,
-		WorkerUID: state.workerUID,
-		Status:    int(models.ResultStatusError),
-		Output:    map[string]any{checkerdef.OutputKeyError: errAgentLacksAllowedHosts},
+		JobUID:     job.UID,
+		WorkerUID:  state.workerUID,
+		LeaseToken: checkjobsvc.LeaseOf(job, state.workerUID).Token,
+		Status:     int(models.ResultStatusError),
+		Output:     map[string]any{checkerdef.OutputKeyError: errAgentLacksAllowedHosts},
 	}); err != nil {
 		h.logger.ErrorContext(ctx, "failed to record an undispatchable job", "error", err, "job_uid", job.UID)
 	}
@@ -2006,9 +2009,10 @@ func (h *Handler) dropTunnelJob(ctx context.Context, state *connState, job *mode
 		"check_uid", job.CheckUID, "job_uid", job.UID, "error", cause)
 
 	if _, err := h.workersSvc.SubmitResult(ctx, &workers.SubmitResultRequest{
-		JobUID:    job.UID,
-		WorkerUID: state.workerUID,
-		Status:    int(models.ResultStatusError),
+		JobUID:     job.UID,
+		WorkerUID:  state.workerUID,
+		LeaseToken: checkjobsvc.LeaseOf(job, state.workerUID).Token,
+		Status:     int(models.ResultStatusError),
 		Output: map[string]any{
 			checkerdef.OutputKeyError:        "tunnel failed: " + cause.Error(),
 			checkerdef.OutputKeyTunnelFailed: true,
@@ -2068,12 +2072,13 @@ func (h *Handler) handleResult(
 	output, metrics, diagnostics := h.maskAgentResult(ctx, job, frame)
 
 	resp, err := h.workersSvc.SubmitResult(ctx, &workers.SubmitResultRequest{
-		JobUID:    frame.JobUID,
-		WorkerUID: state.workerUID,
-		Status:    frame.Status,
-		Duration:  frame.Duration,
-		Metrics:   metrics,
-		Output:    output,
+		JobUID:     frame.JobUID,
+		WorkerUID:  state.workerUID,
+		LeaseToken: frame.LeaseToken,
+		Status:     frame.Status,
+		Duration:   frame.Duration,
+		Metrics:    metrics,
+		Output:     output,
 		// The opt-in failure capture (spec 2026-08-20-01). Absent on agents
 		// predating the field, which simply contribute no capture.
 		Diagnostics: diagnostics,

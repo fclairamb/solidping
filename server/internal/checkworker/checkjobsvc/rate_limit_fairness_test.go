@@ -38,7 +38,7 @@ const (
 // deferralFunc is the lease-release rung under test: the fixed
 // DeferLeaseRateLimited, or the legacy ReleaseLease whose re-anchoring of
 // effective_scheduled_at caused the starvation.
-type deferralFunc func(ctx context.Context, jobUID, workerUID string, nextScheduledAt time.Time) error
+type deferralFunc func(ctx context.Context, lease checkjobsvc.Lease, nextScheduledAt time.Time) error
 
 // fairnessFixture is one simulated organization: fairnessChecks jobs sharing a
 // region, plus the virtual timeline their ticks live on.
@@ -158,7 +158,7 @@ func (f *fairnessFixture) simulate(
 
 			if budget == 0 {
 				// Bucket drained — this is the write path under test.
-				require.NoError(t, deferJob(f.ctx, job.UID, f.worker.UID, next))
+				require.NoError(t, deferJob(f.ctx, checkjobsvc.LeaseOf(job, f.worker.UID), next))
 
 				continue
 			}
@@ -170,7 +170,7 @@ func (f *fairnessFixture) simulate(
 			// which re-anchors the ordering key to the new schedule. That is
 			// precisely the behavior a deferral must NOT copy.
 			require.NoError(t, f.svc.ReleaseLeaseWithSchedulingState(
-				f.ctx, job.UID, f.worker.UID, next, 0, 0, next, scheduling.LaneFast,
+				f.ctx, leaseBy(job.UID, f.worker.UID), next, 0, 0, next, scheduling.LaneFast,
 			))
 		}
 	}
@@ -327,7 +327,7 @@ func TestDeferLeaseRateLimitedPreservesOrderingKey(t *testing.T) {
 		lease(t, job.UID, worker.UID, now.Add(time.Minute))
 
 		nextTick := missedTick.Add(time.Minute)
-		require.NoError(t, svc.DeferLeaseRateLimited(ctx, job.UID, worker.UID, nextTick))
+		require.NoError(t, svc.DeferLeaseRateLimited(ctx, leaseBy(job.UID, worker.UID), nextTick))
 
 		dbJob := reload(t, job.UID)
 
@@ -358,7 +358,7 @@ func TestDeferLeaseRateLimitedPreservesOrderingKey(t *testing.T) {
 		for i := 1; i <= 3; i++ {
 			lease(t, job.UID, worker.UID, now.Add(time.Minute))
 			require.NoError(t, svc.DeferLeaseRateLimited(
-				ctx, job.UID, worker.UID, missedTick.Add(time.Duration(i)*time.Minute),
+				ctx, leaseBy(job.UID, worker.UID), missedTick.Add(time.Duration(i)*time.Minute),
 			))
 		}
 
@@ -376,7 +376,7 @@ func TestDeferLeaseRateLimitedPreservesOrderingKey(t *testing.T) {
 
 		lease(t, job.UID, other.UID, now.Add(time.Minute))
 
-		require.Error(t, svc.DeferLeaseRateLimited(ctx, job.UID, worker.UID, now.Add(time.Minute)),
+		require.Error(t, svc.DeferLeaseRateLimited(ctx, leaseBy(job.UID, worker.UID), now.Add(time.Minute)),
 			"the deferral keeps the same ownership guard as every other release")
 	})
 
@@ -389,7 +389,7 @@ func TestDeferLeaseRateLimitedPreservesOrderingKey(t *testing.T) {
 
 		nextTick := now.Add(time.Minute)
 		require.NoError(t, svc.ReleaseLeaseWithSchedulingState(
-			ctx, job.UID, worker.UID, nextTick, 12.0, 34.0, nextTick, scheduling.LaneFast,
+			ctx, leaseBy(job.UID, worker.UID), nextTick, 12.0, 34.0, nextTick, scheduling.LaneFast,
 		))
 
 		dbJob := reload(t, job.UID)

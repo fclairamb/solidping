@@ -274,6 +274,45 @@ func TestSubmitResultCountsLostLease(t *testing.T) {
 	r.InDelta(1.0, testutil.ToFloat64(counter)-before, 0)
 }
 
+// TestSubmitResultOfAnOlderClaim: the late result of an agent that claimed the
+// job again is stored, and touches neither the newer lease nor the "Capture now"
+// request it carries. An agent that sends no token keeps the match on the worker.
+func TestSubmitResultOfAnOlderClaim(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newSubmitEnv(t)
+	job := e.leasedJob(0, 0, 0)
+
+	_, err := e.dbSvc.DB().NewUpdate().Model((*models.CheckJob)(nil)).
+		Set("lease_token = ?", "claim-2").
+		Set("capture_claimed_at = ?", time.Now()).
+		Where("uid = ?", job.UID).
+		Exec(t.Context())
+	r.NoError(err)
+
+	before := e.reload(job.UID)
+	req := &workers.SubmitResultRequest{
+		JobUID: job.UID, WorkerUID: e.workerUID, LeaseToken: "claim-1",
+		Status: int(models.ResultStatusUp), FromProbe: true,
+	}
+
+	_, err = e.svc.SubmitResult(t.Context(), req)
+	r.ErrorIs(err, checkjobsvc.ErrJobClaimedByAnother)
+	r.Equal(before, e.reload(job.UID))
+
+	stored, err := e.dbSvc.DB().NewSelect().Model((*models.Result)(nil)).
+		Where("check_uid = ?", job.CheckUID).Where("worker_uid = ?", e.workerUID).
+		Count(t.Context())
+	r.NoError(err)
+	r.Equal(1, stored)
+
+	req.LeaseToken = ""
+	_, err = e.svc.SubmitResult(t.Context(), req)
+	r.NoError(err)
+	r.Nil(e.reload(job.UID).LeaseWorkerUID)
+}
+
 // pinPhase pins the phase of a leased job's check, on a 10 min period, and sets
 // when the job was due.
 func (e *submitEnv) pinPhase(job *models.CheckJob, offsetSeconds int, scheduledAt time.Time) {

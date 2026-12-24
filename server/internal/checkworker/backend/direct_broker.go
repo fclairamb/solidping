@@ -110,7 +110,7 @@ func (b *DirectBackend) updateStickyWorker(
 		prommetrics.RecordBrokerTakeover()
 	}
 
-	if err := b.checkJobSvc.SetStickyWorker(ctx, job.UID, workerUID, want); err != nil {
+	if err := b.checkJobSvc.SetStickyWorker(ctx, checkjobsvc.LeaseOf(job, workerUID), want); err != nil {
 		// The run is not lost: at worst another worker claims the next one and
 		// opens a connection of its own.
 		slog.WarnContext(ctx, "Cannot reserve a broker check's job to its worker",
