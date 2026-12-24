@@ -173,6 +173,12 @@
     "partial_outage": "Interruzione parziale",
     "major_outage": "Interruzione grave"
   },
+  "availabilityBarSummary": "Disponibilità negli ultimi {{days}} giorni: {{pct}}% di disponibilità",
+  "availabilityBarSummaryHourly": "Disponibilità nelle ultime 24 ore: {{pct}}% di disponibilità",
+  "availabilityBarSummaryNoData": "Cronologia della disponibilità: nessun dato per questo periodo",
+  "availabilityHistoryCaption": "Cronologia della disponibilità",
+  "availabilityTableDate": "Data",
+  "availabilityTableUptime": "Disponibilità",
   "temporarilyUnavailable": "Pagina di stato temporaneamente non disponibile",
   "temporarilyUnavailableDescription": "Non siamo riusciti a raggiungere la pagina di stato. Di solito è temporaneo: riprova.",
   "retry": "Riprova",

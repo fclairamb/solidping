@@ -519,15 +519,16 @@ test.describe("Public status page under Chrome auto-translate", () => {
       ).toBe(false);
     }
 
-    // The two hover-only tooltips, which the static sweep cannot reach.
+    // The hover-only availability tooltip, which the static sweep cannot
+    // reach (the resource dot is decorative and has no tooltip since it is
+    // aria-hidden; its status word lives in the row badge).
     const tooltipTexts = await hoverTooltipTexts(page, [
-      page.getByTestId("resource-status-dot").first(),
       page.getByTestId("availability-bar-segment").first(),
     ]);
     expect(
       tooltipTexts.size,
-      `expected two distinct tooltips, saw: ${[...tooltipTexts].join(" | ")}`,
-    ).toBeGreaterThanOrEqual(2);
+      `expected the availability tooltip, saw: ${[...tooltipTexts].join(" | ")}`,
+    ).toBeGreaterThanOrEqual(1);
 
     await expect(page.getByText(ERROR_BOUNDARY_TEXT)).toHaveCount(0);
     expect(pageErrors, `uncaught page errors:\n${pageErrors.join("\n")}`).toEqual(

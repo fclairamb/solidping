@@ -173,6 +173,12 @@
     "partial_outage": "Panne partielle",
     "major_outage": "Panne majeure"
   },
+  "availabilityBarSummary": "Disponibilité sur les {{days}} derniers jours : {{pct}}% de disponibilité",
+  "availabilityBarSummaryHourly": "Disponibilité sur les 24 dernières heures : {{pct}}% de disponibilité",
+  "availabilityBarSummaryNoData": "Historique de disponibilité : aucune donnée pour cette période",
+  "availabilityHistoryCaption": "Historique de disponibilité",
+  "availabilityTableDate": "Date",
+  "availabilityTableUptime": "Disponibilité",
   "temporarilyUnavailable": "Page de statut temporairement indisponible",
   "temporarilyUnavailableDescription": "Nous n'avons pas pu joindre la page de statut. C'est généralement temporaire — veuillez réessayer.",
   "retry": "Réessayer",

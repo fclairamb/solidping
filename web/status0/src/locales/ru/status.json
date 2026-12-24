@@ -179,6 +179,12 @@
     "partial_outage": "Частичный сбой",
     "major_outage": "Существенный сбой"
   },
+  "availabilityBarSummary": "Доступность за последние {{days}} дн.: {{pct}}% (аптайм)",
+  "availabilityBarSummaryHourly": "Доступность за последние 24 часа: {{pct}}% (аптайм)",
+  "availabilityBarSummaryNoData": "История доступности: нет данных за этот период",
+  "availabilityHistoryCaption": "История доступности",
+  "availabilityTableDate": "Дата",
+  "availabilityTableUptime": "Аптайм",
   "temporarilyUnavailable": "Страница статуса временно недоступна",
   "temporarilyUnavailableDescription": "Не удалось подключиться к странице статуса. Обычно это временно — попробуйте ещё раз.",
   "retry": "Повторить",
