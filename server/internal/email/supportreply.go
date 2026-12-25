@@ -83,6 +83,7 @@ const (
 	TemplateRegionOffline           = "region-offline.html"
 	TemplateRegionRecovered         = "region-recovered.html"
 	TemplateRegistration            = "registration.html"
+	TemplateAccountExists           = "account-exists.html"
 	TemplateStatusSubscriberConfirm = "status-subscriber-confirm.html"
 	TemplateStatusSubscriberUpdate  = "status-subscriber-update.html"
 	TemplateTestEmail               = "test-email.html"
@@ -176,6 +177,7 @@ var supportReplyableTemplates = map[string]bool{
 	TemplatePasswordReset:           false,
 	TemplatePasswordResetSSO:        false,
 	TemplateRegistration:            false,
+	TemplateAccountExists:           false,
 	TemplateStatusSubscriberConfirm: false,
 }
 

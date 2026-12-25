@@ -60,3 +60,19 @@ func TestOrdinaryForbiddenIsUnaffected(t *testing.T) {
 	r.NotErrorIs(err, client.ErrPasswordChangeRequired)
 	r.Contains(err.Error(), "Denied", "the server's own message must still reach the caller")
 }
+
+// TestLoginForbiddenSurfacesTheMessage: a sign-in refused with 403 (an address
+// to confirm first, local login off) shows the server's message.
+func TestLoginForbiddenSurfacesTheMessage(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	srv := newGateServer(t, "EMAIL_NOT_CONFIRMED")
+
+	api, err := client.New(client.Config{BaseURL: srv.URL})
+	r.NoError(err)
+
+	_, err = api.Login(t.Context(), "acme", "alice@acme.com", "whatever")
+	r.ErrorIs(err, client.ErrAuthenticationFailed)
+	r.ErrorContains(err, "Denied")
+}

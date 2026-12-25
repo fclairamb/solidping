@@ -135,9 +135,10 @@ func TestConfirmRegistrationExpiredEntrySameGenericError(t *testing.T) {
 }
 
 // TestRegisterTakenEmailBehavesLikeSuccess is the service-level regression
-// test for spec 2026-09-25-30 part 2 (anti-enumeration): registering with an
-// email that already has an account must produce the exact same success
-// response as a brand-new signup, with none of a real signup's side effects.
+// test for specs 2026-09-25-30 part 2 and 2026-12-25-02 (anti-enumeration):
+// registering with an email that already has an account must produce the exact
+// same success response as a brand-new signup, and a pending entry too, but one
+// nothing can confirm. The owner is told that the account exists.
 func TestRegisterTakenEmailBehavesLikeSuccess(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
@@ -169,10 +170,22 @@ func TestRegisterTakenEmailBehavesLikeSuccess(t *testing.T) {
 
 	entries, err := dbSvc.ListStateEntries(ctx, nil, registrationKeyPrefix)
 	r.NoError(err)
-	r.Empty(entries, "no pending registration entry must be created for a taken email")
+	r.Len(entries, 1, "a taken email leaves a pending entry like any other")
+	r.NotContains(*entries[0].Value, keyTokenHash)
+
+	tokens, err := dbSvc.ListStateEntries(ctx, nil, registrationTokenKeyPrefix)
+	r.NoError(err)
+	r.Empty(tokens, "nothing can confirm the pending entry of a taken email")
 
 	r.Empty(extractRegistrationConfirmToken(t, ctx, dbSvc, existingEmail),
 		"no confirmation email must be sent for a taken email")
+
+	template, data := latestEmailJobTemplateData(t, ctx, dbSvc)
+	r.Equal("account-exists.html", template)
+	r.Equal(map[string]any{
+		"LoginURL": "https://example.com/d/login",
+		"ResetURL": "https://example.com/d/forgot-password",
+	}, data, "no confirmation link")
 
 	// The original account and its password are untouched.
 	unchanged, err := dbSvc.GetUserByEmail(ctx, existingEmail)

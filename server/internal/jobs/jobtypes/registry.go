@@ -23,6 +23,9 @@ var jobDefinitionFactories = map[jobdef.JobType]func() jobdef.JobDefinition{
 	jobdef.JobTypeA2ATaskPoll:    func() jobdef.JobDefinition { return &A2ATaskPollJobDefinition{} },
 	jobdef.JobTypeSnoozeSweep:    func() jobdef.JobDefinition { return &SnoozeSweepJobDefinition{} },
 	jobdef.JobTypeEscalationStep: func() jobdef.JobDefinition { return &EscalationStepJobDefinition{} },
+	jobdef.JobTypeEscalationEmail: func() jobdef.JobDefinition {
+		return &EscalationEmailJobDefinition{}
+	},
 	jobdef.JobTypeIncidentResolutionNotice: func() jobdef.JobDefinition {
 		return &IncidentResolutionNoticeJobDefinition{}
 	},

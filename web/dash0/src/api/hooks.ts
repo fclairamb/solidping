@@ -5692,6 +5692,19 @@ export function useRegister() {
   });
 }
 
+// Sends the confirmation email of a pending sign-up again. The answer never
+// tells whether anything was sent (spec 2026-12-25-02).
+export function useResendConfirmation() {
+  return useMutation({
+    mutationFn: (data: { email: string }) =>
+      apiFetch<{ message: string }>("/api/v1/auth/resend-confirmation", {
+        method: "POST",
+        body: JSON.stringify(data),
+        skipAuth: true,
+      }),
+  });
+}
+
 export function useConfirmRegistration() {
   return useMutation({
     mutationFn: (data: { token: string }) =>

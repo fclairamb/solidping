@@ -76,7 +76,7 @@ func TestSupportReplyableClassification(t *testing.T) {
 	// become a phishing aid.
 	for _, name := range []string{
 		"password-reset.html", "password-changed.html",
-		"registration.html", "invitation.html", "status-subscriber-confirm.html",
+		"registration.html", "account-exists.html", "invitation.html", "status-subscriber-confirm.html",
 	} {
 		r.False(SupportReplyable(name), "%s must never carry a support Reply-To", name)
 	}
