@@ -42,7 +42,7 @@
     "typescript": "~7.1.0"
   },
   "overrides": {
-    "webpack": "5.114.3",
+    "webpack": "5.114.4",
     "websocket-driver": "^0.8.3",
     "serialize-javascript": "^7.0.3",
     "tinypool": "^2.1.2",
