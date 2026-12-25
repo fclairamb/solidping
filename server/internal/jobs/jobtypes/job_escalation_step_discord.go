@@ -106,6 +106,8 @@ func (r *EscalationStepJobRun) pageDiscord(
 // reservation, for the same reason Telegram has none: a Discord DM is free, and
 // metering a free channel meters for its own sake.
 func (r *EscalationStepJobRun) reserveDiscord(userID string) bool {
+	r.attempts++
+
 	key := models.UserContactTypeDiscord + ":" + userID
 	if r.sentPhones[key] {
 		return false

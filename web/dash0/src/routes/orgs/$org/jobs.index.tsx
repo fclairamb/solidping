@@ -56,6 +56,7 @@ const JOB_TYPES = [
   "notification",
   "snooze_sweep",
   "escalation_step",
+  "escalation_email",
   "network_discovery",
   "network_discovery_plan",
   "freebox_lan_discovery",

@@ -289,6 +289,24 @@ func runIncidentNotifications(t *testing.T, fix *fixture) {
 	must.NoError(err)
 	must.Equal(sent.UID, orgRow.UID)
 
+	// Cancel by UID touches that row only, and only while it is pending.
+	one := newNotif("sms")
+	other := newNotif("sms")
+	must.NoError(svc.CancelIncidentNotificationByUID(ctx, one.UID, time.Now()))
+	must.NoError(svc.CancelIncidentNotificationByUID(ctx, sent.UID, time.Now()))
+
+	for uid, want := range map[string]string{
+		one.UID:   models.IncidentNotificationStatusCanceled,
+		other.UID: models.IncidentNotificationStatusPending,
+		sent.UID:  models.IncidentNotificationStatusSent,
+	} {
+		got, getErr := svc.GetIncidentNotification(ctx, fix.org.UID, incident.UID, uid)
+		must.NoError(getErr)
+		must.Equal(want, got.Status)
+	}
+
+	must.NoError(svc.MarkIncidentNotificationSentByUID(ctx, other.UID, time.Now(), "msg-2"))
+
 	// Cancel only touches pending rows.
 	pending := newNotif("sms")
 	canceled, err := svc.CancelIncidentNotificationsForIncident(ctx, incident.UID, time.Now())

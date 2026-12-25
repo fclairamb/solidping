@@ -176,8 +176,8 @@ func (r *EmailJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 
 	// Store send result in job output
 	output := models.JSONMap{
-		"sent":    result.Sent,
-		"message": result.Message,
+		outputKeySent:    result.Sent,
+		outputKeyMessage: result.Message,
 	}
 	if result.MessageID != "" {
 		output["messageId"] = result.MessageID
@@ -198,7 +198,7 @@ func sendFailure(ctx context.Context, jctx *jobdef.JobContext, err error) error 
 	// Queued before the address was blocked: nothing to retry and nothing
 	// broken, the job is done and its output says why nothing left.
 	if errors.Is(err, email.ErrSeedAddress) {
-		jctx.Job.Output = models.JSONMap{"sent": false, "message": err.Error()}
+		jctx.Job.Output = models.JSONMap{outputKeySent: false, outputKeyMessage: err.Error()}
 
 		return nil
 	}
@@ -211,7 +211,7 @@ func sendFailure(ctx context.Context, jctx *jobdef.JobContext, err error) error 
 	}
 
 	// Check if this is a network error (retryable)
-	if isNetworkError(err) || email.IsRetryableSendError(err) {
+	if isTemporaryEmailError(err) {
 		jctx.Logger.WarnContext(ctx, "Email send failed due to network error, will retry",
 			"error", err,
 		)
