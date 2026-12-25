@@ -16,17 +16,24 @@ import (
 
 // signalRecorder collects the hub's signals for one org and region.
 type signalRecorder struct {
-	ch chan workertasks.Signal
+	ch chan recordedSignal
+}
+
+// recordedSignal is a signal and the moment the hub published it.
+type recordedSignal struct {
+	workertasks.Signal
+
+	at time.Time
 }
 
 func recordSignals(t *testing.T, hub *workertasks.Hub, org, region string) *signalRecorder {
 	t.Helper()
 
-	rec := &signalRecorder{ch: make(chan workertasks.Signal, 64)}
+	rec := &signalRecorder{ch: make(chan recordedSignal, 64)}
 	unsubscribe := hub.Subscribe(func(sig workertasks.Signal) {
 		if sig.ForAgent(org, region) && !sig.IsAny() {
 			select {
-			case rec.ch <- sig:
+			case rec.ch <- recordedSignal{Signal: sig, at: time.Now()}:
 			default:
 			}
 		}
@@ -39,13 +46,19 @@ func recordSignals(t *testing.T, hub *workertasks.Hub, org, region string) *sign
 func (r *signalRecorder) next(t *testing.T, within time.Duration) workertasks.Signal {
 	t.Helper()
 
+	return r.nextRecorded(t, within).Signal
+}
+
+func (r *signalRecorder) nextRecorded(t *testing.T, within time.Duration) recordedSignal {
+	t.Helper()
+
 	select {
 	case sig := <-r.ch:
 		return sig
 	case <-time.After(within):
 		t.Fatal("no signal received")
 
-		return workertasks.Signal{}
+		return recordedSignal{}
 	}
 }
 
@@ -54,7 +67,7 @@ func (r *signalRecorder) none(t *testing.T, during time.Duration) {
 
 	select {
 	case sig := <-r.ch:
-		t.Fatalf("unexpected signal %+v", sig)
+		t.Fatalf("unexpected signal %+v", sig.Signal)
 	case <-time.After(during):
 	}
 }
@@ -200,7 +213,9 @@ func testWatcherSleepsUntilDeadline(t *testing.T, e *env) {
 	time.Sleep(50 * time.Millisecond)
 
 	// A task claimable in 400 ms: its event moves the watcher's wake-up, and
-	// nobody is signaled before.
+	// nobody is signaled before. The first signal's own time is compared with
+	// the deadline: a quiet window counted from Create's return would overlap
+	// the deadline whenever the insert is slow.
 	check := models.NewCheck(org.UID, "c-"+uuid.NewString()[:8], "http")
 	check.Enabled = false
 	r.NoError(e.db.CreateCheck(ctx, check))
@@ -210,10 +225,9 @@ func testWatcherSleepsUntilDeadline(t *testing.T, e *env) {
 	task.NotBefore = time.Now().Add(400 * time.Millisecond)
 	r.NoError(e.svc.Create(ctx, task))
 
-	rec.none(t, 250*time.Millisecond)
-
-	sig := rec.next(t, 3*time.Second)
+	sig := rec.nextRecorded(t, 3*time.Second)
 	r.Equal(fakeKind, sig.Kind)
+	r.False(sig.at.Before(task.NotBefore), "signaled %s before the deadline", task.NotBefore.Sub(sig.at))
 
 	// The signal leads to the claim.
 	claim, err := e.svc.Claim(ctx, agent(org.UID, region))
@@ -236,16 +250,17 @@ func testWatcherSignalsExpiredLease(t *testing.T, e *env) {
 	r.NoError(err)
 
 	// The worker died: its lease runs out in 400 ms.
+	leaseUntil := time.Now().UTC().Add(400 * time.Millisecond)
 	_, err = e.db.DB().NewUpdate().Model((*models.WorkerTask)(nil)).
-		Set("lease_until = ?", time.Now().UTC().Add(400*time.Millisecond)).
+		Set("lease_until = ?", leaseUntil).
 		Where("uid = ?", task.UID).Exec(ctx)
 	r.NoError(err)
 
 	rec := recordSignals(t, e.svc.Signals(), org.UID, region)
 	startWatcher(t, e, nil, time.Hour, time.Hour)
 
-	rec.none(t, 250*time.Millisecond)
-	rec.next(t, 3*time.Second)
+	sig := rec.nextRecorded(t, 3*time.Second)
+	r.False(sig.at.Before(leaseUntil), "signaled %s before the lease ended", leaseUntil.Sub(sig.at))
 
 	claim, err := e.svc.Claim(ctx, agent(org.UID, region))
 	r.NoError(err)
