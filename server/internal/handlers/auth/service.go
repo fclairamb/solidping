@@ -211,6 +211,12 @@ type Service struct {
 	// hashPassword replaces passwords.Hash in spendPasswordHash, so a test can
 	// count the calls. Test-only: always nil in production.
 	hashPassword func(password string) (string, error)
+	// verifyPassword replaces passwords.Verify in the checks of a sign-in, so
+	// a test can count the calls. Test-only: always nil in production.
+	verifyPassword func(password, hash string) bool
+	// resendWG tracks the resends still running after their response (see
+	// ResendConfirmation). Tests wait on it.
+	resendWG sync.WaitGroup
 	// eventNotifier broadcasts PAT revocations to the other replicas. Nil
 	// means local-only eviction (unit tests, `solidping mcp --stdio`).
 	eventNotifier notifier.EventNotifier
@@ -796,9 +802,9 @@ func (s *Service) CheckMembershipSlot(ctx context.Context, orgUID string) error 
 // days. A value that carries a credential (a one-time token in a link, a
 // verification code) must never go in it: pass it to enqueueSecretEmail, which
 // seals it (spec 2026-12-18-14). Today: the password-reset link
-// (RequestPasswordReset), the registration confirmation link (Register), the
-// invitation link (sendInvitationEmail) and the contact verification code
-// (SendContactVerificationCode).
+// (RequestPasswordReset), the registration confirmation link
+// (sendConfirmationEmail), the invitation link (sendInvitationEmail) and the
+// contact verification code (SendContactVerificationCode).
 func (s *Service) enqueueEmail(
 	ctx context.Context, orgUID, address, template string, loc i18n.Locale, data any,
 ) {
@@ -886,8 +892,10 @@ func (s *Service) enqueueSecretEmail(
 // directory's lockout policy. That is what such an identifier did before
 // usernames existed: it matched no email and went to the directory.
 //
-// A refusal costs one password hash whoever the identifier names, so its
-// duration does not tell a known account from an unknown one.
+// A refusal costs the same number of password hashes whoever the identifier
+// names, so its duration does not tell a known account from an unknown one.
+// The last of them is refusePendingRegistration's, which turns the refusal into
+// ErrEmailNotConfirmed for the password of a pending sign-up.
 func (s *Service) Login(
 	ctx context.Context, orgSlug, identifier, password string, authContext Context,
 ) (*LoginResponse, error) {
@@ -908,9 +916,11 @@ func (s *Service) Login(
 	if err != nil {
 		// Every rejection funnels through recordLoginFailed, which folds
 		// repeats and enforces the per-org hourly ceiling — see internal/audit.
+		// The reason is the same for a pending sign-up: the admins of the org
+		// named in the request must not learn that the address has one.
 		s.recordLoginFailed(auditActorCtx(ctx, "", authContext), orgSlug, identifier, auditReasonInvalidCredentials)
 
-		return nil, err
+		return nil, s.refusePendingRegistration(ctx, identifier, password, err)
 	}
 
 	// Resolve organization treating orgSlug as a preference
@@ -2891,7 +2901,8 @@ const (
 	// maxLiveInvitationsPerOrg caps the live invitations of one org.
 	maxLiveInvitationsPerOrg = 50
 	// registrationTokenKeyPrefix keys registration_token:<tokenHash>, value
-	// {email}: ConfirmRegistration resolves the pending entry through it.
+	// {email}: ConfirmRegistration resolves the pending entry through it. The
+	// token of a resent link also carries keyPendingTokenHash.
 	registrationTokenKeyPrefix  = "registration_token:"
 	keyInviteOrgUID             = "orgUID"
 	passwordResetKeyPrefix      = "password_reset:"
@@ -2940,21 +2951,17 @@ func hashPendingToken(token string) string {
 //nolint:gochecknoglobals // immutable response literal, not mutable state
 var registerSuccessResponse = &RegisterResponse{Message: "Check your email to confirm your account"}
 
-// registerAntiEnumFiller is hashed instead of the real request password when
-// Register's anti-enumeration branch (below) substitutes for an already-taken
-// email. It exists purely to spend roughly the same CPU time as the real
-// passwords.Hash(req.Password) call on the success path, so the two branches'
-// response latency doesn't itself leak which one ran (spec 2026-09-25-30).
-const registerAntiEnumFiller = "solidping-registration-timing-filler-0000"
-
 // Register creates a pending registration entry and sends a confirmation
-// email — unless the email is already registered, in which case it silently
-// no-ops (no pending entry, no email) but still returns registerSuccessResponse,
-// so an anonymous caller cannot use this endpoint to enumerate accounts
-// (spec 2026-09-25-30). ConfirmRegistration keeps its own ErrEmailAlreadyTaken
-// path for the race where an account was created by some OTHER path between
-// Register and confirmation — that caller already proved mailbox ownership by
-// holding the token, so it isn't an enumeration surface.
+// email.
+//
+// An address that already has an account gets the same response and leaves a
+// pending entry too, so an anonymous caller can enumerate accounts neither here
+// nor by signing in afterwards with the password it chose (specs 2026-09-25-30
+// and 2026-12-25-02). That entry has no token, so nothing ever confirms it, and
+// the email says that the account exists. ConfirmRegistration keeps its own
+// ErrEmailAlreadyTaken path for the race where an account was created by some
+// OTHER path between Register and confirmation — that caller already proved
+// mailbox ownership by holding the token, so it isn't an enumeration surface.
 //
 //nolint:gocritic // req is the decoded wire shape, passed by value like every request of this service
 func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterResponse, error) {
@@ -2993,9 +3000,9 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		return nil, fmt.Errorf("%w: password must be at least %d characters", ErrInvalidCredentials, minPasswordLength)
 	}
 
-	// Before the taken-email branch, which spends the minute like a real
-	// sign-up: an IP over a limit gets 429 whatever the address, so the limits
-	// cannot tell which ones have an account.
+	// A taken address spends the minute and a slot like a real sign-up: an IP
+	// over a limit gets 429 whatever the address, so the limits cannot tell
+	// which ones have an account.
 	if limitErr := s.checkRegistrationPerIPLimits(ctx, req.ClientIP, req.Email); limitErr != nil {
 		return nil, limitErr
 	}
@@ -3006,37 +3013,22 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		return nil, err
 	}
 
-	if existing != nil {
-		// Anti-enumeration: behave exactly like a successful registration
-		// (same response, same 200), minus the side effects a real signup
-		// would have — no pending entry is created and no email is sent.
-		// The dummy hash keeps this branch's timing aligned with the
-		// success path's passwords.Hash(req.Password) call below.
-		if _, hashErr := passwords.Hash(registerAntiEnumFiller); hashErr != nil {
-			return nil, fmt.Errorf("failed to hash password: %w", hashErr)
-		}
-
-		return registerSuccessResponse, nil
-	}
-
 	// Hash password
 	hash, err := passwords.Hash(req.Password)
 	if err != nil {
 		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
 
-	// Generate confirmation token
-	tokenBytes := make([]byte, registrationTokenSize)
-	if _, err := rand.Read(tokenBytes); err != nil {
-		return nil, fmt.Errorf("failed to generate token: %w", err)
+	token := newRegistrationToken()
+	if existing != nil {
+		// The pending entry of a taken address belongs to no token.
+		token = ""
 	}
-
-	token := hex.EncodeToString(tokenBytes)
 
 	stateValue := pendingRegistrationValue(&req, hash, token)
 	ttl := registrationTTL
 
-	if err := s.db.SetStateEntry(ctx, nil, registrationKeyPrefix+req.Email, stateValue, &ttl); err != nil {
+	if err := s.db.SetStateEntry(ctx, nil, registrationKey(req.Email), stateValue, &ttl); err != nil {
 		return nil, fmt.Errorf("failed to store registration: %w", err)
 	}
 
@@ -3044,14 +3036,18 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		return nil, err
 	}
 
-	// Send confirmation email asynchronously via the email job
-	confirmURL := fmt.Sprintf("%s%s/confirm-registration/%s",
-		s.fullCfg.Server.BaseURL, config.DashboardBasePath, token)
-	// No account yet: the mail is written in the language and zone the
-	// signup form sent, the ones the account will start with.
-	s.enqueueSecretEmail(ctx, "", req.Email, "registration.html", i18n.New(req.Locale, req.Timezone),
-		nil, map[string]any{"ConfirmURL": confirmURL},
-	)
+	// The email leaves now: a resend asked in the next minute sends nothing.
+	if _, err := s.bumpResendCooldown(ctx, req.Email); err != nil {
+		return nil, fmt.Errorf("failed to count the registration email: %w", err)
+	}
+
+	if existing != nil {
+		s.sendAccountExistsEmail(ctx, existing)
+	} else {
+		// No account yet: the mail is written in the language and zone the
+		// signup form sent, the ones the account will start with.
+		s.sendConfirmationEmail(ctx, req.Email, token, i18n.New(req.Locale, req.Timezone), ttl)
+	}
 
 	return registerSuccessResponse, nil
 }
@@ -3060,13 +3056,17 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 // Only sha256hex(token) is kept — a DB leak during the 3-day TTL window must
 // not also hand out a usable confirmation token alongside the pending password
 // hash (spec 2026-09-25-30). ConfirmRegistration hashes the presented token and
-// compares it against keyTokenHash for each candidate entry.
+// compares it against keyTokenHash. An empty token (the address has an account)
+// stores no hash: no link can confirm the entry.
 func pendingRegistrationValue(req *RegisterRequest, passwordHash, token string) *models.JSONMap {
 	stateValue := &models.JSONMap{
-		keyTokenHash:   hashPendingToken(token),
-		keyEmail:       req.Email,
-		keyName:        req.Name,
-		"passwordHash": passwordHash,
+		keyEmail:        req.Email,
+		keyName:         req.Name,
+		keyPasswordHash: passwordHash,
+	}
+
+	if token != "" {
+		(*stateValue)[keyTokenHash] = hashPendingToken(token)
 	}
 
 	// The account does not exist yet, so the attribution rides along in the
@@ -3114,7 +3114,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 
 	pendingEmail := stringFromMap(*tokenEntry.Value, keyEmail)
 
-	matchedEntry, err := s.db.GetStateEntry(ctx, nil, registrationKeyPrefix+pendingEmail)
+	matchedEntry, err := s.pendingRegistrationOfToken(ctx, pendingEmail)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get registration: %w", err)
 	}
@@ -3124,7 +3124,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 	}
 
 	// A newer sign-up for the same address replaced the token.
-	if entryHash, ok := (*matchedEntry.Value)[keyTokenHash].(string); !ok || entryHash != tokenHash {
+	if !confirmsPendingRegistration(*tokenEntry.Value, *matchedEntry.Value, tokenHash) {
 		return nil, ErrRegistrationExpired
 	}
 
@@ -3132,7 +3132,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 	val := *matchedEntry.Value
 	regEmail, _ := val["email"].(string)
 	regName, _ := val[keyName].(string)
-	regHash, _ := val["passwordHash"].(string)
+	regHash, _ := val[keyPasswordHash].(string)
 
 	if regEmail == "" || regHash == "" {
 		return nil, ErrRegistrationExpired

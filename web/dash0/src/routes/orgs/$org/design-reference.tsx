@@ -304,6 +304,7 @@ import { AvailabilityStrip } from "@/components/ui/availability-strip";
 import { useIsDarkTheme } from "@/hooks/use-is-dark-theme";
 import { TwoFactorChallenge } from "@/components/shared/two-factor-challenge";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
+import { ResendConfirmation } from "@/components/auth/resend-confirmation";
 import { useDebounce } from "@/lib/use-debounce";
 import { cn, slugify } from "@/lib/utils";
 
@@ -349,6 +350,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "forms", label: "Forms" },
   { id: "oauth-provider-buttons", label: "OAuth provider buttons" },
   { id: "two-factor-challenge", label: "Two-factor challenge" },
+  { id: "resend-confirmation", label: "Resend confirmation" },
   { id: "data-display", label: "Data display" },
   { id: "responsive-table", label: "Responsive table" },
   { id: "list-surface", label: "List surface" },
@@ -422,6 +424,7 @@ function DesignReferencePage() {
       <FormsSection />
       <OAuthProviderButtonsSection />
       <TwoFactorChallengeSection />
+      <ResendConfirmationSection />
       <DataDisplaySection />
 <KeyboardShortcutsSection />
       <ResponsiveTableSection />
@@ -4275,6 +4278,30 @@ function TwoFactorChallengeSection() {
         </div>
         <CodeSnippet
           code={`import { TwoFactorChallenge } from "@/components/shared/two-factor-challenge";\n\n<TwoFactorChallenge\n  tempToken={challenge.tempToken}\n  onAttempt={() => setError(null)}\n  onVerified={(result) => land(result)}\n  onError={(err, message) => setError(message ?? describe(err))}\n  onBack={() => navigate({ to: "/login" })}\n/>`}
+        />
+      </div>
+    </Section>
+  );
+}
+
+function ResendConfirmationSection() {
+  return (
+    <Section
+      id="resend-confirmation"
+      title="Resend confirmation"
+      description="The 'Send it again' button of a sign-up's confirmation email, with its spam-folder line and 60 s countdown. Used on the 'Check your email' screen (justSent: the countdown starts at once) and on the sign-in page when the address is not confirmed yet."
+    >
+      <div className="grid gap-3 rounded-md border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+        {/* Capture-phase stopPropagation keeps the catalog inert: a click here
+            would otherwise call the API. */}
+        <div
+          className="min-w-0 max-w-sm"
+          onClickCapture={(event) => event.stopPropagation()}
+        >
+          <ResendConfirmation email="alice@acme.com" />
+        </div>
+        <CodeSnippet
+          code={`import { ResendConfirmation } from "@/components/auth/resend-confirmation";\n\n<ResendConfirmation email={submittedEmail} justSent />`}
         />
       </div>
     </Section>

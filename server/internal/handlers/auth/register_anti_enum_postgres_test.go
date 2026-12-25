@@ -1,6 +1,9 @@
 package auth
 
 import (
+	"net/http"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -149,17 +152,10 @@ func TestRegisterAntiEnumeration_Postgres(t *testing.T) {
 		r.NoError(err)
 		r.Equal(registerSuccessResponse, resp, "a taken email must get the exact success response, not an error")
 
-		entries, err := dbSvc.ListStateEntries(ctx, nil, registrationKeyPrefix)
+		entry, err := dbSvc.GetStateEntry(ctx, nil, registrationKey(existingEmail))
 		r.NoError(err)
-
-		for _, e := range entries {
-			if e.Value == nil {
-				continue
-			}
-
-			got, _ := (*e.Value)[keyEmail].(string)
-			r.NotEqual(existingEmail, got, "no pending entry must be created for a taken email")
-		}
+		r.NotNil(entry, "a taken email leaves a pending entry like any other")
+		r.NotContains(*entry.Value, keyTokenHash, "nothing can confirm it")
 
 		r.Empty(extractRegistrationConfirmToken(t, ctx, dbSvc, existingEmail),
 			"no confirmation email must be sent for a taken email")
@@ -167,6 +163,39 @@ func TestRegisterAntiEnumeration_Postgres(t *testing.T) {
 		unchanged, err := dbSvc.GetUserByEmail(ctx, existingEmail)
 		r.NoError(err)
 		r.True(passwords.Verify("originalpass1", *unchanged.PasswordHash), "the original account must be untouched")
+	})
+
+	t.Run("sign-in and resend of a pending sign-up", func(t *testing.T) {
+		r := require.New(t)
+		w := &pendingWorld{svc: svc, db: dbSvc, ctx: t.Context(), handler: NewHandler(svc, &config.Config{})}
+
+		const address = "PG-Pending@acme.com"
+
+		w.register(t, address, pendingPassword)
+		first := w.confirmTokens(t, address)
+		r.Len(first, 1)
+		r.Equal(http.StatusForbidden, w.login(t, strings.ToLower(address), pendingPassword).Code)
+
+		w.resend(t, address)
+		r.Len(w.confirmTokens(t, address), 1, "in cooldown right after the sign-up")
+
+		w.endCooldown(t, address)
+
+		var group sync.WaitGroup
+		for range 5 {
+			group.Go(func() { _, _ = svc.ResendConfirmation(w.ctx, address, "") })
+		}
+
+		group.Wait()
+		svc.resendWG.Wait()
+
+		tokens := w.confirmTokens(t, address)
+		r.Len(tokens, 2, "concurrent resends send one email")
+
+		_, err := svc.ConfirmRegistration(w.ctx, w.newToken(t, address, first))
+		r.NoError(err)
+		_, err = svc.ConfirmRegistration(w.ctx, first[0])
+		r.ErrorIs(err, ErrRegistrationExpired)
 	})
 
 	t.Run("wrong token and expired entry get the same generic error as unknown", func(t *testing.T) {

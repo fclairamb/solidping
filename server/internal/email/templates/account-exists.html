@@ -1,0 +1,21 @@
+{{define "subject"}}{{t "account.accountExists.subject"}}{{end}}
+{{define "preheader"}}{{t "account.accountExists.preheader"}}{{end}}
+{{template "base.html" .}}
+{{define "content"}}
+    <h1>{{t "account.accountExists.title"}}</h1>
+    <p>{{t "account.accountExists.intro"}}</p>
+    <div class="cta-wrap">{{template "button" dict "URL" .LoginURL "Label" (t "account.accountExists.cta") "Variant" "primary"}}</div>
+    {{template "fallback-link" .LoginURL}}
+    <p>{{t "account.accountExists.forgot"}} <a href="{{.ResetURL}}">{{t "account.passwordReset.cta"}}</a></p>
+    <p class="meta">{{t "account.accountExists.ignore"}}</p>
+{{end}}
+{{define "text"}}{{t "account.accountExists.title"}}
+
+{{t "account.accountExists.introText"}}
+{{.LoginURL}}
+
+{{t "account.accountExists.forgot"}}
+{{.ResetURL}}
+
+{{t "account.accountExists.ignore"}}
+{{end}}

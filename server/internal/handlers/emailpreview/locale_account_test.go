@@ -20,7 +20,7 @@ import (
 //
 //nolint:gochecknoglobals // read-only test table.
 var accountTemplates = []string{
-	"registration.html", "welcome.html", "password-reset.html", "password-reset-sso.html",
+	"registration.html", "account-exists.html", "welcome.html", "password-reset.html", "password-reset-sso.html",
 	"password-changed.html", "email-changed.html", "device-token-created.html", "passkey-added.html", "totp-enabled.html",
 	"totp-disabled.html",
 	"two-factor-required.html",
@@ -111,6 +111,60 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 			i18n.LangKorean: {
 				"SolidPing 계정 확인",
 				"이 확인 링크는 3일 후 만료됩니다.",
+			},
+		},
+		"account-exists.html": {
+			i18n.LangEnglish: {
+				"You already have a SolidPing account",
+				"If this wasn't you, you can safely ignore this email. Your account and your password have not changed.",
+			},
+			i18n.LangFrench: {
+				"Vous avez déjà un compte SolidPing",
+				"Si ce n'était pas vous, vous pouvez ignorer cet e-mail. Votre compte et votre mot de passe n'ont pas changé.",
+			},
+			i18n.LangGerman: {
+				"Sie haben bereits ein SolidPing-Konto",
+				"Wenn Sie das nicht waren, können Sie diese E-Mail einfach ignorieren.",
+			},
+			i18n.LangSpanish: {
+				"Ya tienes una cuenta de SolidPing",
+				"Si no has sido tú, puedes ignorar este correo. Tu cuenta y tu contraseña no han cambiado.",
+			},
+			i18n.LangItalian: {
+				"Hai già un account SolidPing",
+				"Se non sei stato tu, puoi ignorare questa email senza problemi.",
+			},
+			i18n.LangChinese: {
+				"你已有 SolidPing 账户",
+				"如果不是你本人操作，可以放心忽略这封邮件。你的账户和密码没有变化。",
+			},
+			i18n.LangPortugueseBR: {
+				"Você já tem uma conta SolidPing",
+				"Se não foi você, pode ignorar este e-mail com segurança. Sua conta e sua senha não mudaram.",
+			},
+			i18n.LangPortuguesePT: {
+				"Já tem uma conta SolidPing",
+				"Se não foi o próprio, pode ignorar este e-mail com segurança.",
+			},
+			i18n.LangRussian: {
+				"У вас уже есть аккаунт SolidPing",
+				"Если это были не вы, можете спокойно проигнорировать это письмо. Ваш аккаунт и пароль не изменились.",
+			},
+			i18n.LangPolish: {
+				"Masz już konto SolidPing",
+				"Jeśli to nie Ty, możesz zignorować tę wiadomość. Twoje konto i hasło nie uległy zmianie.",
+			},
+			i18n.LangJapanese: {
+				"SolidPing アカウントはすでに存在します",
+				"お心当たりがない場合は、このメールは無視してかまいません。アカウントとパスワードは変更されていません。",
+			},
+			i18n.LangKorean: {
+				"이미 SolidPing 계정이 있습니다",
+				"본인이 아니라면 이 메일은 무시하셔도 됩니다. 계정과 비밀번호는 변경되지 않았습니다.",
+			},
+			i18n.LangUkrainian: {
+				"У вас уже є акаунт SolidPing",
+				"Якщо це були не ви, можете просто проігнорувати цей лист. Ваш акаунт і пароль не змінилися.",
 			},
 		},
 		"welcome.html": {

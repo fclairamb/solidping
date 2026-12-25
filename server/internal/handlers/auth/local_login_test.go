@@ -58,6 +58,7 @@ func TestLocalLoginDisabled_EndpointsAnswer403(t *testing.T) {
 		"/auth/login":                  handler.Login,
 		"/auth/register":               handler.Register,
 		"/auth/confirm-registration":   handler.ConfirmRegistration,
+		"/auth/resend-confirmation":    handler.ResendConfirmation,
 		"/auth/request-password-reset": handler.RequestPasswordReset,
 		"/auth/reset-password":         handler.ResetPassword,
 	}
