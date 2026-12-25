@@ -930,7 +930,7 @@ func (r *CheckWorker) fetcherLoop(ctx context.Context) {
 		}
 
 		// Fetch and distribute jobs if runners are available
-		nextIn, err := r.fetchAndDistributeJobs(ctx, logger)
+		pace, err := r.fetchAndDistributeJobs(ctx, logger)
 		if err != nil {
 			if errors.Is(err, context.Canceled) {
 				return
@@ -949,18 +949,76 @@ func (r *CheckWorker) fetcherLoop(ctx context.Context) {
 			continue
 		}
 
-		// Wait for next trigger
+		r.waitForNextFetch(ctx, checkCreatedChan, pace)
+	}
+}
+
+// waitForNextFetch blocks until the fetcher has a reason to claim again, or
+// until ctx is done.
+func (r *CheckWorker) waitForNextFetch(ctx context.Context, checkCreatedChan <-chan string, pace fetchPace) {
+	// Armed before the linger: the hint counts from the claim.
+	poll := time.After(nextPollDelay(pace.nextIn, r.fallbackPoll()))
+
+	// Let the runners that finish meanwhile share the next claim.
+	if pace.linger > 0 {
 		select {
 		case <-ctx.Done():
 			return
-		case <-r.completionChan:
-			// A runner completed a job, capacity available
 		case <-checkCreatedChan:
-			// New check created, might be ready to execute
-		case <-time.After(nextPollDelay(nextIn, r.fallbackPoll())):
-			// The claim's next-eligible hint, or the fallback poll
+			// A new check does not wait for the batch
+			return
+		case <-time.After(pace.linger):
 		}
 	}
+
+	select {
+	case <-ctx.Done():
+	case <-r.completionChan:
+		// A runner completed a job, capacity available
+	case <-checkCreatedChan:
+		// New check created, might be ready to execute
+	case <-poll:
+		// The claim's next-eligible hint, or the fallback poll
+	}
+}
+
+// fetchPace is what one claim says about when to do the next one.
+type fetchPace struct {
+	// nextIn is the claim's next-eligible hint: 0 when none, or when the claim
+	// was skipped because no runner was free (a completion wakes the fetcher).
+	nextIn time.Duration
+	// linger is the minimum wait before the next claim, see claimLinger.
+	linger time.Duration
+}
+
+// maxClaimLinger bounds claimLinger. It is also the longest a job that is
+// already due, but was left out of the last claim (its lane was full), can wait
+// for a runner that just became free.
+const maxClaimLinger = time.Second
+
+// claimLinger is how long the fetcher waits before its next claim. On a busy
+// worker the pool is always full of runners holding a job until its time: they
+// finish one by one, and each used to cost a whole claim transaction for a
+// single job. When the jobs just claimed are ahead of their schedule, so are
+// the ones left behind, and there is time to wait for more runners: half the
+// lead of the most urgent job, one second at most. Nothing claimed, or a job
+// already due (the worker is late): no wait.
+func claimLinger(jobs []*models.CheckJob, now time.Time) time.Duration {
+	if len(jobs) == 0 {
+		return 0
+	}
+
+	linger := maxClaimLinger
+
+	for _, job := range jobs {
+		if job.ScheduledAt == nil {
+			return 0
+		}
+
+		linger = min(linger, job.ScheduledAt.Sub(now)/2)
+	}
+
+	return max(linger, 0)
 }
 
 // claimRetryDelay is how long the fetcher backs off after a failed claim
@@ -1079,17 +1137,15 @@ func (r *CheckWorker) advertisedBuiltinTypes() []string {
 }
 
 // fetchAndDistributeJobs claims jobs from the database and sends them to
-// runners. Returns the claim's next-eligible hint (0 when none, or when the
-// claim was skipped because no runner was free — a completion wakes the
-// fetcher in that case).
+// runners. Returns when to claim again.
 func (r *CheckWorker) fetchAndDistributeJobs(
 	ctx context.Context, logger *slog.Logger,
-) (time.Duration, error) {
+) (fetchPace, error) {
 	available := int(r.availableRunners.Load())
 
 	if available == 0 {
 		logger.DebugContext(ctx, "All runners busy, waiting for completion")
-		return 0, nil
+		return fetchPace{}, nil
 	}
 
 	// Per-lane reservation (spec 2026-07-01-03 D3): fast may fill every free
@@ -1115,7 +1171,7 @@ func (r *CheckWorker) fetchAndDistributeJobs(
 	if err != nil {
 		r.logClaimError(ctx, logger, err, time.Since(fetchStart))
 
-		return 0, err
+		return fetchPace{}, err
 	}
 	r.outage.noteRecovered(ctx, logger)
 
@@ -1132,7 +1188,7 @@ func (r *CheckWorker) fetchAndDistributeJobs(
 		case r.jobsChan <- job:
 			// Job delivered to a runner
 		case <-ctx.Done():
-			return 0, ctx.Err()
+			return fetchPace{}, ctx.Err()
 		}
 	}
 
@@ -1142,7 +1198,14 @@ func (r *CheckWorker) fetchAndDistributeJobs(
 			"available_runners", available)
 	}
 
-	return nextIn, nil
+	pace := fetchPace{nextIn: nextIn, linger: claimLinger(jobs, time.Now())}
+
+	// Runners are still free: the next job is claimed as soon as it can be.
+	if len(jobs) < available && nextIn > 0 {
+		pace.linger = min(pace.linger, nextIn)
+	}
+
+	return pace, nil
 }
 
 // recordClaimOutcome counts one claim under solidping_claim_jobs_result_total.

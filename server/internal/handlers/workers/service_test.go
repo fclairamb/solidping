@@ -79,12 +79,21 @@ func newSubmitEnv(t *testing.T) *submitEnv {
 // the environment's worker, with a known pre-run scheduling state.
 func (e *submitEnv) leasedJob(prevCost, prevDelay float64, lane uint8) *models.CheckJob {
 	e.t.Helper()
+
+	return e.leasedJobIn("eu-west-1", prevCost, prevDelay, lane)
+}
+
+// leasedJobIn is leasedJob in a region of its own: the lost-lease counter is
+// global and labeled by region, so a test that reads it shares it with every
+// parallel test of the same region.
+func (e *submitEnv) leasedJobIn(region string, prevCost, prevDelay float64, lane uint8) *models.CheckJob {
+	e.t.Helper()
 	r := require.New(e.t)
 	ctx := e.t.Context()
 
 	check := models.NewCheck(e.org.UID, "web", "http")
 	check.Config = models.JSONMap{"url": "https://example.com"}
-	check.Regions = []string{"eu-west-1"}
+	check.Regions = []string{region}
 	check.ConfirmationPeriodSeconds = 0
 	r.NoError(e.dbSvc.CreateCheck(ctx, check))
 
@@ -256,7 +265,7 @@ func TestSubmitResultCountsLostLease(t *testing.T) {
 
 	r := require.New(t)
 	e := newSubmitEnv(t)
-	job := e.leasedJob(0, 0, 1)
+	job := e.leasedJobIn("lost-lease-count", 0, 0, 1)
 
 	peer, err := e.dbSvc.RegisterOrUpdateWorker(t.Context(), models.NewWorker("ag-peer", "agent:peer"))
 	r.NoError(err)
