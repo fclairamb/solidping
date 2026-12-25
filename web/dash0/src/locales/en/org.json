@@ -476,6 +476,7 @@
       "mint": "New enrollment token",
       "delete": "Delete location",
       "slug": "Slug",
+      "slugInvalid": "The slug must be 2 to 30 characters long, start with a letter, and contain only lowercase letters, digits and hyphens.",
       "displayName": "Display name",
       "create": "Add location",
       "deleteTitle": "Delete private location?",

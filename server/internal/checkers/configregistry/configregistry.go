@@ -208,6 +208,14 @@ func IsKnownType(checkType checkerdef.CheckType) bool {
 //
 //nolint:cyclop,funlen // Registry pattern requires a growing switch
 func ValidateSpec(checkType checkerdef.CheckType, spec *checkerdef.CheckSpec) error {
+	// The rules, and the name and slug derived from the target, see the address
+	// the write paths store.
+	spec.Config = NormalizeTarget(checkType, spec.Config)
+
+	if err := rejectURLTarget(checkType, spec.Config); err != nil {
+		return err
+	}
+
 	switch checkType {
 	case checkerdef.CheckTypeHTTP:
 		return httpconfig.ValidateSpec(spec)

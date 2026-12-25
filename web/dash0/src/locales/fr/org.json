@@ -476,6 +476,7 @@
       "mint": "Nouveau jeton d'inscription",
       "delete": "Supprimer l'emplacement",
       "slug": "Slug",
+      "slugInvalid": "Le slug doit comporter de 2 à 30 caractères, commencer par une lettre et ne contenir que des lettres minuscules, des chiffres et des tirets.",
       "displayName": "Nom affiché",
       "create": "Ajouter un emplacement",
       "deleteTitle": "Supprimer l'emplacement privé ?",

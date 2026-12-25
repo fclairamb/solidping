@@ -203,9 +203,10 @@ func TestDNSBLChecker_Validate(t *testing.T) {
 		},
 		{
 			name:    "bad nameserver",
-			config:  &DNSBLConfig{Target: "1.2.3.4", Nameserver: "127.0.0.1"},
+			config:  &DNSBLConfig{Target: "1.2.3.4", Nameserver: "127.0.0.1:"},
 			wantErr: true,
-			errMsg:  "nameserver: must be in format host:port, got 127.0.0.1",
+			errMsg: "nameserver: must be a server address with an optional port, " +
+				"like 192.0.2.1 or 192.0.2.1:53, got 127.0.0.1:",
 		},
 		{
 			name:    "timeout too long",

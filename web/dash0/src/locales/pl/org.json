@@ -490,6 +490,7 @@
       "mint": "Nowy token rejestracji",
       "delete": "Usuń lokalizację",
       "slug": "Slug",
+      "slugInvalid": "Slug musi mieć od 2 do 30 znaków, zaczynać się od litery i zawierać tylko małe litery, cyfry i łączniki.",
       "displayName": "Nazwa wyświetlana",
       "create": "Dodaj lokalizację",
       "deleteTitle": "Usunąć lokalizację prywatną?",

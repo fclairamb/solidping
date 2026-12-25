@@ -20,8 +20,8 @@ func ValidateSpec(spec *checkerdef.CheckSpec) error {
 		return checkerdef.NewRequiredConfigError(KeyTarget)
 	}
 
-	if cfg.Nameserver != "" && !strings.Contains(cfg.Nameserver, ":") {
-		return checkerdef.NewConfigErrorf("nameserver", "must be in format host:port, got %s", cfg.Nameserver)
+	if err := checkerdef.ValidateNameserver(cfg.Nameserver); err != nil {
+		return err
 	}
 
 	if cfg.Timeout != 0 && (cfg.Timeout <= 0 || cfg.Timeout > MaxTimeout) {

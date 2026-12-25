@@ -41,7 +41,7 @@ var DefaultBlocklists = []string{
 type DNSBLConfig struct {
 	Target     string        `json:"target"`               // IPv4 address or hostname
 	Blocklists []string      `json:"blocklists,omitempty"` // DNS zones; defaults applied when empty
-	Nameserver string        `json:"nameserver,omitempty"` // custom resolver host:port (optional)
+	Nameserver string        `json:"nameserver,omitempty"` // custom resolver, port 53 by default (optional)
 	Timeout    time.Duration `json:"timeout,omitempty"`
 }
 
@@ -56,7 +56,7 @@ func (c *DNSBLConfig) FromMap(configMap map[string]any) error {
 
 	// Extract Nameserver (optional string)
 	if nameserver, ok := configMap["nameserver"].(string); ok {
-		c.Nameserver = nameserver
+		c.Nameserver = checkerdef.WithDefaultDNSPort(nameserver)
 	} else if configMap["nameserver"] != nil {
 		return checkerdef.NewConfigError("nameserver", "must be a string")
 	}

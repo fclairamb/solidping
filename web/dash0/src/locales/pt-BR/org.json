@@ -476,6 +476,7 @@
       "mint": "Novo token de registro",
       "delete": "Excluir local",
       "slug": "Slug",
+      "slugInvalid": "O slug deve ter de 2 a 30 caracteres, começar com uma letra e conter apenas letras minúsculas, dígitos e hifens.",
       "displayName": "Nome de exibição",
       "create": "Adicionar local",
       "deleteTitle": "Excluir local privado?",
