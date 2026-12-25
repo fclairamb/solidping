@@ -159,6 +159,24 @@ func (s *Service) MarkIncidentNotificationFailedByJob(
 	return nil
 }
 
+// CancelIncidentNotificationByUID updates the audit row identified by UID to
+// status=canceled, only while it is pending.
+func (s *Service) CancelIncidentNotificationByUID(
+	ctx context.Context, uid string, canceledAt time.Time,
+) error {
+	_, err := s.db.NewUpdate().
+		TableExpr("incident_notifications").
+		Set("status = ?", models.IncidentNotificationStatusCanceled).
+		Set("cancelled_at = ?", canceledAt). //nolint:misspell // DB column uses British English
+		Where("uid = ? AND status = ?", uid, models.IncidentNotificationStatusPending).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("cancel incident notification by uid: %w", err)
+	}
+
+	return nil
+}
+
 // CancelIncidentNotificationsForIncident bulk-cancels all pending audit rows for
 // an incident. Filters on status=pending to avoid clobbering completed rows.
 // Returns the number of rows updated.

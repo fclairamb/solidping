@@ -595,6 +595,10 @@ func (h *Handler) SwitchOrg(writer http.ResponseWriter, req *http.Request) error
 // Anti-enumeration: both org-not-found and invalid-credentials return the same error code.
 func (h *Handler) handleAuthError(writer http.ResponseWriter, request *http.Request, err error) error {
 	switch {
+	// 403 and not 401: the credentials are right, the account is not usable yet.
+	case errors.Is(err, ErrEmailNotConfirmed):
+		return h.WriteErrorErr(writer, request, http.StatusForbidden, base.ErrorCodeEmailNotConfirmed,
+			"Confirm your email address first", err)
 	// ErrUserNotFound is folded in here too: SwitchOrg can return it when the
 	// caller's own user row is gone (e.g. deleted between token issuance and
 	// this call), and the same anti-enumeration reasoning applies — don't
@@ -739,6 +743,42 @@ func (h *Handler) Register(writer http.ResponseWriter, req *http.Request) error 
 	resp, err := h.svc.Register(req.Context(), regReq)
 	if err != nil {
 		return h.handleRegistrationError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, resp)
+}
+
+// ResendConfirmation sends the confirmation email of a pending sign-up again.
+// The answer is the same whatever the address: only the caller's IP can be
+// refused.
+func (h *Handler) ResendConfirmation(writer http.ResponseWriter, req *http.Request) error {
+	if done, err := h.writeLocalLoginDisabled(writer, req); done {
+		return err
+	}
+
+	var resendReq ResendConfirmationRequest
+	if err := json.NewDecoder(req.Body).Decode(&resendReq); err != nil {
+		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgInvalidJSON},
+		})
+	}
+
+	if resendReq.Email == "" {
+		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
+			{Name: keyEmail, Message: msgEmailRequired},
+		})
+	}
+
+	resp, err := h.svc.ResendConfirmation(req.Context(), resendReq.Email, h.trustedClientIP(req))
+	if err != nil {
+		if errors.Is(err, ErrRateLimited) {
+			writer.Header().Set("Retry-After", strconv.Itoa(int(resendIPWindow.Seconds())))
+
+			return h.WriteError(writer, http.StatusTooManyRequests, base.ErrorCodeRateLimited,
+				"Too many requests from your network. Wait a minute, then try again.")
+		}
+
+		return h.WriteInternalError(writer, req, err)
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, resp)

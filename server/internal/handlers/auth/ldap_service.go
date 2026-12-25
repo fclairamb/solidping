@@ -16,7 +16,6 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
-	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
 
 // LDAP bind-authentication errors.
@@ -325,7 +324,7 @@ func (s *Service) verifyLocalPassword(ctx context.Context, user *models.User, pa
 	}
 
 	// Verify the stored hash (algorithm is read from the stored marker).
-	if !passwords.Verify(password, *user.PasswordHash) {
+	if !s.passwordMatches(password, *user.PasswordHash) {
 		return ErrInvalidCredentials
 	}
 
