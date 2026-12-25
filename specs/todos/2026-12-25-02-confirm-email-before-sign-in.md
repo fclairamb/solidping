@@ -40,7 +40,7 @@ Checking the password does not prevent this, since the attacker chose it. So a s
 
 - A new API endpoint (resend), a new error code and an OpenAPI change.
 - Correctness hinges on authentication and anti-enumeration.
-- A product decision the issue did not settle (see Open questions).
+- A product decision the issue did not settle (see Resolved open questions).
 - Well over 4 files and 150 lines.
 
 ## Proposal
@@ -49,7 +49,7 @@ Checking the password does not prevent this, since the attacker chose it. So a s
 
 1. One helper builds the pending key from the lowercased address. Use it in `Register`, `ConfirmRegistration` and the new code, and lowercase the address in `registrationIPKey` too. `ConfirmRegistration` falls back to the address as written in the token entry, so links already sent for a mixed-case address keep working. Keep the address as typed in the entry's `email` value.
 2. For a taken address, `Register` follows the same path as for a new one: hash the submitted password (this replaces `registerAntiEnumFiller`), write the pending entry and its per-IP slot. It writes **no** `registration_token:` entry, so this pending sign-up can never be confirmed. `ConfirmRegistration` keeps its `ErrEmailAlreadyTaken` check.
-3. The email sent for a taken address is a new template, "You already have an account", linking to sign-in and to password reset, with no token (open question 1). It is written in the account's own language (`recipient.ForUser`), never in the locale the request sent. Its enqueue happens where the confirmation email's does.
+3. The email sent for a taken address is a new template, "You already have an account", linking to sign-in and to password reset, with no token (resolved question 1). It is written in the account's own language (`recipient.ForUser`), never in the locale the request sent. Its enqueue happens where the confirmation email's does.
 4. A pending entry never authenticates anybody. It can only change which refusal is returned.
 
 ### 2. Sign-in (`service.go`, `handler.go`, `../base/base.go`)
@@ -114,13 +114,10 @@ Frontend:
 
 - Other clients of `POST /auth/login` (the CLI in `server/pkg/cli`, the mobile app) handle a 403 with an unknown code by showing its message.
 
-## Open questions
+## Resolved open questions
 
-1. **What happens when someone signs up with an address that already has an account?** Something must change there, or the new sign-in message reveals which addresses have accounts (see "The trap").
-   - **Recommended:** store an unconfirmable pending entry, and email "You already have an account" with links to sign in or reset the password. Outsiders see no difference, and the owner who forgot they had an account gets a way out. Trade-off: such an address now gets an email where it got none, under the same limits as any sign-up.
-   - Alternative: the entry without the email. Smaller, but that owner is told to confirm an email that never comes.
-   - Alternative: drop the server-side message, and have the browser that signed up remember the address and show the hint itself. Nothing to leak, but no help from another device, and not what the issue asks.
-2. **Should resending require the password as well?** **Recommended:** no, the address alone, as for a password reset. The per-address limits bound the abuse, and `Register` already lets anyone trigger this email.
+1. **What happens when someone signs up with an address that already has an account?** Store an unconfirmable pending entry, and email "You already have an account" with links to sign in or reset the password, under the same limits as any sign-up. (autopilot: recommended answer)
+2. **Should resending require the password as well?** No: the address alone, as for a password reset. The per-address limits bound the abuse. (autopilot: recommended answer)
 
 ## Closing the issue
 
