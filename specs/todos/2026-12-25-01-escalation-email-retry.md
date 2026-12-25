@@ -58,7 +58,7 @@ All paths are under `server/internal/`.
    `sendEscalationEmail` that builds the view model, formats and calls `EmailSender.Send` into one
    function returning the message ID and the error. Same template, `ThreadID`, `SupportReplyable`,
    branding and language as today.
-3. **First attempt stays in the step** (open question 1). On error:
+3. **First attempt stays in the step** (resolved question 1). On error:
    - Temporary (`ErrSendDeferred`, `isNetworkError` or `IsRetryableSendError`; put this test in one
      helper shared with `sendFailure`): create the `escalation_email` job, scheduled after
      `jobsvc.Jitter(jobsvc.EmailRetryPolicy.Delay(0))`, leave the audit row `pending`, log at WARN
@@ -87,7 +87,7 @@ All paths are under `server/internal/`.
 7. **`pageAllAdmins`:** count the admin members found, separately from the pages produced. Write
    `no_admins` only when that count is 0. Admins found and every send failed: no extra row. Admins
    found but nothing attempted (no address, every route off, or the severity excludes their
-   channels): `skipped` with the reason `admins_unreachable` (open question 2). To tell the two
+   channels): `skipped` with the reason `admins_unreachable` (resolved question 2). To tell the two
    apart, make the paging helpers report attempts, or check for rows of this step, cycle and source.
    The dashboard shows an unknown reason as plain words, so no UI change is needed.
 8. **Docs:** in `web/docs/docs/configuration/notifications.md`, next to "An email that fails with a
@@ -128,16 +128,13 @@ placeholders.
 - That a snooze ending before the retry was due leaves the row `cancelled` and the page unsent, while
   the later escalation steps still run.
 
-## Open questions
+## Resolved open questions
 
-1. **Does the first attempt stay in the step, or does every escalation email become a job?**
-   Recommended: it stays in the step, and only a temporary failure creates a job. The page still
-   leaves at once, and a permanently refused address still triggers the fallback to the account
-   address, which a job that fails later could not do. The trade-off is two callers of the same send
-   function, and one more attempt than the usual budget.
-2. **What does the audit say when admins exist but nothing could be attempted?** Recommended: a
-   `skipped` row with `admins_unreachable`. Without any row, the incident would not show that the
-   step paged nobody. The trade-off is a new reason value for API clients.
+1. **First attempt.** Keep it in the step; only a temporary failure creates an `escalation_email`
+   job. The page still leaves at once, and a permanently refused address still triggers the
+   fallback to the account address. (recommended answer)
+2. **Admins exist but nothing could be attempted.** Write a `skipped` row with the reason
+   `admins_unreachable`. (recommended answer)
 
 ## Closing the issue
 
