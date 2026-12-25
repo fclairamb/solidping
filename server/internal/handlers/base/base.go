@@ -176,6 +176,10 @@ const (
 	// sign-up, password reset or password change while local login is
 	// switched off (auth.local_login.enabled=false, spec 2026-11-21-02).
 	ErrorCodeLocalLoginDisabled ErrorCode = "LOCAL_LOGIN_DISABLED"
+	// ErrorCodeEmailNotConfirmed accompanies the 403 of a password login whose
+	// address and password are those of a sign-up still waiting for its email
+	// confirmation (spec 2026-12-25-02).
+	ErrorCodeEmailNotConfirmed ErrorCode = "EMAIL_NOT_CONFIRMED"
 	// ErrorCodePATForbidden accompanies the 403 a personal access token gets
 	// for anything outside its org binding (spec 2026-10-28-01): opening a
 	// session, approving a device grant, or changing a sign-in factor. The

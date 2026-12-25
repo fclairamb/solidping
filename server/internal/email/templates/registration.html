@@ -6,12 +6,12 @@
     <p>{{t "account.registration.intro"}}</p>
     <div class="cta-wrap">{{template "button" dict "URL" .ConfirmURL "Label" (t "account.registration.cta") "Variant" "success"}}</div>
     {{template "fallback-link" .ConfirmURL}}
-    <p class="meta">{{t "account.registration.expiry" "expiresIn" (tn "account.duration.days" 3)}}</p>
+    <p class="meta">{{t "account.registration.expiry" "expiresIn" (or .ExpiresIn (tn "account.duration.days" 3))}}</p>
 {{end}}
 {{define "text"}}{{t "account.registration.title"}}
 
 {{t "account.registration.introText"}}
 {{.ConfirmURL}}
 
-{{t "account.registration.expiry" "expiresIn" (tn "account.duration.days" 3)}}
+{{t "account.registration.expiry" "expiresIn" (or .ExpiresIn (tn "account.duration.days" 3))}}
 {{end}}

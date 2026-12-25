@@ -336,6 +336,12 @@ func (c *SolidPingClient) Login(ctx context.Context, org string, identifier, pas
 			return nil, fmt.Errorf("%w: %s", ErrAuthenticationFailed, derefString(&resp.JSON401.Title, "Invalid credentials"))
 		}
 
+		// EMAIL_NOT_CONFIRMED, LOCAL_LOGIN_DISABLED: only the server's message
+		// tells what to do.
+		if resp.JSON403 != nil {
+			return nil, fmt.Errorf("%w: %s", ErrAuthenticationFailed, derefString(&resp.JSON403.Title, "Forbidden"))
+		}
+
 		return nil, fmt.Errorf("%w: %d", ErrUnexpectedStatus, resp.StatusCode())
 	}
 

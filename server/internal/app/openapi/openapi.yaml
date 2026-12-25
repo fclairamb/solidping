@@ -1306,7 +1306,15 @@ paths:
               $ref: "#/components/schemas/LoginRequest"
       responses:
         "403":
-          description: Local password login is switched off (`auth.local_login.enabled`), code `LOCAL_LOGIN_DISABLED`.
+          description: >-
+            `EMAIL_NOT_CONFIRMED`: the address and password are those of a
+            sign-up still waiting for its email confirmation.
+            `LOCAL_LOGIN_DISABLED`: local password login is switched off
+            (`auth.local_login.enabled`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "200":
           description: Login successful
           content:
@@ -1766,6 +1774,8 @@ paths:
         minute (`429` with `Retry-After`) and have at most that many sign-ups
         waiting for confirmation from the last 24 hours (`429`). A refused
         request sends nothing. Confirming a registration frees its slot.
+        An address that already has an account gets the same answer, and an
+        email saying so instead of a confirmation link.
       requestBody:
         required: true
         content:
@@ -1782,6 +1792,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
         "400":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/v1/auth/resend-confirmation:
+    post:
+      tags: [Authentication]
+      summary: Send the confirmation email of a pending sign-up again
+      operationId: resendConfirmation
+      description: |
+        Always answers `200` with the same body, so it does not tell which
+        addresses have a pending sign-up or an account. The links already sent
+        keep working. An address gets at most one email a minute, the sign-up's
+        included, and 5 in 24 hours: over that the answer is the same and
+        nothing is sent. A client IP gets 5 requests a minute, then `429` with
+        `Retry-After`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendConfirmationRequest"
+      responses:
+        "403":
+          description: Local password login is switched off (`auth.local_login.enabled`), code `LOCAL_LOGIN_DISABLED`.
+        "200":
+          description: Request accepted (same answer whatever the address, anti-enumeration)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "422":
           $ref: "#/components/responses/ValidationError"
         "429":
           $ref: "#/components/responses/TooManyRequests"
@@ -15865,6 +15907,8 @@ components:
             - INVALID_TOKEN
             - INVALID_ORG
             - INVALID_CREDENTIALS
+            - EMAIL_NOT_CONFIRMED
+            - LOCAL_LOGIN_DISABLED
             - CHECK_HAS_ACTIVE_INCIDENTS
             - INVITE_LOGIN_REQUIRED
             - INVITE_EMAIL_MISMATCH
@@ -17596,6 +17640,14 @@ components:
         token:
           type: string
           description: Registration confirmation token from the emailed link
+
+    ResendConfirmationRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
 
     RequestPasswordResetRequest:
       type: object

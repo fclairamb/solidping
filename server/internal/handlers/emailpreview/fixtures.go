@@ -78,6 +78,7 @@ var fixtureBuilders = map[string]func(i18n.Locale) map[string]any{
 	"status-subscriber-confirm.html":   statusSubscriberConfirmFixture,
 	"status-subscriber-update.html":    statusSubscriberUpdateFixture,
 	"registration.html":                registrationFixture,
+	"account-exists.html":              accountExistsFixture,
 	"password-reset.html":              passwordResetFixture,
 	"password-reset-sso.html":          passwordResetSSOFixture,
 	"invitation.html":                  invitationFixture,
