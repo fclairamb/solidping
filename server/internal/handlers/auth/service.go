@@ -4733,6 +4733,11 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		}
 	}
 
+	alreadyMember, err := s.checkInviteSeat(ctx, user, matchedOrg.UID)
+	if err != nil {
+		return nil, err
+	}
+
 	now := time.Now()
 
 	if user == nil {
@@ -4757,19 +4762,10 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		}
 	}
 
-	// Check existing membership
-	_, err = s.db.GetMemberByUserAndOrg(ctx, user.UID, matchedOrg.UID)
-	if err == nil {
-		// Already a member, just clean up and login
+	if alreadyMember {
+		// Just clean up and login
 		_ = s.deleteInvite(ctx, matchedOrg.UID, matchedEntry.Key)
 	} else {
-		// Enforce the MaxUsers cap before adding this member. Invitation
-		// acceptance is a membership-creation path, so it must honor the
-		// same seat limit as the SSO join paths.
-		if slotErr := s.CheckMembershipSlot(ctx, matchedOrg.UID); slotErr != nil {
-			return nil, slotErr
-		}
-
 		// Create membership
 		role := models.MemberRole(inviteRole)
 		member := models.NewOrganizationMember(matchedOrg.UID, user.UID, role)
@@ -4857,6 +4853,19 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		Organization:  newOrganizationInfo(matchedOrg),
 		Organizations: orgSummaries,
 	}, nil
+}
+
+// checkInviteSeat enforces the org's MaxUsers cap on an invitation, before
+// anything is written. It reports whether invitee (nil when they have no
+// account yet) is already a member: a member takes no new seat.
+func (s *Service) checkInviteSeat(ctx context.Context, invitee *models.User, orgUID string) (bool, error) {
+	if invitee != nil {
+		if _, err := s.db.GetMemberByUserAndOrg(ctx, invitee.UID, orgUID); err == nil {
+			return true, nil
+		}
+	}
+
+	return false, s.CheckMembershipSlot(ctx, orgUID)
 }
 
 // checkInviteCaller decides who may accept an invitation. invitee is the
