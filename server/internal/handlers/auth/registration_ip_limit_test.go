@@ -135,13 +135,13 @@ func TestRegisterOncePerMinutePerIP(t *testing.T) {
 }
 
 // An IP over a limit gets the same refusal for an address that already has an
-// account, and a taken address spends the minute like a real sign-up, so
+// account, and a taken address spends the minute and a slot like a real sign-up, so
 // neither limit is an oracle for which addresses are taken.
 func TestRegisterPerIPLimitsHideTakenEmails(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	svc, dbSvc, ctx := setupRegistrationLimitService(t, 1)
+	svc, dbSvc, ctx := setupRegistrationLimitService(t, 2)
 
 	const takenEmail = "taken@acme.com"
 
@@ -151,12 +151,12 @@ func TestRegisterPerIPLimitsHideTakenEmails(t *testing.T) {
 	user.PasswordHash = &hash
 	r.NoError(dbSvc.CreateUser(ctx, user))
 
-	// A taken address answers like a success, spends the minute but no slot.
+	// A taken address answers like a success, spends the minute and a slot.
 	r.NoError(registerFromIP(ctx, svc, takenEmail, limitTestIP))
 	r.ErrorIs(registerFromIP(ctx, svc, "free@acme.com", limitTestIP), ErrRegistrationTooSoon)
 	r.NoError(registerAMinuteLater(ctx, svc, "first@acme.com", limitTestIP))
 
-	r.ErrorIs(registerAMinuteLater(ctx, svc, takenEmail, limitTestIP), ErrTooManyPendingRegistrations)
+	r.NoError(registerAMinuteLater(ctx, svc, takenEmail, limitTestIP), "its own entry does not count against it")
 	r.ErrorIs(registerAMinuteLater(ctx, svc, "free@acme.com", limitTestIP), ErrTooManyPendingRegistrations)
 }
 

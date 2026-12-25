@@ -1,5 +1,7 @@
 {
   "duration": {
+    "minutes_one": "{count} 分钟",
+    "minutes_other": "{count} 分钟",
     "hours_one": "{count} 小时",
     "hours_other": "{count} 小时",
     "days_one": "{count} 天",
@@ -13,6 +15,16 @@
     "introText": "就快完成了。确认你的 SolidPing 账户以完成设置：",
     "cta": "确认账户",
     "expiry": "此确认链接将在 {expiresIn} 后过期。如果你没有注册 SolidPing，可以放心忽略这封邮件。"
+  },
+  "accountExists": {
+    "subject": "你已有 SolidPing 账户",
+    "preheader": "请直接登录；如果你忘记了密码，也可以重置密码。",
+    "title": "你已有账户",
+    "intro": "有人（很可能是你）尝试用此邮箱地址注册 SolidPing。该地址已有账户，因此没有创建任何内容。请直接登录。",
+    "introText": "有人（很可能是你）尝试用此邮箱地址注册 SolidPing。该地址已有账户，因此没有创建任何内容。请在此登录：",
+    "cta": "登录",
+    "forgot": "忘记密码？",
+    "ignore": "如果不是你本人操作，可以放心忽略这封邮件。你的账户和密码没有变化。"
   },
   "welcome": {
     "title": "欢迎使用 SolidPing",

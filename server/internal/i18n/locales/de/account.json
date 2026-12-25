@@ -1,5 +1,7 @@
 {
   "duration": {
+    "minutes_one": "{count} Minute",
+    "minutes_other": "{count} Minuten",
     "hours_one": "{count} Stunde",
     "hours_other": "{count} Stunden",
     "days_one": "{count} Tag",
@@ -13,6 +15,16 @@
     "introText": "Fast geschafft. Bestätigen Sie Ihr SolidPing-Konto, um die Einrichtung abzuschließen:",
     "cta": "Konto bestätigen",
     "expiry": "Dieser Bestätigungslink läuft in {expiresIn} ab. Wenn Sie sich nicht bei SolidPing registriert haben, können Sie diese E-Mail einfach ignorieren."
+  },
+  "accountExists": {
+    "subject": "Sie haben bereits ein SolidPing-Konto",
+    "preheader": "Melden Sie sich an oder setzen Sie Ihr Passwort zurück, falls Sie es vergessen haben.",
+    "title": "Sie haben bereits ein Konto",
+    "intro": "Jemand, wahrscheinlich Sie, hat versucht, sich mit dieser E-Mail-Adresse bei SolidPing zu registrieren. Für sie besteht bereits ein Konto, daher wurde nichts erstellt. Melden Sie sich stattdessen an.",
+    "introText": "Jemand, wahrscheinlich Sie, hat versucht, sich mit dieser E-Mail-Adresse bei SolidPing zu registrieren. Für sie besteht bereits ein Konto, daher wurde nichts erstellt. Melden Sie sich stattdessen hier an:",
+    "cta": "Anmelden",
+    "forgot": "Passwort vergessen?",
+    "ignore": "Wenn Sie das nicht waren, können Sie diese E-Mail einfach ignorieren. Ihr Konto und Ihr Passwort sind unverändert."
   },
   "welcome": {
     "title": "Willkommen bei SolidPing",

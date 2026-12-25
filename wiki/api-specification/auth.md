@@ -9,7 +9,8 @@ the external identity providers (OAuth, OIDC, SAML).
 Password login. Returns access token, refresh token, and user info. Body accepts optional `org` field.
 - `email` is an email address or a username (issue #1751). The email always wins; a username matches in any case, with surrounding spaces ignored.
 - An account matched by email with a local password never reaches LDAP. One matched by username does, after a wrong local password. A passwordless account matched by username is searched in the directory by what was typed, then by its email if no entry was found.
-- Every refusal is the same 401 `INVALID_CREDENTIALS`, after one password hash whoever the identifier names.
+- Every refusal is the same 401 `INVALID_CREDENTIALS`, after two password hashes whoever the identifier names, with one exception:
+- 403 `EMAIL_NOT_CONFIRMED` when the address has a sign-up waiting for its email confirmation **and** the password is the one of that sign-up (spec 2026-12-25-02). It is only checked once the local password and LDAP have refused, and it never signs anybody in. The audit log keeps the reason `invalid_credentials`: an org's admins must not learn that an address has a pending sign-up.
 
 ### POST /api/v1/auth/refresh
 Refresh an expired access token using a refresh token.
@@ -29,13 +30,19 @@ language and IANA zone. They become the account's starting `preferences` at
 confirmation. Lenient: `fr-FR` is stored as `fr`, an unsupported language or an
 unknown zone is dropped, never a `400`.
 
-**Anti-enumeration (spec 2026-09-25-30):** always answers `200` with the same
-`{ message }` body whether or not the email is already registered. An
-already-registered email creates no pending registration and sends no email —
-this is a deliberate no-op, not a bug — so this endpoint can no longer be used
-to test whether an email has an account. Callers must not key on a distinct
-"email already taken" error; there isn't one here anymore (contrast with
-`request-password-reset` below, which was already uniform-success).
+**Anti-enumeration (specs 2026-09-25-30 and 2026-12-25-02):** always answers
+`200` with the same `{ message }` body whether or not the email is already
+registered, so callers must not key on a distinct "email already taken" error.
+An already-registered email leaves a pending entry like any other, with the
+submitted password but no confirmation token: nothing can ever confirm it.
+Without that entry, signing up at an address and then signing in with the chosen
+password would tell whether it has an account (`EMAIL_NOT_CONFIRMED` for a free
+address, `INVALID_CREDENTIALS` for a taken one). The owner gets the "You already
+have an account" email (`account-exists.html`, in the account's language), with
+links to sign in and to reset the password, instead of a confirmation link.
+
+Pending entries are keyed by the lowercased address
+(`email_registration:<address>`) and live 3 days.
 
 **Per-IP limits:** both are on when `auth.registration_max_pending_per_ip` is above
 0 (default 10 in SaaS mode, 0 otherwise; off in test run mode unless
@@ -50,8 +57,23 @@ trusted-proxy rules of `server.rate_limiting.trusted_proxies`.
   an address that is already pending rewrites its entry and is not counted
   against itself.
 - Nothing is stored or sent on a refusal. Both checks run before the taken-email
-  branch, and a taken email spends the minute like a real sign-up, so neither
-  can tell which addresses have an account.
+  branch, and a taken email spends the minute and a slot like a real sign-up, so
+  neither can tell which addresses have an account.
+
+### POST /api/v1/auth/resend-confirmation
+Send the email of a pending sign-up again (spec 2026-12-25-02). Body: `{ email }`.
+- `422` for a missing email; otherwise always `200` with the same `{ message }`,
+  whether the address has a pending sign-up, an account, neither, or is
+  malformed. Everything that depends on the address runs after the response.
+- A pending sign-up gets a new confirmation link, in the language it was made
+  in. The new link expires with the pending sign-up, and the links already sent
+  keep working until one is used or a new sign-up is made for the address. A
+  sign-up made at an address with an account gets the "You already have an
+  account" email again.
+- Per address: one email a minute, the sign-up's included, and 5 resends in 24
+  hours. Over that the answer is still `200`, and nothing is sent.
+- Per client IP (trusted-proxy rules): 5 requests a minute, then
+  `429 RATE_LIMITED` with `Retry-After: 60`.
 
 ### POST /api/v1/auth/confirm-registration
 Confirm a registration via email token. Returns access token.
@@ -84,7 +106,7 @@ List enabled authentication providers (password, OAuth providers). Auth: public
 - `localLogin` (bool) is false while local password login is switched off (`auth.local_login.enabled`, spec 2026-11-21-02): the login page then hides the email/password form, the forgot-password and sign-up links. `registrationEnabled` is false too.
 
 ### Local login switch
-While `auth.local_login.enabled` (env `SP_LOCAL_LOGIN_ENABLED`) is false, `POST /auth/login` (password and LDAP), `/register`, `/confirm-registration`, `/request-password-reset`, `/reset-password` and `/change-password` answer 403 `LOCAL_LOGIN_DISABLED`, and so does `/accept-invite` when it would create or use a password. The routes stay mounted and the value is read per request, so a DB toggle needs no restart. Passkeys, the OAuth/OIDC/SAML providers, API tokens, the device flow and the MCP OAuth server keep working. With no SSO provider configured and enabled, local login stays on (fail open, warning at boot) and `PUT /api/v1/system/parameters/auth.local_login.enabled` with `false` answers 400.
+While `auth.local_login.enabled` (env `SP_LOCAL_LOGIN_ENABLED`) is false, `POST /auth/login` (password and LDAP), `/register`, `/resend-confirmation`, `/confirm-registration`, `/request-password-reset`, `/reset-password` and `/change-password` answer 403 `LOCAL_LOGIN_DISABLED`, and so does `/accept-invite` when it would create or use a password. The routes stay mounted and the value is read per request, so a DB toggle needs no restart. Passkeys, the OAuth/OIDC/SAML providers, API tokens, the device flow and the MCP OAuth server keep working. With no SSO provider configured and enabled, local login stays on (fail open, warning at boot) and `PUT /api/v1/system/parameters/auth.local_login.enabled` with `false` answers 400.
 
 ## Authenticated
 

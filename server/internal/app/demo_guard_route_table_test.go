@@ -211,6 +211,7 @@ var demoUnauthenticatedRoutes = map[string]string{
 	// authenticated, so requiring authentication would be circular.
 	"POST /api/v1/auth/login":                  "login itself — the demo's front door",
 	"POST /api/v1/auth/register":               "self-service registration",
+	"POST /api/v1/auth/resend-confirmation":    "anonymous by definition",
 	"POST /api/v1/auth/confirm-registration":   "consumes an emailed registration token",
 	"POST /api/v1/auth/accept-invite":          "consumes an emailed invitation token",
 	"POST /api/v1/auth/refresh":                "presents a refresh token, not an access token",

@@ -10,6 +10,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/i18n"
 )
 
+// keyResetURL is the template key of a link to set a new password.
+const keyResetURL = "ResetURL"
+
 // fixtureChangedAt is when the security notices say the password or address
 // changed: a time, like the one production passes, so the preview shows the
 // reader's date format. This year's, so the preview never shows a year.
@@ -17,9 +20,19 @@ func fixtureChangedAt() time.Time {
 	return time.Date(time.Now().Year(), time.July, 5, 10, 0, 0, 0, time.UTC)
 }
 
-func registrationFixture(_ i18n.Locale) map[string]any {
+func registrationFixture(loc i18n.Locale) map[string]any {
 	return map[string]any{
 		"ConfirmURL": "https://solidping.example/api/v1/auth/confirm?token=preview-token",
+		"ExpiresIn":  loc.Tn("account.duration.days", 3),
+	}
+}
+
+// accountExistsFixture previews the email a sign-up sends to an address that
+// already has an account (spec 2026-12-25-02).
+func accountExistsFixture(_ i18n.Locale) map[string]any {
+	return map[string]any{
+		"LoginURL":  fixtureDashboardURL + "/login",
+		keyResetURL: fixtureDashboardURL + "/forgot-password",
 	}
 }
 
@@ -31,7 +44,7 @@ func welcomeFixture(_ i18n.Locale) map[string]any {
 
 func passwordResetFixture(_ i18n.Locale) map[string]any {
 	return map[string]any{
-		"ResetURL": fixtureDashboardURL + "/reset-password?token=preview-token",
+		keyResetURL: fixtureDashboardURL + "/reset-password?token=preview-token",
 	}
 }
 
@@ -41,7 +54,7 @@ func passwordResetFixture(_ i18n.Locale) map[string]any {
 // the reader's language like production does.
 func passwordResetSSOFixture(loc i18n.Locale) map[string]any {
 	return map[string]any{
-		"ResetURL":  fixtureDashboardURL + "/reset-password?token=preview-token",
+		keyResetURL: fixtureDashboardURL + "/reset-password?token=preview-token",
 		"Providers": loc.ListOr([]string{"GitHub", "Google"}),
 	}
 }
