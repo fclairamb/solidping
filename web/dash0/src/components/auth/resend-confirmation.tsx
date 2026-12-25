@@ -83,7 +83,7 @@ export function ResendConfirmation({ email, justSent = false, className }: Resen
       {/* Always mounted: a live region added with its text may not be read. */}
       <p
         role="status"
-        className={cn("break-words text-sm empty:hidden", resend.isError ? "text-destructive" : "text-muted-foreground")}
+        className={cn("break-words text-sm", resend.isError ? "text-destructive" : "text-muted-foreground")}
         data-testid="resend-confirmation-status"
       >
         {resend.isSuccess && t("confirmEmail.sent", { email })}
