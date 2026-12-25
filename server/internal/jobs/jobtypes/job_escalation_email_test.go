@@ -426,6 +426,46 @@ func TestEscalationEmail_HandledIncidentDropsTheRetry(t *testing.T) {
 	}
 }
 
+// Paging suppressed on an open incident: the retry closes its own row only. A
+// pending row backed by a notification job is still delivered and recorded.
+func TestEscalationEmail_SuppressedPagingKeepsOtherPendingRows(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	e := newEscEnv(t, errRateLimited, nil)
+	job := e.queueOne(t)
+	ownUID := e.rows(t)[0].UID
+
+	jobUID := "33333333-3333-4333-8333-333333333333"
+	other := models.NewIncidentNotificationForJob(
+		e.org.UID, e.incident.UID, "incident.created",
+		models.IncidentNotificationSourceCheckConnection,
+		"conn-1", jobUID, "webhook", nil, nil)
+	// No integration row in this harness.
+	other.ConnectionUID = nil
+	r.NoError(e.db.CreateIncidentNotification(ctx, other))
+
+	suppressed := true
+	r.NoError(e.db.UpdateIncident(ctx, e.incident.UID, &models.IncidentUpdate{PagingSuppressed: &suppressed}))
+
+	r.NoError(e.runJob(t, job))
+	r.Equal(1, e.sender.calls(), "nothing sent")
+
+	status := func(uid string) string {
+		row, err := e.db.GetIncidentNotification(ctx, e.org.UID, e.incident.UID, uid)
+		r.NoError(err)
+
+		return row.Status
+	}
+
+	r.Equal(models.IncidentNotificationStatusCanceled, status(ownUID))
+	r.Equal(models.IncidentNotificationStatusPending, status(other.UID))
+
+	r.NoError(e.db.MarkIncidentNotificationSentByJob(ctx, jobUID, time.Now(), "msg-1", nil))
+	r.Equal(models.IncidentNotificationStatusSent, status(other.UID))
+}
+
 // A snooze that ends before the retry is due: the sweep (bounded by the snooze
 // end) leaves the later job, but closed its audit row, so nothing is sent.
 func TestEscalationEmail_ShortSnoozeLeavesTheRowCancelled(t *testing.T) {
@@ -672,8 +712,8 @@ func (auditWritesFail) MarkIncidentNotificationFailedByUID(context.Context, stri
 	return errJobTableDown
 }
 
-func (auditWritesFail) CancelIncidentNotificationsForIncident(context.Context, string, time.Time) (int64, error) {
-	return 0, errJobTableDown
+func (auditWritesFail) CancelIncidentNotificationByUID(context.Context, string, time.Time) error {
+	return errJobTableDown
 }
 
 func TestEscalationEmail_AuditWriteErrors(t *testing.T) {

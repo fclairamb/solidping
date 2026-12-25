@@ -124,11 +124,14 @@ func (r *EscalationEmailJobRun) Run(ctx context.Context, jctx *jobdef.JobContext
 	pending := row.Status == models.IncidentNotificationStatusPending
 
 	if !incidentNeedsPaging(incident, jctx.ClockNow()) {
-		// The cancel sweep may have run before this retry clone existed.
+		// The cancel sweep may have run before this retry clone existed. Only
+		// this job's row is closed: the incident's other pending rows may belong
+		// to notification jobs that will still deliver (paging suppressed on an
+		// open incident, ack or resolve notices queued after the sweep).
 		if pending {
-			if _, cancelErr := jctx.DBService.CancelIncidentNotificationsForIncident(
-				ctx, incident.UID, jctx.ClockNow()); cancelErr != nil {
-				return r.retry(ctx, jctx, log, fmt.Errorf("cancel audit rows: %w", cancelErr))
+			if cancelErr := jctx.DBService.CancelIncidentNotificationByUID(
+				ctx, r.config.NotificationUID, jctx.ClockNow()); cancelErr != nil {
+				return r.retry(ctx, jctx, log, fmt.Errorf("cancel audit row: %w", cancelErr))
 			}
 		}
 

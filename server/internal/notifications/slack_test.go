@@ -2288,6 +2288,12 @@ func (m *mockDBService) CancelIncidentNotificationsForIncident(
 	return 0, nil
 }
 
+func (m *mockDBService) CancelIncidentNotificationByUID(
+	_ context.Context, _ string, _ time.Time,
+) error {
+	return nil
+}
+
 func (m *mockDBService) UpdateIncidentNotificationDeliveryByMessageID(
 	_ context.Context, _, _ string, _ *models.DeliveryDetails,
 ) error {

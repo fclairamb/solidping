@@ -73,8 +73,12 @@ All paths are under `server/internal/`.
    - Load the incident. If `incidentNeedsPaging` is false, or the audit row is no longer `pending`,
      do not send: end successfully with an output that says why. Use the services clock, as the
      step does. If the row is still `pending`, close it as `cancelled` with
-     `CancelIncidentNotificationsForIncident`, the call the cancel sweep already makes. This covers
-     a retry clone created just after that sweep. A deleted incident is a permanent error.
+     `CancelIncidentNotificationByUID`, which touches only the job's own row. This covers a retry
+     clone created just after the cancel sweep. It does not cancel the incident's other pending rows:
+     they may belong to notification jobs that will still deliver (paging suppressed on an open
+     incident, acknowledged or resolved notices queued after the sweep), and
+     `MarkIncidentNotificationSentByJob` only updates pending rows, so the audit would stay wrong.
+     A deleted incident is a permanent error.
    - Success: `MarkIncidentNotificationSentByUID`, so the acknowledged and resolved notices, which
      read `sent` rows, reach this person.
    - Temporary error: leave the row `pending` while retries remain and return a retryable error.
