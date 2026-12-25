@@ -443,6 +443,12 @@ func TestEscalationEmail_ShortSnoozeLeavesTheRowCancelled(t *testing.T) {
 	r.NoError(e.runJob(t, job))
 	r.Equal(1, e.sender.calls())
 	r.Equal(models.IncidentNotificationStatusCanceled, e.rows(t)[0].Status)
+
+	// The snooze is over: a later step of the policy still pages.
+	ended := time.Now().Add(-time.Second)
+	r.NoError(e.db.UpdateIncident(t.Context(), e.incident.UID, &models.IncidentUpdate{SnoozedUntil: &ended}))
+	e.runStep(t, userTargetOf(e.user(t, "next@acme.com")))
+	r.Equal(2, e.sender.calls())
 }
 
 // Every attempt fails (a transient reply, or a misconfigured relay): the row
