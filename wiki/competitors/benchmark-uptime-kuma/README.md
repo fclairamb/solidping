@@ -68,6 +68,11 @@ go run ./cmd/comparebench -h                         # from server/: every optio
 It needs Docker and writes `bench-results/<label>.json` and `.md` after each run. `-render a.json,b.json`
 merges several benches into one set of tables.
 
+It uses the engine of the current docker context (or `DOCKER_HOST`), and stops before the warm-up when that engine
+does not report the anonymous memory or ignores `-cpuset`. On macOS, OrbStack passes; Kiri 0.2.1 does neither.
+There, the containers run in a Linux VM: `-cpuset` pins its virtual CPUs, and macOS still picks the performance or
+efficiency cores behind them. Say so next to the numbers.
+
 Defaults and their reasons:
 
 - **Interval 60 s**: the default of both tools. The window must be a whole number of intervals, otherwise

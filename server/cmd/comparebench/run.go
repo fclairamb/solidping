@@ -12,8 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moby/moby/client"
-
 	"github.com/fclairamb/solidping/server/internal/db/sqlitedriver"
 )
 
@@ -48,7 +46,7 @@ type runResult struct {
 	Monitors   int       `json:"monitors"`
 	Repetition int       `json:"repetition"`
 	StartedAt  time.Time `json:"startedAt"`
-	// LoadAverage of the host just before the run, empty outside Linux.
+	// LoadAverage of the host just before the run, empty when unknown.
 	LoadAverage   string  `json:"loadAverage,omitempty"`
 	WindowSeconds float64 `json:"windowSeconds"`
 
@@ -105,10 +103,10 @@ type runner struct {
 	scratch string
 }
 
-func newRunner(cfg *settings, img *images, scratch string) (*runner, error) {
-	api, err := client.New(client.FromEnv)
+func newRunner(ctx context.Context, cfg *settings, img *images, scratch string) (*runner, error) {
+	api, err := newEngineClient(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("docker client: %w", err)
+		return nil, err
 	}
 
 	return &runner{settings: *cfg, images: *img, sampler: &sampler{api: api}, scratch: scratch}, nil
@@ -135,7 +133,7 @@ func (r *runner) run(ctx context.Context, stk *stack, monitors, repetition int) 
 	result := &runResult{
 		Stack: stk.Name, Image: stk.appImage(&r.images), DBImage: stk.dbImage(&r.images),
 		Monitors: monitors, Repetition: repetition, StartedAt: time.Now(),
-		LoadAverage: loadAverage(),
+		LoadAverage: loadAverage(ctx),
 	}
 
 	if _, err := docker(ctx, "network", "create", network); err != nil {
@@ -154,6 +152,10 @@ func (r *runner) run(ctx context.Context, stk *stack, monitors, repetition int) 
 
 	spec := stk.tool.app(appName, result.Image, stk.db, dbHost)
 	if err := r.startApp(ctx, stk, network, spec, target, result); err != nil {
+		return nil, err
+	}
+
+	if err := r.sampler.checkEngine(ctx, containers, r.settings.Limits); err != nil {
 		return nil, err
 	}
 

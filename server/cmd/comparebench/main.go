@@ -120,7 +120,7 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 
-	runner, err := newRunner(&opts.settings, &opts.images, opts.outDir)
+	runner, err := newRunner(ctx, &opts.settings, &opts.images, opts.outDir)
 	if err != nil {
 		return err
 	}
