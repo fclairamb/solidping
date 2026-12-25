@@ -237,6 +237,14 @@ func teamsRemoveMember(t *testing.T, fix *fixture, env *teamsEnv) {
 	removed, err = svc.RemoveTeamMember(ctx, second.UID, bob.UID)
 	must.NoError(err)
 	must.False(removed)
+
+	// The user UID comes from the URL: a value that is no UUID names nobody,
+	// and must not reach the uuid column (Postgres would refuse the query).
+	for _, uid := range nonCanonicalUIDs() {
+		removed, err = svc.RemoveTeamMember(ctx, env.team.UID, uid)
+		must.NoError(err, uid)
+		must.False(removed, uid)
+	}
 }
 
 func teamsDelete(t *testing.T, fix *fixture, env *teamsEnv) {

@@ -1198,6 +1198,12 @@ func (s *Service) CreateOrganizationMember(ctx context.Context, member *models.O
 }
 
 func (s *Service) GetOrganizationMember(ctx context.Context, uid string) (*models.OrganizationMember, error) {
+	// uid is a uuid-typed column: Postgres refuses any other value instead of
+	// matching no row, and the UID comes straight from the URL.
+	if !db.IsCanonicalUID(uid) {
+		return nil, sql.ErrNoRows
+	}
+
 	member := new(models.OrganizationMember)
 
 	err := s.db.NewSelect().

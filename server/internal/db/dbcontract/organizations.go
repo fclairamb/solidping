@@ -1,6 +1,7 @@
 package dbcontract
 
 import (
+	"database/sql"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -79,4 +80,34 @@ func runOrganizations(t *testing.T, fix *fixture) {
 	must.NoError(err)
 	must.NotNil(updated.DecisionReason)
 	must.Equal(reason, *updated.DecisionReason)
+}
+
+// nonCanonicalUIDs are path segments that are not the UID of anything: a plain
+// word, and a spelling uuid.Parse accepts but Postgres does not.
+func nonCanonicalUIDs() []string {
+	return []string{"me", "", "urn:uuid:00000000-0000-4000-8000-000000000001"}
+}
+
+// runMemberByInvalidUID pins that a member UID taken from a URL which is no
+// UUID is "no such row" on both engines, never a query error.
+func runMemberByInvalidUID(t *testing.T, fix *fixture) {
+	t.Helper()
+
+	ctx := t.Context()
+	must := require.New(t)
+
+	user := models.NewUser("member-by-uid@acme.com")
+	must.NoError(fix.svc.CreateUser(ctx, user))
+
+	member := models.NewOrganizationMember(fix.org.UID, user.UID, models.MemberRoleViewer)
+	must.NoError(fix.svc.CreateOrganizationMember(ctx, member))
+
+	got, err := fix.svc.GetOrganizationMember(ctx, member.UID)
+	must.NoError(err)
+	must.Equal(user.UID, got.UserUID)
+
+	for _, uid := range nonCanonicalUIDs() {
+		_, err = fix.svc.GetOrganizationMember(ctx, uid)
+		must.ErrorIs(err, sql.ErrNoRows, uid)
+	}
 }

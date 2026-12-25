@@ -104,6 +104,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"recent_failures", runRecentFailures},
 		{"audit_streams", runAuditStreams},
 		{"system_audit_streams", runSystemAuditStreams},
+		{"member_by_invalid_uid", runMemberByInvalidUID},
 	}
 
 	for _, g := range groups {
