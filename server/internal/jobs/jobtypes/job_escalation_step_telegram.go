@@ -119,6 +119,8 @@ func (r *EscalationStepJobRun) reserveTelegram(
 	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger,
 	incident *models.Incident, chatID string,
 ) bool {
+	r.attempts++
+
 	key := models.UserContactTypeTelegram + ":" + chatID
 	if r.sentPhones[key] {
 		// Same chat already handled in this job run (e.g. the user matched via

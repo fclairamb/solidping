@@ -34,6 +34,12 @@ const (
 	// Canceled via the same incidentUid match the notification job uses, so
 	// ack/snooze/resolve drops the rest of the policy without extra wiring.
 	JobTypeEscalationStep JobType = "escalation_step"
+	// JobTypeEscalationEmail retries one escalation email that was refused
+	// temporarily. Canceled via the same incidentUid match as the step.
+	//
+	// Deliberately absent from publiclyCreatableJobTypes: it emails a config
+	// address with the deployment's sender.
+	JobTypeEscalationEmail JobType = "escalation_email"
 	// JobTypeIncidentResolutionNotice tells the PEOPLE who were paged for an
 	// incident that it is over. Channel connections hear the whole lifecycle
 	// through JobTypeNotification, but person contacts are only ever reached by

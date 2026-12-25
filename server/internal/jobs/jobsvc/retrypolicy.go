@@ -61,7 +61,7 @@ var defaultRetryPolicy = RetryPolicy{
 // EmailRetryPolicy keeps an email job retrying for about an hour: an SMTP
 // relay that refuses connections for a while (per-IP throttling, a restart,
 // a rate limit) must not drop the message after a few minutes. It applies to
-// `email` jobs and to `notification` jobs whose channel is an email channel
+// `email` and `escalation_email` jobs and to `notification` jobs whose channel is an email channel
 // (see RetryPolicyForJob). Slack, webhook and chat alerts keep the default
 // budget: an alert an hour late is noise.
 //
@@ -77,6 +77,10 @@ var EmailRetryPolicy = RetryPolicy{
 // it cannot be imported here); a jobtypes test asserts they match.
 const jobTypeEmail = "email"
 
+// jobTypeEscalationEmail mirrors jobdef.JobTypeEscalationEmail, for the same
+// reason.
+const jobTypeEscalationEmail = "escalation_email"
+
 // jobTypeNotification mirrors jobdef.JobTypeNotification, for the same reason.
 const jobTypeNotification = "notification"
 
@@ -89,7 +93,8 @@ const channelTypeEmail = "email"
 //
 //nolint:gochecknoglobals // static lookup table, treated as a constant.
 var retryPolicies = map[string]RetryPolicy{
-	jobTypeEmail: EmailRetryPolicy,
+	jobTypeEmail:           EmailRetryPolicy,
+	jobTypeEscalationEmail: EmailRetryPolicy,
 }
 
 // RetryPolicyFor returns the retry budget of a job type.
