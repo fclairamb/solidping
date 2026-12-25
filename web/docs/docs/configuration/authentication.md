@@ -23,6 +23,14 @@ SP_AUTH_REGISTRATION_EMAIL_PATTERN=@yourcompany\.com$
 SP_AUTH_REGISTRATION_EMAIL_PATTERN=@(yourcompany|partner)\.com$
 ```
 
+### Confirming a Sign-Up
+
+A sign-up creates the account only once the link in the confirmation email is opened. The link works for 3 days.
+
+- Signing in before that answers `403 EMAIL_NOT_CONFIRMED`, and the sign-in page offers to send the email again. So does the page shown after signing up.
+- An address gets at most one email a minute and 5 resends in 24 hours. The links already sent keep working.
+- Signing up with an address that already has an account shows the same page. The owner receives an email saying so, with links to sign in and to reset the password.
+
 ### Limiting Unconfirmed Sign-Ups per IP
 
 Each sign-up sends a confirmation email to the address typed in the form. To stop a bot from using the form to send email to strangers, you can cap the sign-ups that come from one client IP:
@@ -39,7 +47,7 @@ SP_AUTH_REGISTRATION_MAX_PENDING_PER_IP=10
 - The limit is off by default on a self-hosted instance and set to `10` in SaaS mode (`SP_DEPLOYMENT_MODE=saas`).
 - Past either limit, the sign-up answers `429 RATE_LIMITED` and sends no email. The once-a-minute refusal carries a `Retry-After: 60` header.
 - Confirming a sign-up frees its slot, so several colleagues behind one office network get through as long as they confirm.
-- Signing up again with an address that is already waiting for confirmation does not take another slot. It sends a new link, at most once a minute.
+- Signing up again with an address that is already waiting for confirmation does not take another slot. It sends a new link, at most once a minute, and the previous links stop working.
 - The limit is also the `auth.registration_max_pending_per_ip` system parameter. A stored value applies at the next start, and the environment variable wins over it.
 - The client IP follows `SP_SERVER_RATE_LIMITING_TRUSTED_PROXIES`. Behind a reverse proxy, set it, or every visitor shares the proxy's address.
 - In test run mode (`SP_RUNMODE=test`) the limit is off unless the variable is set.

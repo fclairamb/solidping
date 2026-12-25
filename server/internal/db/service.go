@@ -1118,6 +1118,9 @@ type Service interface {
 		details *models.DeliveryDetails,
 	) error
 	CancelIncidentNotificationsForIncident(ctx context.Context, incidentUID string, canceledAt time.Time) (int64, error)
+	// CancelIncidentNotificationByUID cancels one audit row if it is still
+	// pending, leaving the incident's other rows alone.
+	CancelIncidentNotificationByUID(ctx context.Context, uid string, canceledAt time.Time) error
 	// UpdateIncidentNotificationDeliveryByMessageID sets delivery_details on the
 	// notification row whose message_id matches within the org. No-op (no error)
 	// when nothing matches. Used by the Twilio delivery-status callback.

@@ -107,6 +107,12 @@ courriel reçoivent ce budget d'environ une heure de réessais. Une tentative ne
 cible que les destinataires pas encore livrés : ceux déjà servis, ou refusés
 de façon permanente (5xx), ne reçoivent plus rien.
 
+Les courriels d'escalade envoyés à des personnes (utilisateurs, plannings
+d'astreinte, tous les administrateurs) sont réessayés de la même façon. Un
+réessai est abandonné dès que l'incident est acquitté, résolu ou mis en
+snooze. Quand le relais refuse à cause de son débit, les autres courriels de
+la même étape attendent eux aussi le réessai au lieu d'être envoyés aussitôt.
+
 ### Types d'authentification {#auth-types}
 
 `auth_type` (`SP_EMAIL_AUTHTYPE`) accepte ces valeurs :

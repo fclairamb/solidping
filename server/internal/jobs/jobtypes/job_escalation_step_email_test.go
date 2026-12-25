@@ -39,7 +39,7 @@ func TestEscalationEmailViewModelLetsTheRecipientAck(t *testing.T) {
 	incident.StartedAt = time.Now().UTC().Add(-time.Hour).Truncate(time.Minute).Add(30 * time.Second)
 	incident.Details = models.JSONMap{"failure_reason": "HTTP 503 Service Unavailable (expected 200)"}
 
-	viewModel := newRun().buildEscalationEmailViewModel(ctx, env.jctx, &incident, "oncall@acme.com", i18n.English)
+	viewModel := buildEscalationEmailViewModel(ctx, env.jctx, &incident, "oncall@acme.com", i18n.English)
 
 	r.Equal("API health", viewModel["CheckName"])
 	r.Equal("HTTP 503 Service Unavailable (expected 200)", viewModel["FailureReason"])
@@ -62,7 +62,7 @@ func TestEscalationEmailViewModelLetsTheRecipientAck(t *testing.T) {
 	// Without app config there is no secret to sign with: no button, no crash.
 	noConfig := *env.jctx
 	noConfig.AppConfig = nil
-	r.Empty(newRun().buildEscalationEmailViewModel(ctx, &noConfig, &incident, "oncall@acme.com", i18n.English)["AckURL"])
+	r.Empty(buildEscalationEmailViewModel(ctx, &noConfig, &incident, "oncall@acme.com", i18n.English)["AckURL"])
 }
 
 // TestDispatch_UnverifiedEmailIsNotPaged: an email contact whose code was
@@ -199,10 +199,10 @@ func TestEscalationEmail_UnknownCheckIsLocalized(t *testing.T) {
 	incident := *env.incident
 	incident.CheckUID = "gone"
 
-	fr := newRun().buildEscalationEmailViewModel(t.Context(), env.jctx, &incident, "a@acme.com", i18n.New("fr", ""))
+	fr := buildEscalationEmailViewModel(t.Context(), env.jctx, &incident, "a@acme.com", i18n.New("fr", ""))
 	r.Equal("Contrôle inconnu", fr["CheckName"])
 
-	en := newRun().buildEscalationEmailViewModel(t.Context(), env.jctx, &incident, "a@acme.com", i18n.English)
+	en := buildEscalationEmailViewModel(t.Context(), env.jctx, &incident, "a@acme.com", i18n.English)
 	r.Equal(escalationUnknownCheckName, en["CheckName"])
 	r.Equal(escalationUnknownCheckName, escalationCheckName(nil))
 }

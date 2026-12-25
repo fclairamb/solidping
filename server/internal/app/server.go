@@ -932,6 +932,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	rootAuth.POST("/login", authHandler.Login)
 	rootAuth.POST("/refresh", authHandler.Refresh)
 	rootAuth.POST("/register", authHandler.Register)
+	rootAuth.POST("/resend-confirmation", authHandler.ResendConfirmation)
 	rootAuth.POST("/confirm-registration", authHandler.ConfirmRegistration)
 	rootAuth.POST("/request-password-reset", authHandler.RequestPasswordReset)
 	rootAuth.POST("/reset-password", authHandler.ResetPassword)

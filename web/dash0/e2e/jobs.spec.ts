@@ -32,7 +32,9 @@ test.describe("Super-admin Jobs page", () => {
     // Positive control for the route guard: a super admin is NOT redirected
     // away from /jobs. (The non-super-admin side is the org-admin test below.)
     await page.goto(`${DASH_BASE}/orgs/test/jobs`);
-    await page.waitForURL(/\/jobs\/?$/);
+    // The router adds the default tab to the URL (?tab=jobs): an anchored
+    // /jobs$ only matched when it was read before that rewrite.
+    await page.waitForURL(/\/jobs\/?(\?.*)?$/);
     await expect(page.getByRole("heading", { name: /^jobs$/i })).toBeVisible();
 
     // Activity overview strip with stat tiles.
