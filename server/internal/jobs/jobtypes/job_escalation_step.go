@@ -98,6 +98,14 @@ type EscalationStepJobRun struct {
 	// "kind:number" — so a user matched via both a user target and all_admins
 	// is texted/called at most once per channel per step.
 	sentPhones map[string]bool
+	// relayRefusing is set once the SMTP relay (or our own send rate limit)
+	// refused a mail of this run for its rate: the next mails go straight to
+	// the retry job instead of making the relay refuse longer.
+	relayRefusing bool
+	// attempts counts the deliveries tried or explicitly refused (and audited)
+	// in this run, so pageAllAdmins can tell "nothing was tried" apart from
+	// "everything failed".
+	attempts int
 	// discordClientFactory overrides how the Discord bot client is built. Nil in
 	// production. A per-run field rather than a package-level seam so the tests
 	// that point it at an httptest server stay parallel-safe.
@@ -670,6 +678,8 @@ func (r *EscalationStepJobRun) sendEscalationSlackDM(
 	orgSlug := orgSlugForOrg(ctx, jctx, log, incident.OrganizationUID)
 	text := escalationSlackDMMessage(incident, checkName, orgSlug, baseURL)
 
+	r.attempts++
+
 	if err := postSlackDM(ctx, accessToken, route.Contact.Value, text); err != nil {
 		r.handleSlackDMFailure(ctx, jctx, log, route, err)
 
@@ -786,6 +796,8 @@ func (r *EscalationStepJobRun) sendWebPush(
 
 		return 0
 	}
+
+	r.attempts++
 
 	err := webpush.Send(ctx, jctx.Services.WebPushOptions, value, msg)
 	if errors.Is(err, webpush.ErrSubscriptionGone) {
@@ -987,6 +999,8 @@ func (r *EscalationStepJobRun) reserveInstanceSMSSpend(
 
 	jctx.Services.Entitlements.LogInstanceSMSBreach(ctx, log, incident.OrganizationUID, err)
 
+	r.attempts++
+
 	reason := "sms_instance_runaway"
 	if errors.Is(err, entitlements.ErrCountryNotAllowed) {
 		reason = "sms_country_not_allowed"
@@ -1011,6 +1025,8 @@ func (r *EscalationStepJobRun) reservePhoneChannel(
 	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger,
 	incident *models.Incident, phone, kind string, ownCredentials bool,
 ) bool {
+	r.attempts++
+
 	key := kind + ":" + phone
 	if r.sentPhones[key] {
 		// Same number+channel already handled in this job run (e.g. user matched
@@ -1441,30 +1457,43 @@ func (r *EscalationStepJobRun) pageAllAdmins(
 		return 0
 	}
 
-	count := 0
+	admins, count, before := 0, 0, r.attempts
 	for _, member := range members {
 		if !member.Role.AtLeast(models.MemberRoleAdmin) || member.User == nil {
 			continue
 		}
 
+		admins++
 		count += r.pageAdminMember(ctx, jctx, log, incident, member, filter)
 	}
 
-	if count == 0 {
-		// Audit: record a skipped row when no admins were found to page.
-		stepUID := r.config.StepUID
-		repeatIndex := r.config.RepeatIndex
-		n := models.NewSkippedIncidentNotification(
-			incident.OrganizationUID, incident.UID, string(models.EventTypeIncidentEscalated),
-			models.IncidentNotificationSourceEscalationAllAdmins, "no_admins",
-			&stepUID, &repeatIndex,
-		)
-		if auditErr := jctx.DBService.CreateIncidentNotification(ctx, n); auditErr != nil {
-			log.WarnContext(ctx, "failed to create skipped notification audit row", "error", auditErr)
-		}
+	switch {
+	case admins == 0:
+		r.auditAdminsSkip(ctx, jctx, log, incident, "no_admins")
+	case count == 0 && r.attempts == before:
+		// Admins exist but none has a channel this step could use. Failed
+		// sends already have their own rows.
+		r.auditAdminsSkip(ctx, jctx, log, incident, "admins_unreachable")
 	}
 
 	return count
+}
+
+// auditAdminsSkip records why an all_admins target paged nobody.
+func (r *EscalationStepJobRun) auditAdminsSkip(
+	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger,
+	incident *models.Incident, reason string,
+) {
+	stepUID := r.config.StepUID
+	repeatIndex := r.config.RepeatIndex
+	n := models.NewSkippedIncidentNotification(
+		incident.OrganizationUID, incident.UID, string(models.EventTypeIncidentEscalated),
+		models.IncidentNotificationSourceEscalationAllAdmins, reason,
+		&stepUID, &repeatIndex,
+	)
+	if auditErr := jctx.DBService.CreateIncidentNotification(ctx, n); auditErr != nil {
+		log.WarnContext(ctx, "failed to create skipped notification audit row", "error", auditErr)
+	}
 }
 
 // pageAdminMember pages one admin member: walks their enabled routes (severity
@@ -1514,7 +1543,8 @@ func (r *EscalationStepJobRun) adminFallbackEmail(
 // it gets the same branding/HTML part as every other transactional email and
 // addresses the incident by its human-facing #N reference instead of the raw
 // UUID. loc is the reader's language and timezone, resolved by the caller
-// (which knows whose address this is). Returns 1 on success, 0 otherwise.
+// (which knows whose address this is). A temporary failure queues an
+// escalation_email job. Returns 1 when the mail left or is queued, 0 otherwise.
 func (r *EscalationStepJobRun) sendEscalationEmail(
 	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger,
 	incident *models.Incident, address, userUID, source string, loc i18n.Locale,
@@ -1524,6 +1554,8 @@ func (r *EscalationStepJobRun) sendEscalationEmail(
 		return 0
 	}
 
+	r.attempts++
+
 	stepUID := r.config.StepUID
 	repeatIndex := r.config.RepeatIndex
 
@@ -1531,33 +1563,33 @@ func (r *EscalationStepJobRun) sendEscalationEmail(
 		incident.OrganizationUID, incident.UID, string(models.EventTypeIncidentEscalated),
 		source, userUID, "email", &stepUID, &repeatIndex,
 	)
-	if auditErr := jctx.DBService.CreateIncidentNotification(ctx, n); auditErr != nil {
+
+	auditErr := jctx.DBService.CreateIncidentNotification(ctx, n)
+	if auditErr != nil {
 		log.WarnContext(ctx, "failed to create notification audit row", "error", auditErr)
 	}
 
-	viewModel := r.buildEscalationEmailViewModel(ctx, jctx, incident, address, loc)
-
-	subject, htmlBody, textBody, err := jctx.Services.EmailFormatter.Format("escalation.html", loc, viewModel)
-	if err != nil {
-		log.WarnContext(ctx, "failed to format escalation email", "error", err)
-		_ = jctx.DBService.MarkIncidentNotificationFailedByUID(ctx, n.UID, time.Now(), err.Error())
-
-		return 0
+	retryCfg := &EscalationEmailJobConfig{
+		OrganizationUID: incident.OrganizationUID,
+		IncidentUID:     incident.UID,
+		NotificationUID: n.UID,
+		Address:         address,
+		Locale:          loc.Lang(),
+		Timezone:        loc.Timezone(),
 	}
 
-	msg := &email.Message{
-		Recipients:       email.Recipients{To: []string{address}},
-		Subject:          subject,
-		HTML:             htmlBody,
-		Text:             textBody,
-		SupportReplyable: email.SupportReplyable("escalation.html"),
-		ThreadID:         email.IncidentThreadID(incident.UID),
-		Locale:           loc.Lang(),
-		Timezone:         loc.Timezone(),
+	if r.relayRefusing {
+		return retryEscalationEmail(ctx, jctx, log, retryCfg, auditErr == nil, errRelayRefusing)
 	}
 
-	result, err := jctx.Services.EmailSender.Send(ctx, msg)
-	if err != nil {
+	messageID, err := deliverEscalationEmail(ctx, jctx, incident, address, loc)
+	if err == nil {
+		_ = jctx.DBService.MarkIncidentNotificationSentByUID(ctx, n.UID, time.Now(), messageID)
+
+		return 1
+	}
+
+	if !isTemporaryEmailError(err) {
 		log.WarnContext(ctx, "failed to send escalation email",
 			"recipient", address, "error", err)
 		_ = jctx.DBService.MarkIncidentNotificationFailedByUID(ctx, n.UID, time.Now(), err.Error())
@@ -1565,20 +1597,18 @@ func (r *EscalationStepJobRun) sendEscalationEmail(
 		return 0
 	}
 
-	messageID := ""
-	if result != nil {
-		messageID = result.MessageID
+	if errors.Is(err, email.ErrSendDeferred) || email.IsRateLimitSendError(err) {
+		r.relayRefusing = true
 	}
-	_ = jctx.DBService.MarkIncidentNotificationSentByUID(ctx, n.UID, time.Now(), messageID)
 
-	return 1
+	return retryEscalationEmail(ctx, jctx, log, retryCfg, auditErr == nil, err)
 }
 
 // buildEscalationEmailViewModel assembles the escalation.html view-model for
 // the reader in loc. Check/org lookups are best-effort (mirrors
 // emitEscalationFailed): a check deleted since the incident opened must not
 // block the page, it just loses its name/link.
-func (r *EscalationStepJobRun) buildEscalationEmailViewModel(
+func buildEscalationEmailViewModel(
 	ctx context.Context, jctx *jobdef.JobContext, incident *models.Incident, address string, loc i18n.Locale,
 ) map[string]any {
 	baseURL := appBaseURL(jctx)
