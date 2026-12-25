@@ -20,17 +20,32 @@ const Filtered = "[FILTERED]"
 // redirect carried, and what a pod on the previous release still sends during
 // a rolling deploy. `kiosk` is the status-page TV-mode bearer token
 // (statuspagekiosk.QueryParam), carried on every poll of the TV route.
+// `customer_session_token` is the billing portal session the payment provider
+// appends to the checkout return URL.
 //
 //nolint:gochecknoglobals // Effectively a constant set; Go has no const maps.
 var credentialParams = map[string]struct{}{
-	"access_token":  {},
-	"refresh_token": {},
-	"token":         {},
-	"code":          {},
-	"state":         {},
-	"temptoken":     {},
-	"id_token":      {},
-	"kiosk":         {},
+	"access_token":           {},
+	"refresh_token":          {},
+	"token":                  {},
+	"code":                   {},
+	"state":                  {},
+	"temptoken":              {},
+	"id_token":               {},
+	"kiosk":                  {},
+	"customer_session_token": {},
+}
+
+// credentialParamSuffix marks a parameter as a credential without listing it,
+// so a third party's own `<something>_token` is covered by default. Mirrors
+// CREDENTIAL_PARAM_SUFFIX in web/dash0/src/lib/analytics-redaction.ts.
+const credentialParamSuffix = "_token"
+
+func isCredentialParam(name string) bool {
+	name = strings.ToLower(name)
+	_, listed := credentialParams[name]
+
+	return listed || strings.HasSuffix(name, credentialParamSuffix)
 }
 
 var urlPattern = regexp.MustCompile(`https?://[^\s"'<>]+`)
@@ -51,7 +66,7 @@ func Query(rawQuery string) string {
 			name = key
 		}
 
-		if _, credential := credentialParams[strings.ToLower(name)]; credential && hasValue {
+		if hasValue && isCredentialParam(name) {
 			pairs[i] = key + "=" + Filtered
 		}
 	}

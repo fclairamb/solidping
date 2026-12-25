@@ -42,6 +42,26 @@ func TestQueryRedactsKioskToken(t *testing.T) {
 	r.Contains(out, "theme=dark")
 }
 
+// The payment provider appends a billing portal session token to the checkout
+// return URL.
+func TestURLRedactsCustomerSessionToken(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t,
+		"https://solidping.example/d/orgs/acme/organization/usage?upgraded=1&customer_session_token="+scrub.Filtered,
+		scrub.URL("https://solidping.example/d/orgs/acme/organization/usage?upgraded=1&customer_session_token=cst_abc"),
+	)
+}
+
+func TestQueryRedactsUnlistedTokenSuffix(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	r.Equal("acme_portal_token="+scrub.Filtered+"&page=2", scrub.Query("acme_portal_token=abc&page=2"))
+	r.Equal("Acme%5FToken="+scrub.Filtered, scrub.Query("Acme%5FToken=abc"))
+	r.Equal("token_type=bearer&token_count=3", scrub.Query("token_type=bearer&token_count=3"))
+}
+
 func TestQueryLeavesNonCredentialParams(t *testing.T) {
 	t.Parallel()
 
