@@ -90,9 +90,10 @@ func PersistablePeriodType(periodType string) bool {
 type PeriodTierSide int
 
 const (
-	// PeriodTierMixed names both raw and at least one rollup tier, so neither
-	// partial index is eligible and the query can only be a full scan. Never
-	// issue one — split it into one query per side (spec 2026-08-22-04).
+	// PeriodTierMixed names both raw and at least one rollup tier, or no
+	// tier at all, so neither partial index is eligible and one SELECT can only
+	// be a full scan. Never issue one: read each side on its own, as ListResults
+	// does (spec 2026-08-22-04).
 	PeriodTierMixed PeriodTierSide = iota
 	// PeriodTierRaw names only raw.
 	PeriodTierRaw
@@ -126,6 +127,20 @@ func PeriodTypesTierSide(periodTypes []string) PeriodTierSide {
 	default:
 		return PeriodTierMixed
 	}
+}
+
+// RollupPeriodTypes returns the given period types without raw. An empty list
+// stays empty: it names no tier, so the caller must restate the side itself.
+func RollupPeriodTypes(periodTypes []string) []string {
+	rollups := make([]string, 0, len(periodTypes))
+
+	for _, periodType := range periodTypes {
+		if periodType != PeriodTypeRaw {
+			rollups = append(rollups, periodType)
+		}
+	}
+
+	return rollups
 }
 
 // StatusToString converts a ResultStatus integer to its string representation.

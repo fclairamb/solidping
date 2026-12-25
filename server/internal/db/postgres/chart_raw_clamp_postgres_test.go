@@ -169,7 +169,7 @@ func TestRawTierRequestIsClampedToRetention_Postgres(t *testing.T) {
 		Size:             pageSize,
 		With:             chartWithFields(),
 	})
-	mixedPlan := explainListResults(ctx, t, s, mixedFilter)
+	mixedPlan := explainSingleSelect(ctx, t, s, mixedFilter)
 	r.Contains(mixedPlan, "Seq Scan on results",
 		"the mixed predicate MUST still seq-scan, or the assertion above proves nothing (plan:\n%s)", mixedPlan)
 
