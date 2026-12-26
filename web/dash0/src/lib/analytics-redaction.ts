@@ -49,7 +49,10 @@ export const REDACTED = "REDACTED";
 /**
  * Query (and param-shaped fragment) keys whose value is a credential. Matched
  * case-insensitively. Mirrors credentialParams in server/internal/scrub/scrub.go:
- * keep the two lists in sync. `kiosk` is the status-page TV-mode token.
+ * keep the two lists in sync. `kiosk` is the status-page TV-mode token,
+ * `customer_session_token` the billing portal session appended to the checkout
+ * return URL. Any other name ending in {@link CREDENTIAL_PARAM_SUFFIX} is
+ * redacted too, listed or not.
  */
 export const CREDENTIAL_QUERY_PARAMS: readonly string[] = [
   "access_token",
@@ -60,7 +63,15 @@ export const CREDENTIAL_QUERY_PARAMS: readonly string[] = [
   "tempToken",
   "id_token",
   "kiosk",
+  "customer_session_token",
 ];
+
+/**
+ * A param whose name ends in this is redacted without being listed, so a
+ * third party appending its own `<something>_token` to a return URL is covered
+ * by default. Mirrors credentialParamSuffix in server/internal/scrub/scrub.go.
+ */
+export const CREDENTIAL_PARAM_SUFFIX = "_token";
 
 /**
  * Path segments followed by a single-use credential (`/reset-password/<token>`,
@@ -82,6 +93,11 @@ const CREDENTIAL_HEADERS = new Set([
 ]);
 
 const credentialParams = new Set(CREDENTIAL_QUERY_PARAMS.map((p) => p.toLowerCase()));
+
+function isCredentialParam(name: string): boolean {
+  const lower = name.toLowerCase();
+  return credentialParams.has(lower) || lower.endsWith(CREDENTIAL_PARAM_SUFFIX);
+}
 
 const credentialPathRe = new RegExp(
   `(^|/)(${CREDENTIAL_PATH_SEGMENTS.map((s) => s.replace(/[\\-]/g, "\\$&")).join("|")})/([^/?#]+)`,
@@ -111,7 +127,7 @@ function redactParamString(params: string): string {
 
       const rawKey = segment.slice(0, eq);
       const rawValue = segment.slice(eq + 1);
-      if (credentialParams.has(safeDecode(rawKey).toLowerCase())) {
+      if (isCredentialParam(safeDecode(rawKey))) {
         return `${rawKey}=${REDACTED}`;
       }
 
@@ -172,13 +188,13 @@ export function redactUrl(url: string): string {
   return out;
 }
 
-// Free-text counterpart of `credentialParams`: matches a credential param
+// Free-text counterpart of `isCredentialParam`: matches a credential param
 // name as a whole word (so `tempToken=` still matches via its own
 // alternative, but scanning for `token` never fires inside it) followed by
 // `=` and a value, wherever it appears in a string — not just inside a
 // parsed query string.
 const freeTextCredentialParamRe = new RegExp(
-  `\\b(${CREDENTIAL_QUERY_PARAMS.join("|")})=[^&\\s"'<>)\\]]*`,
+  `\\b(${CREDENTIAL_QUERY_PARAMS.join("|")}|\\w*${CREDENTIAL_PARAM_SUFFIX})=[^&\\s"'<>)\\]]*`,
   "gi",
 );
 
