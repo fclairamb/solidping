@@ -62,9 +62,8 @@ func newResultsPlanService(t *testing.T) (*Service, *models.Organization, *model
 }
 
 // explainResultsFilter returns SQLite's plan for the query ListResults would
-// run for this filter, built through the very same helpers (ExcludeColumn +
-// applyResultsFilter) so the plan describes the real production statement and
-// cannot drift from it by transcription.
+// run for this filter, built by the production builder (listResultsQuery) so the
+// plan describes the real statement and cannot drift from it by transcription.
 func explainResultsFilter(
 	ctx context.Context, t *testing.T, s *Service, filter *models.ListResultsFilter,
 ) string {
@@ -72,12 +71,20 @@ func explainResultsFilter(
 
 	var rows []*models.Result
 
-	query := s.DB().NewSelect().Model(&rows)
-	if filter.SkipBlobs {
-		query = query.ExcludeColumn("metrics", "output")
-	}
+	return explainSQLiteQuery(ctx, t, s, listResultsQuery(s.DB(), &rows, filter).String())
+}
 
-	return explainSQLiteQuery(ctx, t, s, applyResultsFilter(query, filter).String())
+// explainSingleSelect is the positive control of the plan tests: the same filter
+// as ONE SELECT, never split by tier side. With a filter that straddles the
+// raw/rollup split it is what ListResults ran before it read each side apart.
+func explainSingleSelect(
+	ctx context.Context, t *testing.T, s *Service, filter *models.ListResultsFilter,
+) string {
+	t.Helper()
+
+	var rows []*models.Result
+
+	return explainSQLiteQuery(ctx, t, s, applyResultsFilter(selectResults(s.DB(), &rows, filter), filter).String())
 }
 
 func explainSQLiteQuery(ctx context.Context, t *testing.T, s *Service, sql string) string {
@@ -185,7 +192,7 @@ func TestChartResultsQueriesUseIndexes_SQLite(t *testing.T) {
 
 	for _, control := range mixed {
 		startAfter := control.startAfter
-		plan := explainResultsFilter(ctx, t, s, &models.ListResultsFilter{
+		plan := explainSingleSelect(ctx, t, s, &models.ListResultsFilter{
 			OrganizationUID:  org.UID,
 			CheckUIDs:        []string{check.UID},
 			PeriodTypes:      control.periodTypes,

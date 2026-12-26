@@ -162,8 +162,8 @@ func TestChartQueriesUseIndexes_Postgres(t *testing.T) {
 			"%s must use one of the two partial indexes on results (plan:\n%s)", tier.name, plan)
 	}
 
-	// Positive controls: the pre-fix mixed predicates, on the very same data,
-	// through the very same production path. If these ever stop seq-scanning,
+	// Positive controls: the pre-fix mixed predicates, on the very same data, as
+	// the single SELECT they used to be. If these ever stop seq-scanning,
 	// the assertions above prove nothing.
 	mixed := []struct {
 		name        string
@@ -188,7 +188,7 @@ func TestChartQueriesUseIndexes_Postgres(t *testing.T) {
 			With:             chartWithFields(),
 		})
 
-		plan := explainListResults(ctx, t, s, filter)
+		plan := explainSingleSelect(ctx, t, s, filter)
 		r.Contains(plan, "Seq Scan on results",
 			"%s MUST still seq-scan — otherwise this fixture proves nothing about the "+
 				"split queries above (plan:\n%s)", control.name, plan)
