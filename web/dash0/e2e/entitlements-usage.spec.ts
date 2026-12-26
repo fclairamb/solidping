@@ -80,6 +80,20 @@ test.describe("Entitlements usage", () => {
     ).toContainText(/unlimited/i);
   });
 
+  test("returning from checkout drops the billing session token from the URL", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+
+    await page.goto(
+      "orgs/test/organization/usage?upgraded=1&customer_session_token=cst_fake",
+    );
+
+    await expect(page.getByTestId("current-plan")).toBeVisible();
+    expect(page.url()).toContain("/organization/usage?upgraded=1");
+    expect(page.url()).not.toContain("customer_session_token");
+  });
+
   test("usage page shows SMS and voice call counters against their caps", async ({
     authenticatedPage,
   }) => {

@@ -15,6 +15,7 @@ import {
   resolveHandoffDestination,
 } from "@/lib/oauth-handoff";
 import { captureLandingAttribution } from "@/lib/attribution";
+import { dropCheckoutSessionToken } from "@/lib/checkout-return";
 import { registerServiceWorker } from "@/lib/service-worker";
 import { installNativeApp } from "@/lib/native-app";
 import { reactRootErrorOptions } from "@/lib/react-root-error-handling";
@@ -30,6 +31,11 @@ installNativeApp();
 // Before React mounts: a browser translator moving React-owned text nodes must
 // not crash every page (see lib/translator-dom-guard.ts).
 installTranslatorDomGuard();
+
+// Back from checkout: drop the billing portal session token from the address bar
+// before the router reads the URL. Here and not in the usage page, so that a
+// signed-out return does not carry it into the login page's `returnTo`.
+dropCheckoutSessionToken();
 
 // Campaign attribution forwarded by the marketing site (gclid, utm_*). Read
 // here, before the router mounts: the first thing `/login` does is redirect to

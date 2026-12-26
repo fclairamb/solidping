@@ -43,6 +43,24 @@ describe("redactUrl", () => {
     expect(redactUrl("https://status.acme.com/tv?page=2")).toBe("https://status.acme.com/tv?page=2");
   });
 
+  it("redacts the billing portal session token of the checkout return URL", () => {
+    expect(
+      redactUrl(
+        "https://solidping.example/d/orgs/acme/organization/usage?upgraded=1&customer_session_token=cst_abc",
+      ),
+    ).toBe(
+      `https://solidping.example/d/orgs/acme/organization/usage?upgraded=1&customer_session_token=${REDACTED}`,
+    );
+  });
+
+  it("redacts any param ending in _token, listed or not", () => {
+    expect(redactUrl("/x?acme_portal_token=abc&page=2")).toBe(
+      `/x?acme_portal_token=${REDACTED}&page=2`,
+    );
+    expect(redactUrl("/x?Acme%5FToken=abc")).toBe(`/x?Acme%5FToken=${REDACTED}`);
+    expect(redactUrl("/x?token_type=bearer&token_count=3")).toBe("/x?token_type=bearer&token_count=3");
+  });
+
   it("strips the OAuth handoff tokens but keeps the rest of the URL intact", () => {
     const out = redactUrl(ORG_REDIRECT);
     expect(out).toBe(
@@ -279,6 +297,12 @@ describe("redactCredentialsInText", () => {
         `TypeError: bad response for ${param}=${REDACTED} request`,
       );
     }
+  });
+
+  it("redacts an unlisted *_token param found in text", () => {
+    expect(redactCredentialsInText("Failed to fetch /x?acme_portal_token=abc&page=2")).toBe(
+      `Failed to fetch /x?acme_portal_token=${REDACTED}&page=2`,
+    );
   });
 
   it("redacts a single-use path segment embedded in text", () => {
