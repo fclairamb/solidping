@@ -32,7 +32,7 @@ A cost without the second half means nothing: a tool that skips probes or loses 
    shown".
 6. **The fixed cost apart.** The bench also runs with no monitor. The difference, divided by the number
    of probes, is what one probe costs. A single monitor count mixes the two and does not extrapolate.
-7. **Everything is published**: the measures SolidPing loses, the raw JSON, the image digests, the
+7. **Everything is published**: the measures SolidPing loses, the image digests, the
    machine, the command. The method is fixed before the run, and a run is not repeated because its result
    displeases.
 8. **Differences in guarantees are stated next to the numbers** (see [What differs](#what-differs-between-the-two-tools)).
@@ -98,6 +98,7 @@ Defaults and their reasons:
 - [ ] Probes received and results stored between 99% and 101% for every stack. If not, the cost of that stack is not
       comparable and the text says so.
 - [ ] The text gives the versions, the machine, the losses, "What differs", and links the raw JSON.
+- [ ] The raw JSON is published with that text, never committed here: this repository keeps the results pages only.
 - [ ] The docs site never carries the comparison. It goes on the marketing site, with this page as its method.
 
 ## What differs between the two tools

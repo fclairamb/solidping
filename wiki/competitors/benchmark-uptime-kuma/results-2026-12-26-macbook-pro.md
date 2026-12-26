@@ -3,14 +3,16 @@
 Protocol: [README.md](README.md). First run, on another machine: [results-2026-12-24.md](results-2026-12-24.md).
 
 > **CPU figures not publishable.** The profile is the protocol's (5 repetitions, 5 min of warm-up, 10 min measured), but
-> the Mac was doing other work, a lot of it for about three hours. 100 and 2000 monitors were not measured.
+> the Mac was doing other work, a lot of it for about four hours. 100 and 2000 monitors were not measured.
 
 ## In short
 
 - **Memory: SolidPing wins clearly, again.** 48 MiB against 133 with SQLite, 80 against 270 with a database server, for
   500 monitors every minute. The ranges are far apart, noise included.
-- **CPU: no difference shown.** The ranges overlap. SolidPing's median is higher in both pairs (40 against 34
-  thousandths of a core with SQLite, 59 against 41 with a database server), so nothing here supports saying that it uses less.
+- **CPU: SolidPing probably uses more on this machine.** Over all five repetitions the ranges overlap, so the rule says "no
+  difference shown". But noise drowned repetitions 1 and 2. In the three quiet ones, SolidPing used 21% more with SQLite (39.9
+  against 33.0 thousandths of a core) and 57% more with a database server (57.6 against 36.8), ranges apart. We picked these
+  three after seeing the results, on the load of the machine: an indication, not a verdict.
 - 0.78.0 does not have the batched claim, which cut SolidPing's CPU by 16% (SQLite) and 32% (PostgreSQL) on the first
   machine. The comparison has to be run again once it is released.
 
@@ -65,7 +67,7 @@ Cells are the median, then the lowest and highest repetition. Every run is in, n
 
 ## The noise
 
-- **Load.** The Mac's 1-minute load was about 2.7 at rest, before the bench. Between 20:14 and 23:05 UTC, during
+- **Load.** The Mac's 1-minute load was about 2.7 at rest, before the bench. From about 19:15 to 23:05 UTC, during
   repetitions 1 and 2, other containers on the Mac used several cores and the load reached 57.9. Repetitions 3 to 5
   had an average load between 2.6 and 5.2 in each window.
 - **Probes.** Five of the 20 runs with 500 monitors are outside the 99% to 101% that the protocol asks for: solidping-sqlite 98.8% and
@@ -83,7 +85,7 @@ Cells are the median, then the lowest and highest repetition. Every run is in, n
 
 The tables above hold the first runs, not the new ones: no median changes sides either way.
 
-The rule missed the noise that mattered: it looked at CI jobs only, and the three bad hours had none. It was not changed
+The rule missed the noise that mattered: it looked at CI jobs only, and the bad hours had none. It was not changed
 after the fact. The next runs have a limit on the load itself
 ([checklist](README.md#before-publishing-a-number)), and the tool now records it (`peakLoad`).
 
