@@ -102,7 +102,9 @@ func RecordDBBusyRetry(backend string) {
 
 // RecordCheckStage observes wall-clock duration for one stage of the
 // check-execution lifecycle. Stages: "fetch", "claim", "execute",
-// "save_result", "process_incident", "release_lease".
+// "save_result", "process_incident", "release_lease", and
+// "save_healthy_result", which replaces the last three for a check that is up
+// and stays up.
 func RecordCheckStage(stage string, durationSeconds float64) {
 	CheckStageDuration.WithLabelValues(stage).Observe(durationSeconds)
 }

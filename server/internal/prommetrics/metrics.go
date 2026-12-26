@@ -325,7 +325,7 @@ var (
 
 	// CheckStageDuration breaks the per-check lifecycle into named stages
 	// (claim, execute, save_result, process_incident, release_lease,
-	// fetch). Lets us see where wall-clock time actually goes when
+	// save_healthy_result, fetch). Lets us see where wall-clock time actually goes when
 	// throughput plateaus.
 	CheckStageDuration = prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{

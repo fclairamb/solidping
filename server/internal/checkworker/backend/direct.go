@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/baselinecapture"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
@@ -305,15 +306,7 @@ func (b *DirectBackend) SubmitResult(
 	// the claimed job carried a "Capture now" request (spec 2026-09-25-34).
 	job.HonorOnDemand(req.Diagnostics)
 
-	// A "Capture now" run that came back without a screenshot is recorded,
-	// so the dashboard can say so instead of waiting (spec 2026-09-27-01).
-	// Best-effort: it must never cost the result.
-	if requestedAt, reason, failed := job.OnDemandFailure(req.Diagnostics, req.Output); failed {
-		if err := b.dbService.RecordCheckCaptureFailure(ctx, job.UID, requestedAt, reason); err != nil {
-			slog.WarnContext(ctx, "Failed to record the capture-now failure",
-				"error", err, "check_uid", job.CheckUID, "job_uid", job.UID)
-		}
-	}
+	b.recordCaptureFailure(ctx, job, req)
 
 	status := req.Status
 	duration := req.Duration
@@ -339,6 +332,10 @@ func (b *DirectBackend) SubmitResult(
 	applyJobCheckInversion(ctx, job, result)
 
 	b.tagResultMaintenance(ctx, result)
+
+	if b.submitHealthy(ctx, job, workerUID, req, result) {
+		return nil
+	}
 
 	saveStart := time.Now()
 	saveErr := b.dbService.SaveResultWithStatusTracking(ctx, result)
@@ -388,19 +385,81 @@ func (b *DirectBackend) SubmitResult(
 	return nil
 }
 
-// releaseAfterResult is the lease release of SubmitResult: a release folding
-// the scheduling state, or a plain release.
-func (b *DirectBackend) releaseAfterResult(
-	ctx context.Context, job *models.CheckJob, workerUID string, req *SubmitResultRequest,
-) error {
-	err := b.release(ctx, job, workerUID, req)
+// recordCaptureFailure records a "Capture now" run that came back without a
+// screenshot, so the dashboard can say so instead of waiting (spec
+// 2026-09-27-01). Best-effort: it must never cost the result.
+func (b *DirectBackend) recordCaptureFailure(ctx context.Context, job *models.CheckJob, req *SubmitResultRequest) {
+	requestedAt, reason, failed := job.OnDemandFailure(req.Diagnostics, req.Output)
+	if !failed {
+		return
+	}
 
+	if err := b.dbService.RecordCheckCaptureFailure(ctx, job.UID, requestedAt, reason); err != nil {
+		slog.WarnContext(ctx, "Failed to record the capture-now failure",
+			"error", err, "check_uid", job.CheckUID, "job_uid", job.UID)
+	}
+}
+
+// submitHealthy saves the result, updates the check and releases the lease in
+// one transaction, when the check was up, is still up, and the run asks for
+// nothing else. That is nearly every run of a deployment, and it costs one
+// commit instead of four.
+//
+// It returns false, with nothing written, in every other case and on any
+// error: SubmitResult then takes its steps one by one, so a result is never
+// lost to this shortcut and the lease is always released.
+func (b *DirectBackend) submitHealthy(
+	ctx context.Context, job *models.CheckJob, workerUID string, req *SubmitResultRequest, result *models.Result,
+) bool {
+	if job.Check == nil || len(req.ConfigPatch) > 0 || len(req.Signals) > 0 ||
+		req.KeepsConnection || job.StickyWorkerUID != nil || baselinecapture.Requested(req.Output) {
+		return false
+	}
+
+	start := time.Now()
+
+	saved, err := b.incidentSvc.SaveHealthyResult(ctx, job.Check, result,
+		func(ctx context.Context, tx bun.IDB) error {
+			return releaseLease(ctx, b.checkJobSvc.WithTx(tx), job, workerUID, req)
+		})
+	if err != nil {
+		// A lost lease or a deleted job is reported by the step-by-step path.
+		if !errors.Is(err, checkjobsvc.ErrJobClaimedByAnother) && !errors.Is(err, checkjobsvc.ErrJobGone) {
+			slog.WarnContext(ctx, "Failed to save a healthy result in one transaction, saving it step by step",
+				"error", err, "check_uid", job.CheckUID)
+		}
+
+		return false
+	}
+
+	if !saved {
+		return false
+	}
+
+	prommetrics.RecordCheckStage("save_healthy_result", time.Since(start).Seconds())
+	observeRelease(ctx, job, req, nil)
+	listingtask.AfterResult(ctx, job, workerUID, req.Status)
+
+	return true
+}
+
+// observeRelease reports the outcome of a release for the result's region.
+func observeRelease(ctx context.Context, job *models.CheckJob, req *SubmitResultRequest, err error) {
 	region := ""
 	if req.Region != nil {
 		region = *req.Region
 	}
 
 	checkjobsvc.ObserveRelease(ctx, slog.Default(), job, region, err)
+}
+
+// releaseAfterResult is the lease release of SubmitResult: a release folding
+// the scheduling state, or a plain release.
+func (b *DirectBackend) releaseAfterResult(
+	ctx context.Context, job *models.CheckJob, workerUID string, req *SubmitResultRequest,
+) error {
+	err := releaseLease(ctx, b.checkJobSvc, job, workerUID, req)
+	observeRelease(ctx, job, req, err)
 
 	// The check was deleted (or the region removed) while this run was in
 	// flight: the result is stored and there is nothing left to reschedule.
@@ -414,18 +473,18 @@ func (b *DirectBackend) releaseAfterResult(
 	return err
 }
 
-func (b *DirectBackend) release(
-	ctx context.Context, job *models.CheckJob, workerUID string, req *SubmitResultRequest,
+func releaseLease(
+	ctx context.Context, jobs checkjobsvc.Service, job *models.CheckJob, workerUID string, req *SubmitResultRequest,
 ) error {
 	switch {
 	case req.Sched != nil:
-		return b.checkJobSvc.ReleaseLeaseWithSchedulingState(
+		return jobs.ReleaseLeaseWithSchedulingState(
 			ctx, checkjobsvc.LeaseOf(job, workerUID), req.NextScheduledAt,
 			req.Sched.CostEWMAMs, req.Sched.DelayEWMAMs,
 			req.Sched.EffectiveScheduledAt, req.Sched.Lane,
 		)
 	default:
-		return b.checkJobSvc.ReleaseLease(ctx, checkjobsvc.LeaseOf(job, workerUID), req.NextScheduledAt)
+		return jobs.ReleaseLease(ctx, checkjobsvc.LeaseOf(job, workerUID), req.NextScheduledAt)
 	}
 }
 

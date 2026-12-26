@@ -1287,6 +1287,13 @@ func (m *mockDBService) TouchCheckLastResult(
 	panic("not implemented")
 }
 
+func (m *mockDBService) SaveHealthyResult(
+	_ context.Context, _ *models.Result, _ time.Time,
+	_ func(context.Context, bun.IDB, *models.CheckLiveState) error,
+) (*models.CheckLiveState, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) PauseUnavailableSample(_ context.Context, _ string, _ time.Time) (bool, error) {
 	panic("not implemented")
 }
