@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -35,6 +36,51 @@ func docker(ctx context.Context, args ...string) (string, error) {
 	}
 
 	return strings.TrimSpace(string(out)), nil
+}
+
+// newEngineClient reaches the engine the docker CLI uses. The Go client reads
+// DOCKER_HOST but no context: with DOCKER_CONTEXT, or a context selected with
+// `docker context use`, it would sample another engine than the CLI's.
+func newEngineClient(ctx context.Context) (*client.Client, error) {
+	opts := []client.Opt{client.FromEnv}
+
+	if os.Getenv("DOCKER_HOST") == "" {
+		host, err := docker(ctx, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+		if err != nil {
+			return nil, err
+		}
+
+		opts = append(opts, client.WithHost(host))
+	}
+
+	api, err := client.New(opts...)
+	if err != nil {
+		return nil, fmt.Errorf("docker client: %w", err)
+	}
+
+	return api, nil
+}
+
+// checkEngine fails before the warm-up when the engine cannot give an honest
+// measure: some do not report the anonymous memory, or ignore the CPU pinning
+// without an error.
+func (s *sampler) checkEngine(ctx context.Context, names []string, lim limits) error {
+	for _, name := range names {
+		if _, err := s.read(ctx, name); err != nil {
+			return err
+		}
+
+		pinned, err := docker(ctx, "inspect", "--format", "{{.HostConfig.CpusetCpus}}", name)
+		if err != nil {
+			return err
+		}
+
+		if pinned != lim.Cpuset {
+			return fmt.Errorf("%w: the engine ignored -cpuset %s on %s", errDocker, lim.Cpuset, name)
+		}
+	}
+
+	return nil
 }
 
 // limits are the resources given to every container of a run.
@@ -151,8 +197,8 @@ func toSample(stats *container.StatsResponse) (sample, error) {
 	}
 
 	if !ok || stats.CPUStats.CPUUsage.TotalUsage == 0 {
-		return sample{}, fmt.Errorf("%w: container %s reports no memory or CPU counters, is it running?",
-			errDocker, stats.Name)
+		return sample{}, fmt.Errorf("%w: no anonymous memory or CPU counter for container %s: "+
+			"it stopped, or this engine does not report them", errDocker, stats.Name)
 	}
 
 	inactiveFile, ok := mem["inactive_file"]
@@ -214,7 +260,7 @@ func describeHost(ctx context.Context, images []string) (hostInfo, error) {
 	info := hostInfo{
 		Kernel: fields[0], OS: fields[1], Arch: fields[2], CPUs: fields[3],
 		MemoryBytes: fields[4], Docker: fields[5], CgroupVersion: fields[6],
-		CPUModel: cpuModel(), Images: map[string]string{},
+		CPUModel: cpuModel(ctx), Images: map[string]string{},
 	}
 
 	for _, image := range images {
@@ -235,20 +281,36 @@ func describeHost(ctx context.Context, images []string) (hostInfo, error) {
 	return info, nil
 }
 
-func loadAverage() string {
+// loadAverage and cpuModel read /proc on Linux and sysctl on macOS.
+func loadAverage(ctx context.Context) string {
 	raw, err := os.ReadFile("/proc/loadavg")
 	if err != nil {
-		return ""
+		return sysctl(ctx, "vm.loadavg")
 	}
 
 	return strings.TrimSpace(string(raw))
 }
 
-// cpuModel is empty where there is no /proc/cpuinfo (macOS).
-func cpuModel() string {
+// oneMinuteLoad reads "0.52 0.58 0.59 1/389 12345" (Linux) and
+// "{ 2.59 2.79 2.99 }" (macOS). It is 0 when the load is unknown.
+func oneMinuteLoad(loads string) float64 {
+	fields := strings.Fields(strings.Trim(loads, "{} "))
+	if len(fields) == 0 {
+		return 0
+	}
+
+	load, err := strconv.ParseFloat(fields[0], 64)
+	if err != nil {
+		return 0
+	}
+
+	return load
+}
+
+func cpuModel(ctx context.Context) string {
 	raw, err := os.ReadFile("/proc/cpuinfo")
 	if err != nil {
-		return ""
+		return sysctl(ctx, "machdep.cpu.brand_string")
 	}
 
 	lines := strings.Split(string(raw), "\n")
@@ -261,4 +323,14 @@ func cpuModel() string {
 	_, model, _ := strings.Cut(lines[index], ":")
 
 	return strings.TrimSpace(model)
+}
+
+// sysctl is empty where the command or the name does not exist.
+func sysctl(ctx context.Context, name string) string {
+	out, err := exec.CommandContext(ctx, "sysctl", "-n", name).Output()
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimSpace(string(out))
 }
