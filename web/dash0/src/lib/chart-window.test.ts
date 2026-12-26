@@ -9,6 +9,7 @@ import {
   chartRollupTier,
   isPastRawWindow,
   getStartFor,
+  rawSeamStart,
   seamStartFrom,
   withArchivedDetail,
 } from "@/lib/chart-window";
@@ -62,6 +63,34 @@ describe("seamStartFrom", () => {
     expect(
       seamStartFrom([{ periodStart: iso(4 * ONE_HOUR) }, { periodStart: newest }]),
     ).toBe(new Date(newest).toISOString());
+  });
+});
+
+describe("rawSeamStart", () => {
+  const now = Date.parse("2026-12-02T16:37:38Z");
+  const DAY = 24 * ONE_HOUR;
+  /** archive.MaxWindow on the server: a longer archived raw window is a 400. */
+  const SERVER_MAX = 31 * DAY;
+
+  it("keeps the seam of a recent rollup", () => {
+    const periodStart = new Date(now - 2 * ONE_HOUR).toISOString();
+    expect(rawSeamStart([{ periodStart }], now)).toBe(periodStart);
+  });
+
+  it("bounds the raw window when there is no rollup, or only an old one", () => {
+    const old = [{ periodStart: new Date(now - 90 * DAY).toISOString() }];
+    for (const rows of [undefined, [], old]) {
+      const span = now - Date.parse(rawSeamStart(rows, now));
+      expect(span).toBeGreaterThanOrEqual(29 * DAY);
+      expect(span).toBeLessThan(SERVER_MAX);
+    }
+  });
+
+  it("measures the bound from the end of a past window", () => {
+    const end = now - 365 * DAY;
+    const span = end - Date.parse(rawSeamStart([], end));
+    expect(span).toBeGreaterThanOrEqual(29 * DAY);
+    expect(span).toBeLessThan(SERVER_MAX);
   });
 });
 
