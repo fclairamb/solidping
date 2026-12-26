@@ -827,6 +827,24 @@ type Service interface {
 	// also maintained the now-removed last_for_status flag; the name is kept to
 	// avoid churn across its callers.)
 	SaveResultWithStatusTracking(ctx context.Context, result *models.Result) error
+	// SaveHealthyResult is the one-transaction write of the common case: a check
+	// that is up, has no open incident and just passed again. It advances
+	// last_result_at (never backwards) to resultAt and grows the streak in one
+	// UPDATE, inserts the result, then runs finish in the same transaction with
+	// the row as written.
+	//
+	// The UPDATE is guarded on the LIVE row (status up, no failure being
+	// confirmed, no pending or paused sample, no active check incident), never on
+	// the caller's copy. When the guard does not match, nothing is written and
+	// (nil, nil) is returned: the caller then saves the result step by step. An
+	// error, finish's included, rolls everything back.
+	//
+	// finish must only use tx: SQLite runs on one connection, which this
+	// transaction holds.
+	SaveHealthyResult(
+		ctx context.Context, result *models.Result, resultAt time.Time,
+		finish func(ctx context.Context, tx bun.IDB, state *models.CheckLiveState) error,
+	) (*models.CheckLiveState, error)
 	// TryAdvanceHeartbeatCounter atomically stores counter as the last accepted
 	// SP2 replay counter of a heartbeat check, but only when it is strictly
 	// greater than the stored value (or nothing is stored yet). Returns true

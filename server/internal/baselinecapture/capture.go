@@ -96,6 +96,13 @@ func Capture(
 	}
 }
 
+// Requested reports whether output asks for a baseline to be captured.
+func Requested(output map[string]any) bool {
+	_, ok := output[config.OutputKeyBaselineCapture]
+
+	return ok
+}
+
 // captureValues reads baseline_capture from an in-process result ([]string)
 // or a JSON-decoded agent result ([]any). An empty or malformed value is no
 // capture.

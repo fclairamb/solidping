@@ -79,6 +79,32 @@ type StickyJobs interface {
 	ClearStickyWorker(ctx context.Context, workerUID string) (int, error)
 }
 
+// PostRunRelease is the release of a job whose run just ended.
+type PostRunRelease interface {
+	// ReleaseLeaseWithSchedulingState releases the lease, reschedules, and folds
+	// the post-exec cost and delay signals into the row in the same write: it
+	// stores the updated cost and delay EWMAs, the recomputed
+	// effective_scheduled_at used for cost-aware, plan-weighted claim ordering
+	// (spec 2026-06-30-09), and the hysteresis-classified lane (spec
+	// 2026-07-01-03). No extra query on the hot path — it reuses the single
+	// post-exec UPDATE. Callers without a fresh sample (rate-limit deferral,
+	// reaper, remote backends) use ReleaseLease instead, which leaves the lane
+	// unchanged.
+	ReleaseLeaseWithSchedulingState(
+		ctx context.Context,
+		lease Lease,
+		nextScheduledAt time.Time,
+		costEWMAMs float64,
+		delayEWMAMs float64,
+		effectiveScheduledAt time.Time,
+		lane uint8,
+	) error
+
+	// WithTx returns the service running its queries in tx, for a caller that
+	// releases a lease in the transaction that saves the result.
+	WithTx(tx bun.IDB) Service
+}
+
 // Service provides check job queue operations.
 type Service interface {
 	// ClaimJobs atomically claims due check jobs for the given worker with
@@ -206,6 +232,10 @@ type Service interface {
 	// StickyJobs: the jobs that stay on the worker holding their connection.
 	StickyJobs
 
+	// PostRunRelease: the release of a finished run, alone or in the
+	// transaction that saves its result.
+	PostRunRelease
+
 	// ReleaseWorkerLeases frees every check-job lease workerUID holds that was
 	// taken before claimedBefore (spec 2026-11-14-03). A restarted process
 	// comes back under the same worker UID but does not know it holds those
@@ -238,30 +268,12 @@ type Service interface {
 	// Both writes share one transaction, so a failed release leaves the old
 	// boot ID in place and the next connection tries again.
 	ReleaseLeasesOnNewBoot(ctx context.Context, workerUID string, bootID string) (int, error)
-
-	// ReleaseLeaseWithSchedulingState releases the lease, reschedules, and folds
-	// the post-exec cost and delay signals into the row in the same write: it
-	// stores the updated cost and delay EWMAs, the recomputed
-	// effective_scheduled_at used for cost-aware, plan-weighted claim ordering
-	// (spec 2026-06-30-09), and the hysteresis-classified lane (spec
-	// 2026-07-01-03). No extra query on the hot path — it reuses the single
-	// post-exec UPDATE. Callers without a fresh sample (rate-limit deferral,
-	// reaper, remote backends) use ReleaseLease instead, which leaves the lane
-	// unchanged.
-	ReleaseLeaseWithSchedulingState(
-		ctx context.Context,
-		lease Lease,
-		nextScheduledAt time.Time,
-		costEWMAMs float64,
-		delayEWMAMs float64,
-		effectiveScheduledAt time.Time,
-		lane uint8,
-	) error
 }
 
 // serviceImpl implements the Service interface.
 type serviceImpl struct {
-	db *bun.DB
+	// db is the database, or the transaction of a WithTx copy.
+	db bun.IDB
 	// leaseMargin is the slack added on top of max(period, check timeout)
 	// when a lease is taken (SP_CHECKERS_LEASE_MARGIN, spec 2026-11-11-06).
 	leaseMargin time.Duration
@@ -321,6 +333,14 @@ func NewService(db *bun.DB, opts ...Option) Service {
 	}
 
 	return s
+}
+
+// WithTx returns a copy of the service bound to tx.
+func (s *serviceImpl) WithTx(tx bun.IDB) Service {
+	bound := *s
+	bound.db = tx
+
+	return &bound
 }
 
 // PerCheckTimeout extracts the optional per-check `timeout` duration from a

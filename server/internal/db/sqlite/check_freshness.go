@@ -13,6 +13,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+// checkLiveStateColumns are the columns of models.CheckLiveState.
+const checkLiveStateColumns = "status, status_streak, status_changed_at, first_failure_at, " +
+	"first_success_since_failure_at, regions, fail_quorum, sample_state"
+
 // TouchCheckLastResult advances last_result_at and returns the live row
 // (spec 2026-09-25-02). See db.Service for why the touch precedes the read.
 func (s *Service) TouchCheckLastResult(
@@ -38,8 +42,7 @@ func (s *Service) readCheckLiveState(ctx context.Context, checkUID string) (*mod
 
 	err := s.db.NewSelect().
 		TableExpr("checks").
-		ColumnExpr("status, status_streak, status_changed_at, first_failure_at, first_success_since_failure_at").
-		ColumnExpr("regions, fail_quorum, sample_state").
+		ColumnExpr(checkLiveStateColumns).
 		Where("uid = ?", checkUID).
 		Where("deleted_at IS NULL").
 		Scan(ctx, &state)
@@ -49,6 +52,68 @@ func (s *Service) readCheckLiveState(ctx context.Context, checkUID string) (*mod
 
 	if err != nil {
 		return nil, fmt.Errorf("read check live state: %w", err)
+	}
+
+	return &state, nil
+}
+
+// errNotHealthy rolls SaveHealthyResult back when the live row does not match.
+var errNotHealthy = errors.New("check is not in its healthy state")
+
+// SaveHealthyResult writes a passing result of a healthy check in one
+// transaction. See db.Service for the contract.
+func (s *Service) SaveHealthyResult(
+	ctx context.Context, result *models.Result, resultAt time.Time,
+	finish func(ctx context.Context, tx bun.IDB, state *models.CheckLiveState) error,
+) (*models.CheckLiveState, error) {
+	resultAt = resultAt.UTC()
+
+	var state models.CheckLiveState
+
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// The same incident FindActiveIncidentByCheckUID looks for.
+		activeIncident := tx.NewSelect().
+			Model((*models.Incident)(nil)).
+			ColumnExpr("1").
+			Where("kind = ?", models.IncidentKindCheck).
+			Where("source = ?", models.IncidentSourceCheck).
+			Where("state = ?", models.IncidentStateActive).
+			Where("deleted_at IS NULL").
+			Where("check_uid = ?", result.CheckUID)
+
+		_, err := tx.NewUpdate().
+			Model((*models.Check)(nil)).
+			Set("last_result_at = CASE WHEN last_result_at > ? THEN last_result_at ELSE ? END", resultAt, resultAt).
+			Set("status_streak = status_streak + 1").
+			Set("updated_at = ?", time.Now()).
+			Where("uid = ?", result.CheckUID).
+			Where("deleted_at IS NULL").
+			Where("status = ?", models.CheckStatusUp).
+			Where("first_failure_at IS NULL").
+			Where("(sample_state IS NULL OR sample_state = ?)", models.SampleStateOK).
+			Where("NOT EXISTS (?)", activeIncident).
+			Returning(checkLiveStateColumns).
+			Exec(ctx, &state)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errNotHealthy
+		}
+
+		if err != nil {
+			return fmt.Errorf("update healthy check: %w", err)
+		}
+
+		if _, err = tx.NewInsert().Model(result).Exec(ctx); err != nil {
+			return fmt.Errorf("insert result: %w", err)
+		}
+
+		return finish(ctx, tx, &state)
+	})
+	if errors.Is(err, errNotHealthy) {
+		return nil, nil //nolint:nilnil // documented "not the healthy case" signal
+	}
+
+	if err != nil {
+		return nil, err
 	}
 
 	return &state, nil

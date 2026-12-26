@@ -425,7 +425,9 @@ func buildReport(opts runOpts, elapsed time.Duration, baseline, final *metricsSn
 
 	w("## Check stage timings (samples observed during the run)\n\n")
 	w("| Stage | Count | p50 | p95 | p99 |\n|---|---:|---:|---:|---:|\n")
-	stages := []string{"fetch", "execute", "save_result", "process_incident", "release_lease"}
+	stages := []string{
+		"fetch", "execute", "save_healthy_result", "save_result", "process_incident", "release_lease",
+	}
 	for _, stage := range stages {
 		count := stageHistogramCount(baseline, final, stage)
 		if count == 0 {
