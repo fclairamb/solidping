@@ -292,8 +292,8 @@ every path, so a name allowed to save is exactly a name allowed to resolve:
   with `unresolved secret reference: env:NAME`.
 - A deported agent reads its **own** list, so the per-region story survives; a
   check pinned to a private location needs the name on the server (to save) and
-  on the agent (to resolve). Clone copies a stored config without
-  re-validating it; the execution gate still applies.
+  on the agent (to resolve). Clone validates the config it copies,
+  secrets included, like any save.
 - Upgrade: stored references are kept verbatim (no migration); one outside the
   list turns the check red on its next run until the operator lists the name.
 

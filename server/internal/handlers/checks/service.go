@@ -5738,7 +5738,12 @@ func (s *Service) cloneValidate(ctx context.Context, orgUID string, clone *model
 		return demoErr
 	}
 
-	return s.firstConfigValidationError(ctx, orgUID, clone.Type, clone.Config, clone.Regions)
+	effective, err := s.cloneEffectiveConfig(ctx, clone)
+	if err != nil {
+		return err
+	}
+
+	return s.firstConfigValidationError(ctx, orgUID, clone.Type, effective, clone.Regions)
 }
 
 // remintServerManagedFields gives a clone fresh values for the server-managed
@@ -5774,7 +5779,8 @@ func (s *Service) remintServerManagedFields(ctx context.Context, orgUID string, 
 // Runtime state (status streak, results, incidents, scheduler row) is not
 // copied; status-page and maintenance-window references are not copied
 // either. Labels and check_connections (with their per-check setting
-// overrides) are re-linked to the new check.
+// overrides) are re-linked to the new check. The secrets are copied too, for
+// a caller who may edit the source (cloneCopySecrets).
 //
 //nolint:cyclop // one branch per refusal, plus the template rule
 func (s *Service) CloneCheck(
@@ -5799,6 +5805,7 @@ func (s *Service) CloneCheck(
 
 	clone := s.cloneBuildCheck(org.UID, source, req, finalSlug)
 	clone.CreatedBy = createdByForCaller(ctx)
+	cloneCopySecrets(ctx, source, clone, req)
 
 	// The clone of a template is a template (it copies the label): it never
 	// runs (spec 2026-12-17-30).
