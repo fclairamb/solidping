@@ -189,9 +189,10 @@ func TestLoginRefusalsAreAlike(t *testing.T) {
 	r.ElementsMatch(identifiers, typed)
 }
 
-// TestLoginRefusalHashesOnce: a refusal costs one password hash whoever the
-// identifier names. A verified local hash is that work already.
-func TestLoginRefusalHashesOnce(t *testing.T) {
+// TestLoginRefusalHashesTwice: a refusal costs two password hashes, derived or
+// verified, whoever the identifier names and whether or not a sign-up is
+// pending: one for the account, one for the pending sign-up.
+func TestLoginRefusalHashesTwice(t *testing.T) {
 	t.Parallel()
 
 	f, ctx := newEmailChangeFixture(t, "alice@acme.com")
@@ -205,7 +206,13 @@ func TestLoginRefusalHashesOnce(t *testing.T) {
 	integrationUID := "11111111-1111-4111-8111-111111111111"
 	agent.AgentIntegrationUID = &integrationUID
 
-	hashed := 0
+	f.svc.fullCfg.Auth.RegistrationEmailPattern = ".*"
+	for _, address := range []string{"pending@acme.com", "sso@acme.com"} {
+		_, err := f.svc.Register(ctx, RegisterRequest{Email: address, Password: "pending-password"})
+		require.NoError(t, err)
+	}
+
+	hashed, verified := 0, 0
 	f.svc.hashPassword = func(password string) (string, error) {
 		require.Equal(t, "submitted", password)
 
@@ -213,21 +220,31 @@ func TestLoginRefusalHashesOnce(t *testing.T) {
 
 		return "", errAcmeExploded // discarded: a failure must not change the answer
 	}
+	f.svc.verifyPassword = func(password, _ string) bool {
+		require.Equal(t, "submitted", password)
 
-	for identifier, want := range map[string]int{
-		"nobody": 1, "nobody@acme.com": 1, "sso-user": 1, "sso@acme.com": 1,
-		"alice": 0, "alice@acme.com": 0,
-	} {
-		hashed = 0
-		_, err := f.svc.Login(ctx, emailChangeOrg, identifier, "submitted", Context{})
-		require.ErrorIs(t, err, ErrInvalidCredentials, identifier)
-		require.Equal(t, want, hashed, identifier)
+		verified++
+
+		return false
 	}
 
-	hashed = 0
+	for identifier, wantVerified := range map[string]int{
+		"nobody": 0, "nobody@acme.com": 0, "sso-user": 0,
+		"alice": 1, "alice@acme.com": 1,
+		"pending@acme.com": 1, "sso@acme.com": 1,
+	} {
+		hashed, verified = 0, 0
+		_, err := f.svc.Login(ctx, emailChangeOrg, identifier, "submitted", Context{})
+		require.ErrorIs(t, err, ErrInvalidCredentials, identifier)
+		require.Equal(t, wantVerified, verified, identifier)
+		require.Equal(t, 2, hashed+verified, identifier)
+	}
+
+	hashed, verified = 0, 0
 	_, _, err := f.svc.checkLoginCredentials(ctx, emailChangeOrg, agent.Email, "submitted", agent, false)
 	require.ErrorIs(t, err, ErrAgentAccount)
-	require.Equal(t, 1, hashed)
+	require.Equal(t, ErrAgentAccount, f.svc.refusePendingRegistration(ctx, agent.Email, "submitted", err))
+	require.Equal(t, 2, hashed+verified)
 }
 
 func TestLoginByUsernameAsksForTOTP(t *testing.T) {

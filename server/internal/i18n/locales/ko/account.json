@@ -1,5 +1,7 @@
 {
   "duration": {
+    "minutes_one": "{count}분",
+    "minutes_other": "{count}분",
     "hours_one": "{count}시간",
     "hours_other": "{count}시간",
     "days_one": "{count}일",
@@ -13,6 +15,16 @@
     "introText": "거의 다 왔습니다. SolidPing 계정을 확인해 설정을 마치세요:",
     "cta": "계정 확인",
     "expiry": "이 확인 링크는 {expiresIn} 후 만료됩니다. SolidPing에 가입하신 적이 없다면 이 메일은 무셔도 괜찮습니다."
+  },
+  "accountExists": {
+    "subject": "이미 SolidPing 계정이 있습니다",
+    "preheader": "로그인하거나, 비밀번호를 잊으셨다면 재설정하세요.",
+    "title": "이미 계정이 있습니다",
+    "intro": "누군가(아마도 본인)가 이 이메일 주소로 SolidPing에 가입하려고 했습니다. 이미 계정이 있으므로 아무것도 생성되지 않았습니다. 대신 로그인하세요.",
+    "introText": "누군가(아마도 본인)가 이 이메일 주소로 SolidPing에 가입하려고 했습니다. 이미 계정이 있으므로 아무것도 생성되지 않았습니다. 대신 여기서 로그인하세요:",
+    "cta": "로그인",
+    "forgot": "비밀번호를 잊으셨나요?",
+    "ignore": "본인이 아니라면 이 메일은 무시하셔도 됩니다. 계정과 비밀번호는 변경되지 않았습니다."
   },
   "welcome": {
     "title": "SolidPing에 오신 것을 환영합니다",

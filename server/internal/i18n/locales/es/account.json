@@ -1,5 +1,7 @@
 {
   "duration": {
+    "minutes_one": "{count} minuto",
+    "minutes_other": "{count} minutos",
     "hours_one": "{count} hora",
     "hours_other": "{count} horas",
     "days_one": "{count} día",
@@ -13,6 +15,16 @@
     "introText": "Ya casi está. Confirma tu cuenta de SolidPing para terminar la configuración:",
     "cta": "Confirmar cuenta",
     "expiry": "Este enlace de confirmación caduca en {expiresIn}. Si no te has registrado en SolidPing, puedes ignorar este correo."
+  },
+  "accountExists": {
+    "subject": "Ya tienes una cuenta de SolidPing",
+    "preheader": "Inicia sesión o restablece tu contraseña si la has olvidado.",
+    "title": "Ya tienes una cuenta",
+    "intro": "Alguien, probablemente tú, ha intentado registrarse en SolidPing con esta dirección de correo. Ya tiene una cuenta, así que no se ha creado nada. Inicia sesión.",
+    "introText": "Alguien, probablemente tú, ha intentado registrarse en SolidPing con esta dirección de correo. Ya tiene una cuenta, así que no se ha creado nada. Inicia sesión aquí:",
+    "cta": "Iniciar sesión",
+    "forgot": "¿Has olvidado tu contraseña?",
+    "ignore": "Si no has sido tú, puedes ignorar este correo. Tu cuenta y tu contraseña no han cambiado."
   },
   "welcome": {
     "title": "Bienvenido a SolidPing",

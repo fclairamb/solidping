@@ -15,6 +15,7 @@ import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { ApiError } from "@/api/client";
 import { useProviders, useRegister } from "@/api/hooks";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
+import { ResendConfirmation } from "@/components/auth/resend-confirmation";
 import { SignupLegalNotice } from "@/components/auth/signup-legal-notice";
 import { accountRefusal } from "@/lib/account-refusal";
 import { signUpProviders } from "@/lib/sign-up-providers";
@@ -110,6 +111,7 @@ function RegisterPage() {
                 components={{ strong: <strong /> }}
               />
             </p>
+            <ResendConfirmation email={email} justSent className="mb-4" />
             <Link
               to="/orgs/$org/login"
               params={{ org }}

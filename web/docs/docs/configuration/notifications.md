@@ -111,6 +111,11 @@ lose it. Email incident alerts get this roughly one hour retry budget. A
 retry only targets the recipients not yet delivered: those already served, or
 refused permanently (5xx), are not sent to again.
 
+Escalation emails sent to people (users, on-call schedules, all admins) are
+retried the same way. A retry is dropped once the incident is acknowledged,
+resolved or snoozed. When the relay refuses for its rate, the other emails of
+the same step wait for the retry too instead of being sent at once.
+
 ### Auth Types
 
 `auth_type` (`SP_EMAIL_AUTHTYPE`) accepts these values:

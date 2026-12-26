@@ -271,6 +271,18 @@ need that signal, watch the events stream.
 **Acknowledgment is the exception, in both directions** — see
 [the ack/unack/comment reach matrix](#ackunackcomment-reach) below.
 
+### Escalation email retry
+
+The step sends each person email inline. A temporary failure (network error,
+SMTP 4xx, our own send rate) queues an `escalation_email` job (spec
+2026-12-25-01) and leaves the audit row `pending`; it gets `EmailRetryPolicy`.
+The job stores no body and no ack link, rebuilds the mail at send time, and
+drops it when the incident no longer needs paging or the row was cancelled.
+After a rate-limit reply, the other mails of the step go straight to the job.
+Other direct channels of a step are not retried. An `all_admins` target writes
+`no_admins` only when the org has no admin, `admins_unreachable` when nothing
+could be tried.
+
 ### Ack/unack/comment reach
 
 Two destination classes, and they are NOT the same set. **Channels** are the

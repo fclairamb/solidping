@@ -100,20 +100,23 @@ func registrationIPPrefix(clientIP string) string {
 }
 
 func registrationIPKey(clientIP, email string) string {
-	return registrationIPPrefix(clientIP) + email
+	return registrationIPPrefix(clientIP) + strings.ToLower(email)
 }
 
 // indexPendingRegistration writes the two lookup keys of a pending
-// registration: its token hash (for ConfirmRegistration) and, when the
-// sign-up has a client IP, its slot in the per-IP count (living for the
-// per-IP window).
+// registration: its token hash (for ConfirmRegistration), unless token is empty
+// because the address has an account, and, when the sign-up has a client IP,
+// its slot in the per-IP count (living for the per-IP window).
 func (s *Service) indexPendingRegistration(
 	ctx context.Context, email, clientIP, token string, ttl time.Duration,
 ) error {
 	value := &models.JSONMap{keyEmail: email}
 
-	if err := s.db.SetStateEntry(ctx, nil, registrationTokenKeyPrefix+hashPendingToken(token), value, &ttl); err != nil {
-		return fmt.Errorf("failed to index registration: %w", err)
+	if token != "" {
+		key := registrationTokenKeyPrefix + hashPendingToken(token)
+		if err := s.db.SetStateEntry(ctx, nil, key, value, &ttl); err != nil {
+			return fmt.Errorf("failed to index registration: %w", err)
+		}
 	}
 
 	if clientIP == "" {

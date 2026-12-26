@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
+import { ResendConfirmation } from "@/components/auth/resend-confirmation";
 import { TwoFactorChallenge } from "@/components/shared/two-factor-challenge";
 import {
   AlertCircle,
@@ -70,6 +71,7 @@ import {
   type LoginNotice,
 } from "@/lib/login-destination";
 import { oauthErrorMessage } from "@/lib/oauth-error";
+import { isEmailNotConfirmed, signInError } from "@/lib/sign-in-error";
 import { clearPendingLoginReturn } from "@/lib/pending-login-return";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
 import { SignupLegalNotice } from "@/components/auth/signup-legal-notice";
@@ -191,6 +193,8 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // The address of the last attempt, when its sign-up is not confirmed yet.
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [availableOrgs, setAvailableOrgs] = useState<OrganizationSummary[]>([]);
   const [showOrgPicker, setShowOrgPicker] = useState(false);
@@ -463,6 +467,7 @@ function LoginPage() {
     }
 
     setError(null);
+    setUnconfirmedEmail(null);
     setIsLoading(true);
 
     try {
@@ -536,16 +541,19 @@ function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUnconfirmedEmail(null);
     setIsLoading(true);
 
+    const identifier = email.trim();
     try {
-      const result = await login(org, email.trim(), password);
+      const result = await login(org, identifier, password);
       // login() resolved without throwing — the password was correct (a 2FA
       // step may still follow). Record the choice as the last-used method.
       setLastAuthMethod("password");
       routeResult(result);
     } catch (err) {
-      reportError(err);
+      setError(signInError(t, err));
+      if (isEmailNotConfirmed(err)) setUnconfirmedEmail(identifier);
     } finally {
       setIsLoading(false);
     }
@@ -554,6 +562,7 @@ function LoginPage() {
   const handlePasskeyLogin = async () => {
     explicitPasskeyLoginStarted.current = true;
     setError(null);
+    setUnconfirmedEmail(null);
     setIsLoading(true);
     try {
       const begin = await beginPasskeyLogin(emailOnly(email));
@@ -725,6 +734,10 @@ function LoginPage() {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{error || oauthError}</AlertDescription>
             </Alert>
+          )}
+
+          {unconfirmedEmail && (
+            <ResendConfirmation email={unconfirmedEmail} className="mb-6" />
           )}
 
           {twoFAState ? (
