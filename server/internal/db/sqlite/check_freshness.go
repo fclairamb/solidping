@@ -119,10 +119,11 @@ func (s *Service) SaveHealthyResult(
 	return &state, nil
 }
 
-// ListStaleCandidates returns the sweep's candidates: the indexed floor
-// predicate only (idx_checks_freshness). SQLite stores `period` as HH:MM:SS
-// text with no interval arithmetic, so the exact max(3 × period, 5 min)
-// threshold is applied by the caller — which it does on both engines anyway.
+// ListStaleCandidates returns the sweep's candidates: the floor predicate only.
+// SQLite stores `period` as HH:MM:SS text with no interval arithmetic, so the
+// exact max(3 × period, 5 min) threshold is applied by the caller — which it
+// does on both engines anyway. No index on last_result_at, on purpose: see the
+// Postgres version.
 func (s *Service) ListStaleCandidates(ctx context.Context, now time.Time, limit int) ([]*models.Check, error) {
 	now = now.UTC()
 	floor := now.Add(-models.StaleThreshold(0))

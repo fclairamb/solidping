@@ -120,9 +120,11 @@ func (s *Service) SaveHealthyResult(
 }
 
 // ListStaleCandidates returns the sweep's candidates. The first coalesce
-// predicate is the indexed floor (idx_checks_freshness); the second applies
-// the exact max(3 × period, 5 min) threshold in SQL, which Postgres can do
-// natively on the interval column.
+// predicate is the floor; the second applies the exact max(3 × period, 5 min)
+// threshold in SQL, which Postgres can do natively on the interval column.
+//
+// It scans the table, once a minute, on purpose: an index on last_result_at
+// would make every result rewrite the entries of every index of checks.
 func (s *Service) ListStaleCandidates(ctx context.Context, now time.Time, limit int) ([]*models.Check, error) {
 	now = now.UTC()
 	floor := now.Add(-models.StaleThreshold(0))
