@@ -13,6 +13,7 @@ Agent instructions for every coding agent (Claude Code, Codex, Cursor, Copilot, 
   - The published docs describe the latest release, and self-hosted readers may run an older one. A page or section about a feature states the version that introduced it (`Since v0.70`). Never announce a version that is not released.
   - Images and videos live in `web/docs/static/`, compressed before the commit: an image at most 300 KB, a video at most 3 MB (`make lint-docs-media`, run by CI).
   - The server keeps the old addresses alive: `/docs/<page>` answers a 301 to `https://docs.solidping.io/<page>` (`server.docs_host` / `SP_DOCS_HOST`, `redirectToDocsSite`). Link `docs.solidping.io` in new text.
+  - `docs.solidping.io/docs/<path>`, the address before the docs moved to the root, is kept by `web/docs/scripts/gen-old-docs-paths.ts` (redirect pages for HTML, copies for `.md`/`.txt`: GitHub Pages cannot answer a 301).
   - The API reference is generated at build from `server/internal/app/openapi/openapi.yaml`. The OpenAPI explorer is at `/openapi`.
   - `/changelog` is generated at build from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`).
   - `llms.txt` / `llms-full.txt` come from `docusaurus-plugin-llms`, at the root of the docs site. The server's `/llms.txt` and `/llms-full.txt` redirect to them.
