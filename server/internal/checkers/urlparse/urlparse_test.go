@@ -179,6 +179,7 @@ func TestResolver(t *testing.T) {
 		{"dns://8.8.8.8:5353/example.com", "8.8.8.8:5353"},
 		{"dns:///example.com", ""},
 		{"dns://dns.google/example.com", "dns.google"},
+		{"dns://[2001:db8::1]:5353/example.com", "[2001:db8::1]:5353"},
 	}
 
 	for _, tt := range tests {

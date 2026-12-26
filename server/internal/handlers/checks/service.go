@@ -6180,6 +6180,8 @@ func normalizeCheckConfig(checkType string, effective map[string]any) (map[strin
 		return effective, nil
 	}
 
+	effective = configregistry.NormalizeTarget(checkerdef.CheckType(checkType), effective)
+
 	return checkerdef.NormalizeConfigFor(cfg, effective)
 }
 

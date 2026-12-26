@@ -4,6 +4,7 @@ package urlparse
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -344,7 +345,7 @@ func (p *ParsedURL) Resolver() string {
 	}
 
 	if p.Port > 0 && p.Port != 53 {
-		return fmt.Sprintf("%s:%d", p.Host, p.Port)
+		return net.JoinHostPort(p.Host, strconv.Itoa(p.Port))
 	}
 
 	return p.Host

@@ -476,6 +476,7 @@
       "mint": "Nuovo token di registrazione",
       "delete": "Elimina la posizione",
       "slug": "Slug",
+      "slugInvalid": "Lo slug deve avere da 2 a 30 caratteri, iniziare con una lettera e contenere solo lettere minuscole, cifre e trattini.",
       "displayName": "Nome visualizzato",
       "create": "Aggiungi la posizione",
       "deleteTitle": "Eliminare la posizione privata?",

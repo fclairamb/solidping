@@ -476,6 +476,7 @@
       "mint": "Neues Registrierungstoken",
       "delete": "Standort löschen",
       "slug": "Slug",
+      "slugInvalid": "Der Slug muss 2 bis 30 Zeichen lang sein, mit einem Buchstaben beginnen und darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.",
       "displayName": "Anzeigename",
       "create": "Standort hinzufügen",
       "deleteTitle": "Privaten Standort löschen?",

@@ -40,11 +40,8 @@ func ValidateSpec(spec *checkerdef.CheckSpec) error {
 		)
 	}
 
-	// Validate Nameserver format if set
-	if cfg.Nameserver != "" {
-		if !strings.Contains(cfg.Nameserver, ":") {
-			return checkerdef.NewConfigErrorf("nameserver", "must be in format host:port, got %s", cfg.Nameserver)
-		}
+	if err := checkerdef.ValidateNameserver(cfg.Nameserver); err != nil {
+		return err
 	}
 
 	// Cannot specify both expected_ips and expected_values

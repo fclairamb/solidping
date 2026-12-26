@@ -469,6 +469,7 @@
       "mint": "新建注册令牌",
       "delete": "删除位置",
       "slug": "Slug",
+      "slugInvalid": "Slug 长度必须为 2 到 30 个字符，以字母开头，且只能包含小写字母、数字和连字符。",
       "displayName": "显示名称",
       "create": "添加位置",
       "deleteTitle": "删除私有位置？",

@@ -819,7 +819,7 @@ Check whether an IP address or hostname is listed on DNS-based blocklists (DNSBL
 |--------|-------------|---------|
 | Target | IPv4 address or hostname to check | - (required) |
 | Blocklists | List of DNSBL zones to query | `zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`, `dnsbl-1.uceprotect.net` |
-| Nameserver | Custom DNS resolver (`host:port`) | system resolver |
+| Nameserver | Custom DNS resolver (`host` or `host:port`, port 53 by default) | system resolver |
 | Timeout | Query timeout (max `60s`) | `10s` |
 
 Hostnames are resolved to IPv4 before lookup. The result status follows this table:

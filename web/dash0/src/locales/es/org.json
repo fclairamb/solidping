@@ -476,6 +476,7 @@
       "mint": "Nuevo token de inscripción",
       "delete": "Eliminar ubicación",
       "slug": "Slug",
+      "slugInvalid": "El slug debe tener entre 2 y 30 caracteres, empezar por una letra y contener solo letras minúsculas, dígitos y guiones.",
       "displayName": "Nombre visible",
       "create": "Añadir ubicación",
       "deleteTitle": "¿Eliminar la ubicación privada?",
