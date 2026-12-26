@@ -2965,40 +2965,12 @@ var registerSuccessResponse = &RegisterResponse{Message: "Check your email to co
 //
 //nolint:gocritic // req is the decoded wire shape, passed by value like every request of this service
 func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterResponse, error) {
-	// Check if registration is enabled. Read the LIVE value: the
-	// registration_email_pattern is applied by the systemconfig overlay AFTER
-	// this Service was constructed, so the frozen s.cfg copy is stale (it would
-	// report "disabled" even when an operator enabled registration via env or
-	// the system-parameter API). This mirrors how auth.Handler reads it live.
-	pattern := s.fullCfg.Auth.RegistrationEmailPattern
-	if pattern == "" {
-		return nil, ErrRegistrationDisabled
-	}
-
-	// Before the pattern and before anything is stored: an address the mail
-	// sender cannot parse would get a 200 "check your inbox" while
-	// enqueueEmail drops the confirmation mail.
-	address, ok := plainSendableAddress(req.Email)
-	if !ok {
-		return nil, ErrInvalidEmail
+	address, err := s.admitSignUp(req.Email, req.Password)
+	if err != nil {
+		return nil, err
 	}
 
 	req.Email = address
-
-	// Validate email against pattern
-	re, err := regexp.Compile(pattern)
-	if err != nil {
-		return nil, fmt.Errorf("invalid registration email pattern: %w", err)
-	}
-
-	if !re.MatchString(req.Email) {
-		return nil, ErrEmailNotAllowed
-	}
-
-	// Validate password
-	if len(req.Password) < minPasswordLength {
-		return nil, fmt.Errorf("%w: password must be at least %d characters", ErrInvalidCredentials, minPasswordLength)
-	}
 
 	// A taken address spends the minute and a slot like a real sign-up: an IP
 	// over a limit gets 429 whatever the address, so the limits cannot tell
@@ -3063,6 +3035,45 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 	}
 
 	return registerSuccessResponse, nil
+}
+
+// admitSignUp returns the address of a sign-up, trimmed to what the mail sender
+// takes, or why the instance refuses the sign-up whoever sends it.
+func (s *Service) admitSignUp(rawAddress, password string) (string, error) {
+	// Check if registration is enabled. Read the LIVE value: the
+	// registration_email_pattern is applied by the systemconfig overlay AFTER
+	// this Service was constructed, so the frozen s.cfg copy is stale (it would
+	// report "disabled" even when an operator enabled registration via env or
+	// the system-parameter API). This mirrors how auth.Handler reads it live.
+	pattern := s.fullCfg.Auth.RegistrationEmailPattern
+	if pattern == "" {
+		return "", ErrRegistrationDisabled
+	}
+
+	// Before the pattern and before anything is stored: an address the mail
+	// sender cannot parse would get a 200 "check your inbox" while
+	// enqueueEmail drops the confirmation mail.
+	address, ok := plainSendableAddress(rawAddress)
+	if !ok {
+		return "", ErrInvalidEmail
+	}
+
+	// Validate email against pattern
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return "", fmt.Errorf("invalid registration email pattern: %w", err)
+	}
+
+	if !re.MatchString(address) {
+		return "", ErrEmailNotAllowed
+	}
+
+	// Validate password
+	if len(password) < minPasswordLength {
+		return "", fmt.Errorf("%w: password must be at least %d characters", ErrInvalidCredentials, minPasswordLength)
+	}
+
+	return address, nil
 }
 
 // pendingRegistrationValue builds the state value of a pending registration.
