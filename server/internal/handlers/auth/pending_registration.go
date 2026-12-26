@@ -35,6 +35,13 @@ const (
 	resendMaxPerDay         = 5
 	resendDailyWindow       = 24 * time.Hour
 
+	// Limit of the emails Register sends to one address, keyed like the resend
+	// ones. The counter is separate from theirs: someone whose sign-ups were
+	// used up by a third party can still ask for the email again.
+	signUpMailDailyKeyPrefix = "registration_mail_day:"
+	signUpMailMaxPerDay      = 5
+	signUpMailDailyWindow    = 24 * time.Hour
+
 	// resendTimeout bounds the work a resend does after its response.
 	resendTimeout = 30 * time.Second
 )
@@ -257,6 +264,13 @@ func (s *Service) resendConfirmationLink(ctx context.Context, entry *models.Stat
 // whether one already left in the last minute.
 func (s *Service) bumpResendCooldown(ctx context.Context, address string) (bool, error) {
 	return s.bumpCounter(ctx, resendCooldownKeyPrefix+resendAddressHash(address), 1, resendCooldown)
+}
+
+// bumpSignUpMailDaily counts one sign-up at an address, and reports whether the
+// address already got its daily number of sign-up emails.
+func (s *Service) bumpSignUpMailDaily(ctx context.Context, address string) (bool, error) {
+	return s.bumpCounter(ctx,
+		signUpMailDailyKeyPrefix+resendAddressHash(address), signUpMailMaxPerDay, signUpMailDailyWindow)
 }
 
 func resendAddressHash(address string) string {
