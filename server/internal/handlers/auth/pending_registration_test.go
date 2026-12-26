@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -624,6 +625,201 @@ func TestSignUpAtAnAgentAddressMailsNobody(t *testing.T) {
 	require.Empty(t, w.emails(t, agent.Email, "account-exists.html"))
 }
 
+// signUp posts a sign-up from remoteAddr, then marks every queued email sent:
+// the queue folds an identical one that is still waiting, which would hide a
+// missing cap.
+func (w *pendingWorld) signUp(t *testing.T, address, remoteAddr string) wire {
+	t.Helper()
+
+	body, err := json.Marshal(RegisterRequest{Email: address, Password: pendingPassword})
+	require.NoError(t, err)
+
+	req := httptest.NewRequestWithContext(w.ctx, http.MethodPost, "/auth/register", strings.NewReader(string(body)))
+	req.RemoteAddr = remoteAddr
+
+	rec := httptest.NewRecorder()
+	require.NoError(t, w.handler.Register(rec, req))
+
+	jobs, err := w.db.ListJobs(w.ctx, nil, 0)
+	require.NoError(t, err)
+
+	sent := models.JobStatusSuccess
+	for _, job := range jobs {
+		require.NoError(t, w.db.UpdateJob(w.ctx, job.UID, models.JobUpdate{Status: &sent}))
+	}
+
+	return wireOf(rec)
+}
+
+// signUpEmails counts the emails of either kind sent to any case of address.
+func (w *pendingWorld) signUpEmails(t *testing.T, address string) int {
+	t.Helper()
+
+	count := 0
+	for _, spelling := range []string{address, strings.ToUpper(address)} {
+		count += len(w.emails(t, spelling, "registration.html")) + len(w.emails(t, spelling, "account-exists.html"))
+	}
+
+	return count
+}
+
+// TestSignUpPerAddressMailCap: sign-ups mail one address up to the daily cap,
+// with or without an account, whatever the client IP and the per-IP limit.
+func TestSignUpPerAddressMailCap(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		address  string
+		template string
+		perIP    int
+	}{
+		"account":                     {takenAddress, "account-exists.html", 0},
+		"no account":                  {pendingAddress, "registration.html", 0},
+		"account, per-IP limit on":    {takenAddress, "account-exists.html", 10},
+		"no account, per-IP limit on": {pendingAddress, "registration.html", 10},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+			w := newPendingWorld(t)
+			w.account(t, takenAddress)
+			w.svc.fullCfg.Auth.RegistrationMaxPendingPerIP = tc.perIP
+
+			want := w.signUp(t, tc.address, "198.51.100.1:4000")
+			r.Equal(http.StatusOK, want.status)
+
+			// Each from its own network, so only the address is limited.
+			for i := 2; i <= signUpMailMaxPerDay+3; i++ {
+				got := w.signUp(t, tc.address, fmt.Sprintf("198.51.100.%d:4000", i))
+				r.Equal(want, got, "sign-up %d", i)
+				r.Len(w.emails(t, tc.address, tc.template), min(i, signUpMailMaxPerDay), "sign-up %d", i)
+			}
+
+			r.Equal(signUpMailMaxPerDay, w.signUpEmails(t, tc.address), "no other email either")
+
+			day, err := w.db.GetStateEntry(w.ctx, nil, signUpMailDailyKeyPrefix+resendAddressHash(tc.address))
+			r.NoError(err)
+			r.WithinDuration(time.Now().Add(24*time.Hour), *day.ExpiresAt, time.Minute)
+		})
+	}
+}
+
+// TestSignUpMailCapSameClientIP: one network without a per-IP limit, the
+// self-hosted default, is held by the cap alone.
+func TestSignUpMailCapSameClientIP(t *testing.T) {
+	t.Parallel()
+	w := newPendingWorld(t)
+	w.account(t, takenAddress)
+
+	for range signUpMailMaxPerDay + 3 {
+		w.signUp(t, takenAddress, limitTestIP+":4000")
+		w.signUp(t, pendingAddress, limitTestIP+":4000")
+	}
+
+	require.Equal(t, signUpMailMaxPerDay, w.signUpEmails(t, takenAddress))
+	require.Equal(t, signUpMailMaxPerDay, w.signUpEmails(t, pendingAddress))
+}
+
+func TestSignUpMailCapIgnoresCase(t *testing.T) {
+	t.Parallel()
+
+	for _, address := range []string{takenAddress, pendingAddress} {
+		t.Run(address, func(t *testing.T) {
+			t.Parallel()
+			w := newPendingWorld(t)
+			w.account(t, takenAddress)
+
+			for range signUpMailMaxPerDay {
+				w.signUp(t, address, limitTestIP+":4000")
+				w.signUp(t, strings.ToUpper(address), limitTestIP+":4000")
+			}
+
+			require.Equal(t, signUpMailMaxPerDay, w.signUpEmails(t, address))
+		})
+	}
+}
+
+// TestSignUpOverTheMailCapIsNoOracle: over the cap, a free and a taken address
+// answer the same as under it, then refuse the same sign-in.
+func TestSignUpOverTheMailCapIsNoOracle(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	w := newPendingWorld(t)
+	w.account(t, takenAddress)
+
+	under := w.signUp(t, pendingAddress, limitTestIP+":4000")
+
+	for range signUpMailMaxPerDay {
+		w.signUp(t, pendingAddress, limitTestIP+":4000")
+		w.signUp(t, takenAddress, limitTestIP+":4000")
+	}
+
+	for _, address := range []string{pendingAddress, takenAddress} {
+		r.Equal(under, w.signUp(t, address, limitTestIP+":4000"), address)
+		r.Equal(signUpMailMaxPerDay, w.signUpEmails(t, address), "precondition: over the cap")
+		r.Equal(http.StatusForbidden, w.login(t, address, pendingPassword).Code, address)
+	}
+
+	// Another address has its own budget, and its link works.
+	const other = "bob@acme.com"
+
+	r.Equal(under, w.signUp(t, other, limitTestIP+":4000"))
+	tokens := w.confirmTokens(t, other)
+	r.Len(tokens, 1)
+
+	_, err := w.svc.ConfirmRegistration(w.ctx, tokens[0])
+	r.NoError(err)
+	r.Equal(http.StatusOK, w.login(t, other, pendingPassword).Code)
+}
+
+// TestResendOverTheSignUpMailCap: someone whose sign-ups were used up by a
+// third party still gets a link, for the last sign-up.
+func TestResendOverTheSignUpMailCap(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	w := newPendingWorld(t)
+
+	for range signUpMailMaxPerDay {
+		w.signUp(t, pendingAddress, limitTestIP+":4000")
+	}
+
+	const lastPassword = "the-last-password"
+
+	w.register(t, pendingAddress, lastPassword)
+
+	known := w.confirmTokens(t, pendingAddress)
+	r.Len(known, signUpMailMaxPerDay)
+
+	w.resend(t, pendingAddress)
+	r.Len(w.confirmTokens(t, pendingAddress), signUpMailMaxPerDay, "the sign-up started the cooldown")
+
+	w.endCooldown(t, pendingAddress)
+	w.resend(t, pendingAddress)
+
+	_, err := w.svc.ConfirmRegistration(w.ctx, w.newToken(t, pendingAddress, known))
+	r.NoError(err)
+	r.Equal(http.StatusOK, w.login(t, pendingAddress, lastPassword).Code)
+}
+
+func TestSignUpMailCapEndsAfterItsWindow(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	w := newPendingWorld(t)
+	w.account(t, takenAddress)
+
+	for _, address := range []string{takenAddress, pendingAddress} {
+		for range signUpMailMaxPerDay + 1 {
+			w.signUp(t, address, limitTestIP+":4000")
+		}
+
+		r.Equal(signUpMailMaxPerDay, w.signUpEmails(t, address))
+
+		w.setExpiry(t, signUpMailDailyKeyPrefix+resendAddressHash(address), time.Now().Add(-time.Minute))
+		w.signUp(t, address, limitTestIP+":4000")
+		r.Equal(signUpMailMaxPerDay+1, w.signUpEmails(t, address), address)
+	}
+}
+
 // TestLinkSentBeforeKeysWereLowercased: a sign-up stored under the address as
 // typed is still confirmed by its link.
 func TestLinkSentBeforeKeysWereLowercased(t *testing.T) {
@@ -697,5 +893,16 @@ func TestResendStoreFailures(t *testing.T) {
 			require.ErrorContains(t, err, "failed to count the registration email")
 		})
 		require.Empty(t, w.confirmTokens(t, pendingAddress))
+	})
+
+	t.Run("sign-up daily counter", func(t *testing.T) {
+		t.Parallel()
+
+		w := newPendingWorld(t)
+		installQueryFault(w.db).during(t, failingSQL(signUpMailDailyKeyPrefix), func() {
+			_, err := w.svc.Register(w.ctx, RegisterRequest{Email: pendingAddress, Password: pendingPassword})
+			require.ErrorContains(t, err, "failed to count the sign-ups of the address")
+		})
+		requireNothingSent(t, w.db, pendingAddress)
 	})
 }
