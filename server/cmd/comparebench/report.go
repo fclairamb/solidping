@@ -179,6 +179,7 @@ func (r *report) writeCount(out *strings.Builder, monitors int) {
 	}
 
 	r.writeTable(out, monitors, costColumns())
+	r.writePeakLoad(out, monitors)
 
 	if monitors == 0 {
 		return
@@ -186,6 +187,22 @@ func (r *report) writeCount(out *strings.Builder, monitors int) {
 
 	r.writeTable(out, monitors, workColumns())
 	r.writeVerdicts(out, monitors)
+}
+
+// writePeakLoad says how quiet the machine was, all stacks together. Older
+// reports do not have it.
+func (r *report) writePeakLoad(out *strings.Builder, monitors int) {
+	peaks := make([]float64, 0, len(r.Runs))
+
+	for _, name := range r.stacks() {
+		peaks = append(peaks, r.of(name, monitors, func(run *runResult) float64 { return run.PeakLoad })...)
+	}
+
+	if len(peaks) == 0 || slices.Max(peaks) == 0 {
+		return
+	}
+
+	fmt.Fprintf(out, "Highest 1-minute load of the machine during a window: %s.\n\n", spreadOf(peaks).format(2))
 }
 
 func (r *report) writeTable(out *strings.Builder, monitors int, columns []column) {

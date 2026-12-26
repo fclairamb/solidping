@@ -6,6 +6,8 @@ ourselves or the reader. The tool is `server/cmd/comparebench`, run with `make b
 - This page: the protocol, how to run it, what may be published.
 - [results-2026-12-24.md](results-2026-12-24.md): the first run, the review of an earlier report, and
   what SolidPing can improve.
+- [results-2026-12-26-macbook-pro.md](results-2026-12-26-macbook-pro.md): the default profile on a MacBook Pro, 0 and
+  500 monitors.
 
 ## The question
 
@@ -68,6 +70,11 @@ go run ./cmd/comparebench -h                         # from server/: every optio
 It needs Docker and writes `bench-results/<label>.json` and `.md` after each run. `-render a.json,b.json`
 merges several benches into one set of tables.
 
+It uses the engine of the current docker context (or `DOCKER_HOST`), and stops before the warm-up when that engine
+does not report the anonymous memory or ignores `-cpuset`. On macOS, OrbStack passes; Kiri 0.2.1 does neither.
+There, the containers run in a Linux VM: `-cpuset` pins its virtual CPUs, and macOS still picks the performance or
+efficiency cores behind them. Say so next to the numbers.
+
 Defaults and their reasons:
 
 - **Interval 60 s**: the default of both tools. The window must be a whole number of intervals, otherwise
@@ -82,6 +89,8 @@ Defaults and their reasons:
 ### Before publishing a number
 
 - [ ] A machine that does nothing else, not a shared VM: `loadAverage` in the JSON is near zero at each start.
+- [ ] No noisy run. A run whose `peakLoad` is above a quarter of the machine's cores is measured again, whatever its
+      figures, and stays in the raw data. (Rule of 2026-12-26, for the runs after that date.)
 - [ ] Pin the containers (`-cpuset 0,1`) and leave other cores to the target and to Docker.
 - [ ] The default profile, 5 repetitions, at 0, 100, 500 and 2000 monitors.
 - [ ] Current stable releases of both tools, pinned by tag (`-solidping-image`, `-kuma-image`), not `latest`.

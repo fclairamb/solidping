@@ -49,6 +49,30 @@ func TestReportMarkdown(t *testing.T) {
 	require.Contains(t, text, "| uptime-kuma-sqlite | not measured |")
 }
 
+func TestReportPeakLoad(t *testing.T) {
+	t.Parallel()
+
+	rep := testReport()
+	require.NotContains(t, rep.markdown(), "load of the machine", "unknown is not zero")
+
+	for index := range rep.Runs {
+		rep.Runs[index].PeakLoad = 0.5
+	}
+
+	rep.Runs[1].PeakLoad = 57.91
+	require.Contains(t, rep.markdown(),
+		"Highest 1-minute load of the machine during a window: 0.50 (0.50 to 57.91).")
+}
+
+func TestOneMinuteLoad(t *testing.T) {
+	t.Parallel()
+
+	require.InDelta(t, 0.52, oneMinuteLoad("0.52 0.58 0.59 1/389 12345"), 1e-9)
+	require.InDelta(t, 2.59, oneMinuteLoad("{ 2.59 2.79 2.99 }"), 1e-9)
+	require.Zero(t, oneMinuteLoad(""))
+	require.Zero(t, oneMinuteLoad("unknown"))
+}
+
 func TestVerdictNeedsRepetitions(t *testing.T) {
 	t.Parallel()
 
