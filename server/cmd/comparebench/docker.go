@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -288,6 +289,22 @@ func loadAverage(ctx context.Context) string {
 	}
 
 	return strings.TrimSpace(string(raw))
+}
+
+// oneMinuteLoad reads "0.52 0.58 0.59 1/389 12345" (Linux) and
+// "{ 2.59 2.79 2.99 }" (macOS). It is 0 when the load is unknown.
+func oneMinuteLoad(loads string) float64 {
+	fields := strings.Fields(strings.Trim(loads, "{} "))
+	if len(fields) == 0 {
+		return 0
+	}
+
+	load, err := strconv.ParseFloat(fields[0], 64)
+	if err != nil {
+		return 0
+	}
+
+	return load
 }
 
 func cpuModel(ctx context.Context) string {

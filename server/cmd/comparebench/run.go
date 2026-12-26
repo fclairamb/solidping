@@ -47,7 +47,10 @@ type runResult struct {
 	Repetition int       `json:"repetition"`
 	StartedAt  time.Time `json:"startedAt"`
 	// LoadAverage of the host just before the run, empty when unknown.
-	LoadAverage   string  `json:"loadAverage,omitempty"`
+	LoadAverage string `json:"loadAverage,omitempty"`
+	// PeakLoad is the highest 1-minute load average of the host during the
+	// window, 0 when unknown: what else ran on the machine shows here.
+	PeakLoad      float64 `json:"peakLoad,omitempty"`
 	WindowSeconds float64 `json:"windowSeconds"`
 
 	ReadySeconds float64 `json:"readySeconds"`
@@ -263,6 +266,8 @@ func (r *runner) measure(ctx context.Context, containers []string, target *monit
 
 			samples[index] = append(samples[index], reading)
 		}
+
+		result.PeakLoad = max(result.PeakLoad, oneMinuteLoad(loadAverage(ctx)))
 
 		left := time.Until(deadline)
 		if left <= 0 {
