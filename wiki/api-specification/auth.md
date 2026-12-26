@@ -60,6 +60,15 @@ trusted-proxy rules of `server.rate_limiting.trusted_proxies`.
   branch, and a taken email spends the minute and a slot like a real sign-up, so
   neither can tell which addresses have an account.
 
+**Per-address email cap (spec 2026-12-26-01):** sign-ups send at most 5 emails to
+an address in 24 hours (counter `registration_mail_day:<sha256(address)>`,
+lowercased), whatever the per-IP setting. It is spent after the per-IP limits,
+whether or not the address has an account. Over the cap neither the confirmation
+nor the "You already have an account" email is sent; the pending entry is still
+written and the answer is the same `200`, never a `429`, which would tell that
+someone else signed up with the address. The counter is separate from the resend
+one, so `resend-confirmation` can still send a link for the last sign-up.
+
 ### POST /api/v1/auth/resend-confirmation
 Send the email of a pending sign-up again (spec 2026-12-25-02). Body: `{ email }`.
 - `422` for a missing email; otherwise always `200` with the same `{ message }`,
