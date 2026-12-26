@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 	"testing"
@@ -277,4 +278,63 @@ func (c *stateReadCounter) AfterQuery(_ context.Context, ev *bun.QueryEvent) {
 	if c.armed.Load() && strings.HasPrefix(ev.Query, "SELECT") && strings.Contains(ev.Query, "state_entries") {
 		c.total.Add(1)
 	}
+}
+
+// A new invitee refused by the seat cap must not be left with an account that
+// belongs to no organization: the invitation then answers "sign in" to someone
+// who never knew they had an account.
+func TestAcceptInviteFullOrgCreatesNoAccount(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, dbSvc, ctx := setupAuthTestService(t)
+	org, inviter := inviteHashFixture(t, dbSvc, "full-org")
+	invite := createHashTestInvite(t, svc, org.Slug, inviter.UID, "bob@acme.com")
+	req := AcceptInviteRequest{Token: invite.Token, Name: "Bob", Password: "bob-secret-1234"}
+
+	svc.entitlements = &stubEntitlementsChecker{err: errSSOQuotaTest}
+
+	// Retrying gives the same answer, not ErrInviteLoginRequired.
+	for range 2 {
+		_, err := svc.AcceptInvite(ctx, req, "")
+		r.ErrorIs(err, errSSOQuotaTest)
+
+		_, err = dbSvc.GetUserByEmail(ctx, "bob@acme.com")
+		r.ErrorIs(err, sql.ErrNoRows, "a refused acceptance must create no account")
+	}
+
+	// Positive control: once there is room, the same invitation works in one step.
+	svc.entitlements = &stubEntitlementsChecker{}
+
+	resp, err := svc.AcceptInvite(ctx, req, "")
+	r.NoError(err)
+	r.NotEmpty(resp.AccessToken)
+
+	user, err := dbSvc.GetUserByEmail(ctx, "bob@acme.com")
+	r.NoError(err)
+
+	_, err = dbSvc.GetMemberByUserAndOrg(ctx, user.UID, org.UID)
+	r.NoError(err)
+}
+
+// An existing member takes no new seat, so a full org does not refuse them.
+func TestAcceptInviteFullOrgLetsMembersThrough(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, dbSvc, ctx := setupAuthTestService(t)
+	org, inviter := inviteHashFixture(t, dbSvc, "full-member-org")
+
+	member := models.NewUser("alice@acme.com")
+	r.NoError(dbSvc.CreateUser(ctx, member))
+
+	invite := createHashTestInvite(t, svc, org.Slug, inviter.UID, member.Email)
+	r.NoError(dbSvc.CreateOrganizationMember(ctx,
+		models.NewOrganizationMember(org.UID, member.UID, models.MemberRoleUser)))
+
+	svc.entitlements = &stubEntitlementsChecker{err: errSSOQuotaTest}
+
+	resp, err := svc.AcceptInvite(ctx, AcceptInviteRequest{Token: invite.Token}, member.UID)
+	r.NoError(err)
+	r.NotEmpty(resp.AccessToken)
 }
