@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.78.1](https://github.com/solidping/solidping/compare/v0.78.0...v0.78.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **security:** the sign-up emails sent to one address are capped at 5 per 24 hours, without revealing whether the address has an account ([#1846](https://github.com/solidping/solidping/issues/1846)) ([95ab3e5](https://github.com/solidping/solidping/commit/95ab3e56126cb57231cb236ec40bd2668709d95b))
+* **security:** the session token of the billing portal is no longer sent to analytics, and leaves the address bar when the dashboard loads ([#1842](https://github.com/solidping/solidping/issues/1842)) ([0b4743f](https://github.com/solidping/solidping/commit/0b4743f0bd86ab4595be35f5a3ebada9fd638043))
+* **auth:** signing in before confirming the email address says to confirm it, instead of "Invalid credentials", and the confirmation email can be sent again ([#1844](https://github.com/solidping/solidping/issues/1844)) ([462a2fa](https://github.com/solidping/solidping/commit/462a2fa743aef47f014ff17acf8f238d2ad3ab9f))
+* **auth:** accepting an invitation to an organization that reached its user limit no longer creates an account that belongs to no organization ([#1837](https://github.com/solidping/solidping/issues/1837)) ([ed9484a](https://github.com/solidping/solidping/commit/ed9484a8c0e3659850df38674c2c27381c93779f))
+* **escalation:** an escalation email refused by a temporary SMTP error is retried instead of being lost ([#1840](https://github.com/solidping/solidping/issues/1840)) ([52d6241](https://github.com/solidping/solidping/commit/52d624171f303ae55e5e3daf3c5f8b5521ae6839))
+* **checks:** a URL pasted as a host is reduced to its host and port, and a DNS server without a port uses port 53 ([#1845](https://github.com/solidping/solidping/issues/1845)) ([3ca1d3b](https://github.com/solidping/solidping/commit/3ca1d3b179cff069959aeaa3447b1b5ae5ee5909))
+* **dashboard:** the Year period of the response time chart is drawn for a recent check, instead of staying empty ([#1843](https://github.com/solidping/solidping/issues/1843)) ([3b131b4](https://github.com/solidping/solidping/commit/3b131b4649c074df582966bfac79ca41048345cd))
+* **dashboard:** the page fits beside the open sidebar on a tablet or a narrow window, instead of being cut off on the right ([#1841](https://github.com/solidping/solidping/issues/1841)) ([55a67be](https://github.com/solidping/solidping/commit/55a67be7a9939712189c5fd1219660a652b2ee47))
+* **docs:** the old `docs.solidping.io/docs/` links work again, and a version bump no longer breaks the translation check ([#1851](https://github.com/solidping/solidping/issues/1851), [#1829](https://github.com/solidping/solidping/issues/1829)) ([846001b](https://github.com/solidping/solidping/commit/846001b820f91cc6dab4b22f999b68c715856f67), [5e724a5](https://github.com/solidping/solidping/commit/5e724a5e7e3a00edf0d7683d03ffaa35fff1afda))
+* **bench:** `make bench-compare`, the resource usage comparison with Uptime Kuma, runs on a Mac ([#1836](https://github.com/solidping/solidping/issues/1836)) ([7332aa4](https://github.com/solidping/solidping/commit/7332aa451704310f8865dad9276c8938e4bd123a))
+* **deps:** dependencies updated: Go modules (non-major), goja, `oapi-codegen/runtime` to v1.10.1, and the Fontsource fonts to v6 ([#1833](https://github.com/solidping/solidping/issues/1833), [#1825](https://github.com/solidping/solidping/issues/1825), [#1830](https://github.com/solidping/solidping/issues/1830), [#1835](https://github.com/solidping/solidping/issues/1835), [#1850](https://github.com/solidping/solidping/issues/1850)) ([f2b57dc](https://github.com/solidping/solidping/commit/f2b57dcf21519d0b08da198b649a720de650f6f6), [ff712d2](https://github.com/solidping/solidping/commit/ff712d2ffa9b155bd6479009fdc1c3de2831c949), [82f325a](https://github.com/solidping/solidping/commit/82f325aba88fd74d9a2155df62a712e8c14a369c), [71cac6c](https://github.com/solidping/solidping/commit/71cac6ce511182caf3d17916669859d73b873c32), [241f3ac](https://github.com/solidping/solidping/commit/241f3ac86067f03e468e05c6ec4717a7c69f20c0))
+
+
+### Performance Improvements
+
+* **checks:** a busy worker claims checks in batches: 32% less CPU on PostgreSQL (server and database) and 16% less on SQLite, measured with 500 HTTP checks every minute ([#1832](https://github.com/solidping/solidping/issues/1832)) ([6f0d023](https://github.com/solidping/solidping/commit/6f0d0233e1d98d4965db4820850d610e05a6fdd6))
+* **results:** opening a check page, or listing results without a `periodType`, no longer scans the whole results table ([#1839](https://github.com/solidping/solidping/issues/1839)) ([7c7fd89](https://github.com/solidping/solidping/commit/7c7fd892995c6101e13fcdae42db2110bee8ab5c))
+* **checks:** an open check page fetches only the newest results at each refresh, and the fleet watchdog no longer reads every raw result. A member UID that is not valid now answers 404 instead of 500 on PostgreSQL ([#1838](https://github.com/solidping/solidping/issues/1838)) ([c97fb24](https://github.com/solidping/solidping/commit/c97fb2416ce39dd012ce6006f47e921f3fd78cb2))
+
 ## [0.78.0](https://github.com/solidping/solidping/compare/v0.77.0...v0.78.0) (2026-12-24)
 
 
