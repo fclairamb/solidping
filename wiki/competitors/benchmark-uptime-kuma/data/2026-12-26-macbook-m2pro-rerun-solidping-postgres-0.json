@@ -1,0 +1,69 @@
+{
+  "startedAt": "2026-12-26T06:55:06.754759+01:00",
+  "host": {
+    "kernel": "7.2.12-orbstack-00394-gbecdd6130068",
+    "os": "OrbStack",
+    "arch": "aarch64",
+    "cpus": "10",
+    "memoryBytes": "14709264384",
+    "docker": "29.8.2",
+    "cgroupVersion": "2",
+    "images": {
+      "fclairamb/solidping@sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72": "sha256:104bd05c9231e1d009f8fe92b800c0e8a19588bb072abb2e9751d362bb754a98",
+      "postgres@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8": "sha256:a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6"
+    }
+  },
+  "settings": {
+    "interval": 60000000000,
+    "warmUp": 300000000000,
+    "window": 600000000000,
+    "targetLatency": 20000000,
+    "repetitions": 1,
+    "limitsPerContainer": {
+      "cpus": "2",
+      "memory": "1g",
+      "cpuset": "0,1"
+    }
+  },
+  "runs": [
+    {
+      "stack": "solidping-postgres",
+      "image": "fclairamb/solidping@sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72",
+      "dbImage": "postgres@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8",
+      "monitors": 0,
+      "repetition": 1,
+      "startedAt": "2026-12-26T06:55:06.828364+01:00",
+      "windowSeconds": 600.004933375,
+      "readySeconds": 1.598416125,
+      "seedSeconds": 0.472762333,
+      "app": {
+        "cores": 0.0030305562011524647,
+        "anonMiB": 24.80859375,
+        "workingSetMiB": 77.78515625,
+        "throttledPeriods": 0,
+        "diskWriteMiB": 0
+      },
+      "db": {
+        "cores": 0.0011513654968118908,
+        "anonMiB": 20.7890625,
+        "workingSetMiB": 56.3046875,
+        "throttledPeriods": 0,
+        "diskWriteMiB": 9.41015625
+      },
+      "schedule": {
+        "probes": 0,
+        "expected": 0,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 0,
+        "gapErrorP99Ms": 0,
+        "gapErrorMaxMs": 0,
+        "missedTicks": 0,
+        "busiestSecond": 0
+      },
+      "newConnections": 0,
+      "probesServed": 0,
+      "resultsStored": 0,
+      "databaseMiB": 13.709502220153809
+    }
+  ]
+}

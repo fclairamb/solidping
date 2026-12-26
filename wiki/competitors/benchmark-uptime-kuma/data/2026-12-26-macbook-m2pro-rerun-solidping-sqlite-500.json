@@ -1,0 +1,91 @@
+{
+  "startedAt": "2026-12-26T06:09:35.898906+01:00",
+  "host": {
+    "kernel": "7.2.12-orbstack-00394-gbecdd6130068",
+    "os": "OrbStack",
+    "arch": "aarch64",
+    "cpus": "10",
+    "memoryBytes": "14709264384",
+    "docker": "29.8.2",
+    "cgroupVersion": "2",
+    "images": {
+      "fclairamb/solidping@sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72": "sha256:104bd05c9231e1d009f8fe92b800c0e8a19588bb072abb2e9751d362bb754a98"
+    }
+  },
+  "settings": {
+    "interval": 60000000000,
+    "warmUp": 300000000000,
+    "window": 600000000000,
+    "targetLatency": 20000000,
+    "repetitions": 2,
+    "limitsPerContainer": {
+      "cpus": "2",
+      "memory": "1g",
+      "cpuset": "0,1"
+    }
+  },
+  "runs": [
+    {
+      "stack": "solidping-sqlite",
+      "image": "fclairamb/solidping@sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-26T06:09:35.976164+01:00",
+      "windowSeconds": 600.003557208,
+      "readySeconds": 2.172847125,
+      "seedSeconds": 6.515406209,
+      "app": {
+        "cores": 0.03845786582193629,
+        "anonMiB": 48.52734375,
+        "workingSetMiB": 82.9296875,
+        "throttledPeriods": 0,
+        "diskWriteMiB": 546.328125
+      },
+      "schedule": {
+        "probes": 4996,
+        "expected": 5000.0296434,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 40.686375,
+        "gapErrorP99Ms": 974.311166,
+        "gapErrorMaxMs": 977.923083,
+        "missedTicks": 0,
+        "busiestSecond": 21
+      },
+      "newConnections": 4996,
+      "probesServed": 8012,
+      "resultsStored": 8012,
+      "databaseMiB": 8.796875
+    },
+    {
+      "stack": "solidping-sqlite",
+      "image": "fclairamb/solidping@sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72",
+      "monitors": 500,
+      "repetition": 2,
+      "startedAt": "2026-12-26T06:24:45.269645+01:00",
+      "windowSeconds": 600.004335291,
+      "readySeconds": 2.154233583,
+      "seedSeconds": 6.747192,
+      "app": {
+        "cores": 0.04394621509851215,
+        "anonMiB": 48.77734375,
+        "workingSetMiB": 59.8359375,
+        "throttledPeriods": 0,
+        "diskWriteMiB": 546.87890625
+      },
+      "schedule": {
+        "probes": 4994,
+        "expected": 5000.036127425,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 37.260333,
+        "gapErrorP99Ms": 974.013375,
+        "gapErrorMaxMs": 977.771958,
+        "missedTicks": 0,
+        "busiestSecond": 19
+      },
+      "newConnections": 4994,
+      "probesServed": 8002,
+      "resultsStored": 8002,
+      "databaseMiB": 8.8046875
+    }
+  ]
+}

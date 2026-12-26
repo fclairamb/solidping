@@ -1,0 +1,60 @@
+{
+  "startedAt": "2026-12-26T06:39:55.167888+01:00",
+  "host": {
+    "kernel": "7.2.12-orbstack-00394-gbecdd6130068",
+    "os": "OrbStack",
+    "arch": "aarch64",
+    "cpus": "10",
+    "memoryBytes": "14709264384",
+    "docker": "29.8.2",
+    "cgroupVersion": "2",
+    "images": {
+      "louislam/uptime-kuma@sha256:d4cc60d8f4f2b103425ae4206ddbb2f2cc8f01b3280c7b9f9b4f1a5dc9eb279e": "sha256:885255736d931bfeaea2d04adcb3404cb4541b478de018088f5d564d648f3bf9"
+    }
+  },
+  "settings": {
+    "interval": 60000000000,
+    "warmUp": 300000000000,
+    "window": 600000000000,
+    "targetLatency": 20000000,
+    "repetitions": 1,
+    "limitsPerContainer": {
+      "cpus": "2",
+      "memory": "1g",
+      "cpuset": "0,1"
+    }
+  },
+  "runs": [
+    {
+      "stack": "uptime-kuma-sqlite",
+      "image": "louislam/uptime-kuma@sha256:d4cc60d8f4f2b103425ae4206ddbb2f2cc8f01b3280c7b9f9b4f1a5dc9eb279e",
+      "monitors": 500,
+      "repetition": 1,
+      "startedAt": "2026-12-26T06:39:55.247001+01:00",
+      "windowSeconds": 600.001932292,
+      "readySeconds": 1.5096005,
+      "seedSeconds": 4.901418834,
+      "app": {
+        "cores": 0.03314961158264013,
+        "anonMiB": 133.62109375,
+        "workingSetMiB": 140.08203125,
+        "throttledPeriods": 0,
+        "diskWriteMiB": 219.55859375
+      },
+      "schedule": {
+        "probes": 5000,
+        "expected": 5000.016102433333,
+        "silentMonitors": 0,
+        "gapErrorP50Ms": 2.123042,
+        "gapErrorP99Ms": 53.882,
+        "gapErrorMaxMs": 92.821917,
+        "missedTicks": 0,
+        "busiestSecond": 140
+      },
+      "newConnections": 5000,
+      "probesServed": 8000,
+      "resultsStored": 8000,
+      "databaseMiB": 1.79296875
+    }
+  ]
+}
