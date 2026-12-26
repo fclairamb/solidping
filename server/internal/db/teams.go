@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -10,6 +11,16 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
+
+// IsCanonicalUID reports whether value is written as a UID is stored. Check a
+// value taken from a URL with it before comparing it with a uuid column:
+// Postgres answers anything else with an error, and uuid.Parse alone accepts
+// spellings Postgres does not (urn:uuid:…).
+func IsCanonicalUID(value string) bool {
+	parsed, err := uuid.Parse(value)
+
+	return err == nil && strings.EqualFold(parsed.String(), value)
+}
 
 // Teams (spec 2026-12-08-03). The bodies are shared by both engines: every
 // statement here is plain SQL both accept.
@@ -157,6 +168,10 @@ func AddTeamMemberOn(ctx context.Context, idb bun.IDB, member *models.TeamMember
 // RemoveTeamMemberOn removes a user from a team; it reports whether a row was
 // removed.
 func RemoveTeamMemberOn(ctx context.Context, idb bun.IDB, teamUID, userUID string) (bool, error) {
+	if !IsCanonicalUID(userUID) {
+		return false, nil
+	}
+
 	res, err := idb.NewDelete().
 		Model((*models.TeamMember)(nil)).
 		Where("team_uid = ?", teamUID).
