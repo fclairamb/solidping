@@ -60,4 +60,70 @@ test.describe("Response time chart, Year range", () => {
       { timeout: 10000 },
     );
   });
+
+  test("the Year range draws a check that has no rollup yet", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const rejected: string[] = [];
+
+    // Answers like the server for a check created minutes ago: no rollup row,
+    // three raw rows, and a 400 on an archived raw window over 31 days.
+    await page.route("**/api/v1/orgs/*/results?*", async (route) => {
+      const url = new URL(route.request().url());
+      const now = Date.now();
+      const from = Date.parse(url.searchParams.get("periodStartAfter") ?? "");
+      const before = url.searchParams.get("periodEndBefore");
+      const until = before ? Date.parse(before) : now;
+      const isRaw = url.searchParams.get("periodType") === "raw";
+
+      if (isRaw && until - from > 31 * DAY) {
+        rejected.push(url.search);
+        return route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({
+            title: "an archived raw window is limited to 31 days",
+            code: "VALIDATION_ERROR",
+          }),
+        });
+      }
+
+      const rows = [1, 2, 3].map((minutes) => ({
+        uid: `01900000-0000-7000-8000-00000000b00${minutes}`,
+        periodType: "raw",
+        periodStart: new Date(now - minutes * 60_000).toISOString(),
+        status: "up",
+        durationMs: 100 + minutes,
+        region: "eu-west",
+      }));
+      const data = isRaw && until > now - DAY ? rows : [];
+
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data, pagination: { size: data.length } }),
+      });
+    });
+
+    await createCheck(page);
+
+    const rawRequest = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      const age =
+        Date.now() - Date.parse(url.searchParams.get("periodStartAfter") ?? "");
+      return (
+        url.pathname.endsWith("/results") &&
+        url.searchParams.get("periodType") === "raw" &&
+        !url.searchParams.has("periodEndBefore") &&
+        age > 20 * DAY
+      );
+    });
+    await page.getByTestId("response-time-range-year").click();
+    await rawRequest;
+
+    await expect(page.locator(".recharts-wrapper circle:has(title)")).toHaveCount(3);
+    await expect(page.getByTestId("response-time-chart-raw-error")).toHaveCount(0);
+    expect(rejected).toEqual([]);
+  });
 });

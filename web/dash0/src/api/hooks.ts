@@ -40,7 +40,8 @@ import {
   chartFetchParamsForWindow,
   chartRollupTier,
   chartWindowBounds,
-  seamStartFrom,
+  chartWindowEnd,
+  rawSeamStart,
   type ChartTierFetch,
   type TimeRange,
   type ZoomWindow,
@@ -3473,7 +3474,7 @@ const ROLLUP_REFETCH_MS = 60 * 60_000;
  * The data dependency is what makes this two passes rather than two parallel
  * fetches, and it is also what makes it correct when the aggregator lags: the
  * seam is derived from pass 1's rows, so it widens on its own exactly when
- * rollups fall behind (see seamStartFrom).
+ * rollups fall behind (see rawSeamStart).
  *
  * Both the chart and the check-detail route call this with the same arguments,
  * so they share one set of react-query keys and the route stays a cache hit
@@ -3515,6 +3516,12 @@ export function useChartWindowResults(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- zoom is derived from zoomFrom/zoomTo
     [timeRange, zoomFrom, zoomTo, now],
   );
+  // Same dependencies as `bounds`, so both are anchored at the same moment.
+  const windowEnd = useMemo(
+    () => chartWindowEnd(zoom, now),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- same dependencies as `bounds`, see above
+    [timeRange, zoomFrom, zoomTo, now],
+  );
 
   // Pass 1 — rollups over the whole window. Empty for a range where raw IS the
   // tier (hour, or a day view of a check slower than 5 min): there is nothing
@@ -3550,14 +3557,15 @@ export function useChartWindowResults(
     ? chartRollupTier(timeRange, periodMs, zoom, undefined, true)
     : rollupTier;
   const seamStart = useMemo(
-    () => (rawPlanTier === "" ? undefined : seamStartFrom(rollupRows)),
-    [rollupRows, rawPlanTier],
+    () =>
+      rawPlanTier === "" ? undefined : rawSeamStart(rollupRows, windowEnd),
+    [rollupRows, rawPlanTier, windowEnd],
   );
 
   // Pass 2 — raw over the seam. Held back until pass 1 has settled, because a
   // raw query issued before the seam is known would span the full window; once
   // pass 1 has settled with NO rows (a check younger than one rollup bucket)
-  // the seam is undefined and raw correctly covers everything again.
+  // raw covers the window, up to the 30 days rawSeamStart allows.
   const rawTiers = useMemo(() => {
     const plan = chartFetchParamsForWindow(bounds, rawPlanTier, seamStart);
 

@@ -179,8 +179,8 @@ export interface SeamAnchorRow {
  *   nor raw over the difference.
  *
  * Returns `undefined` when pass 1 returned no usable rows — a check younger than
- * one rollup bucket has raw and nothing else, so raw must then span the full
- * window rather than be narrowed to nothing.
+ * one rollup bucket has raw and nothing else, so raw must then span the window
+ * (up to the bound of `rawSeamStart`) rather than be narrowed to nothing.
  */
 export function seamStartFrom(
   rollupRows: readonly SeamAnchorRow[] | undefined,
@@ -210,6 +210,42 @@ export function seamStartFrom(
   return new Date(seam).toISOString();
 }
 
+/** The end of the window `chartWindowBounds` describes, epoch-ms: the zoom's
+ * end, else now. */
+export function chartWindowEnd(
+  zoom?: ZoomWindow,
+  nowMs: number = Date.now(),
+): number {
+  return zoom?.to ?? nowMs;
+}
+
+/** Longest span, in days, of a raw pass that completes a rollup pass. The
+ * server refuses an archived raw window over 31 days (archive.MaxWindow in
+ * server/internal/archive/reader.go): this stays a day under it. It is not
+ * RAW_RETENTION_MS on purpose, since a server can keep raw rows longer, and a
+ * lagging aggregator leaves raw rows older than the retention. */
+const RAW_SEAM_MAX_DAYS = 30;
+
+/**
+ * Where the raw pass of a window that also has a rollup tier starts: the seam
+ * (see `seamStartFrom`), at most RAW_SEAM_MAX_DAYS before the window's end.
+ *
+ * The bound matters when the rollups leave a long hole up to the window's end:
+ * none at all (a check created minutes ago) or none for months (a check that
+ * was paused). Without it, a year view asks for a year of raw rows and the
+ * server answers 400.
+ */
+export function rawSeamStart(
+  rollupRows: readonly SeamAnchorRow[] | undefined,
+  windowEndMs: number,
+): string {
+  const end = startOfMinute(new Date(windowEndMs));
+  const earliest = subDays(end, RAW_SEAM_MAX_DAYS).toISOString();
+  const seam = seamStartFrom(rollupRows);
+
+  return seam && seam > earliest ? seam : earliest;
+}
+
 /** Builds the chart's **tier plan** for the current window (time range + check
  * period, or an explicit zoom window): at most two entries, the rollup tier
  * first and the raw tier second, never one query mixing the two. Exported so
@@ -227,7 +263,7 @@ export function seamStartFrom(
  * disjoint in time; merging the tiers client-side yields exactly the rows the
  * single mixed query returned.
  *
- * `rawStartAfter` narrows the raw entry to the seam (see `seamStartFrom`). It
+ * `rawStartAfter` narrows the raw entry to the seam (see `rawSeamStart`). It
  * is ignored when there is no rollup tier — raw IS the tier for that window, so
  * narrowing it would delete the chart's data rather than its redundancy — and
  * it is clamped to the window start so a caller can never widen the fetch past
