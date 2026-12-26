@@ -3704,7 +3704,9 @@ paths:
       description: >-
         Creates a near-identical copy of an existing check. Runtime state
         (status, results, incidents, scheduler row) is not copied; labels and
-        channel bindings are re-linked to the new check.
+        channel bindings are re-linked to the new check. The secrets are copied
+        when the caller may edit the source check. Otherwise the clone has no
+        secret and, unless `enabled` is sent, is created disabled.
       operationId: cloneCheck
       security:
         - bearerAuth: []
