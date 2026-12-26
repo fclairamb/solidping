@@ -437,12 +437,14 @@ func TitleI18n(check *models.Check, snapshot *incidents.DegradedSnapshot) *model
 	}
 }
 
+// titleName is the check's name, else its slug: the slug of a renamed or
+// cloned check can name something else.
 func titleName(check *models.Check) string {
 	switch {
-	case check.Slug != nil && *check.Slug != "":
-		return *check.Slug
 	case check.Name != nil && *check.Name != "":
 		return *check.Name
+	case check.Slug != nil && *check.Slug != "":
+		return *check.Slug
 	default:
 		return "Check"
 	}
