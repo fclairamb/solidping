@@ -47,9 +47,8 @@ func explainAggregateResultBuckets(
 }
 
 // explainListResults returns the Postgres plan for the query ListResults would
-// run for this filter, built through the very same helpers (ExcludeColumn +
-// applyResultsFilter) so the plan describes the real production statement. It
-// serves the positive controls below: the row-shaped reads this spec replaced.
+// run for this filter, built by the production builder (listResultsQuery) so the
+// plan describes the real statement and cannot drift from it by transcription.
 func explainListResults(
 	ctx context.Context, t *testing.T, s *Service, filter *models.ListResultsFilter,
 ) string {
@@ -57,14 +56,20 @@ func explainListResults(
 
 	var results []*models.Result
 
-	query := s.db.NewSelect().Model(&results)
-	if filter.SkipBlobs {
-		query = query.ExcludeColumn("metrics", "output")
-	}
+	return explainSQL(ctx, t, s, listResultsQuery(s.db, &results, filter).String())
+}
 
-	query = applyResultsFilter(query, filter)
+// explainSingleSelect is the positive control of the plan tests: the same filter
+// as ONE SELECT, never split by tier side. With a filter that straddles the
+// raw/rollup split it is what ListResults ran before it read each side apart.
+func explainSingleSelect(
+	ctx context.Context, t *testing.T, s *Service, filter *models.ListResultsFilter,
+) string {
+	t.Helper()
 
-	return explainSQL(ctx, t, s, query.String())
+	var results []*models.Result
+
+	return explainSQL(ctx, t, s, applyResultsFilter(selectResults(s.db, &results, filter), filter).String())
 }
 
 // seedPlanResults bulk-inserts raw rows for a check with a single INSERT …
@@ -249,7 +254,7 @@ func TestUptimebarQueriesUseIndexes_Postgres(t *testing.T) {
 		SkipBlobs:        true,
 	}
 
-	controlPlan := explainListResults(ctx, t, s, combined)
+	controlPlan := explainSingleSelect(ctx, t, s, combined)
 	r.Contains(controlPlan, "Seq Scan on results",
 		"the straddling predicate MUST still seq-scan — otherwise this fixture proves nothing "+
 			"about the split queries above (plan:\n%s)", controlPlan)

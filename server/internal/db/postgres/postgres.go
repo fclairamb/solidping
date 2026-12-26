@@ -3504,18 +3504,7 @@ func (s *Service) ListResults(
 ) (*models.ListResultsResponse, error) {
 	var results []*models.Result
 
-	query := s.db.NewSelect().Model(&results)
-
-	// Count-only readers opt out of the two JSON blob columns entirely (spec
-	// 2026-07-24-02 §5): they are by far the widest part of a results row and
-	// nothing in those code paths reads them.
-	if filter.SkipBlobs {
-		query = query.ExcludeColumn("metrics", "output")
-	}
-
-	query = applyResultsFilter(query, filter)
-
-	if err := query.Scan(ctx); err != nil {
+	if err := listResultsQuery(s.db, &results, filter).Scan(ctx); err != nil {
 		return nil, err
 	}
 
@@ -3525,6 +3514,69 @@ func (s *Service) ListResults(
 	return &models.ListResultsResponse{
 		Results: results,
 	}, nil
+}
+
+// listResultsQuery builds the statement ListResults runs, so the plan tests
+// EXPLAIN the production statement instead of a transcription of it.
+//
+// A filter that names raw AND a rollup tier, or no tier at all, matches neither
+// partial index on `results` (see applyPeriodTypeFilter): as one SELECT it scans
+// the whole table, whatever the check. Such a filter reads each side in its own
+// branch, with the same conditions, order, cursor and limit, and merges the two.
+// A row in the overall first N is in the first N of its own side, so the merged
+// page is exactly the page the single SELECT returned.
+//
+// It is one UNION ALL statement rather than two queries: both branches share one
+// snapshot, so a compaction committing in between can neither hide a bucket nor
+// return it twice (raw rows and the rollup that replaced them).
+//
+// The gain is for a list scoped to some checks, or to a small organization. A
+// list with no check filter on an organization that owns most of the table still
+// scans it, once per side.
+func listResultsQuery(
+	idb bun.IDB, dest *[]*models.Result, filter *models.ListResultsFilter,
+) *bun.SelectQuery {
+	if models.PeriodTypesTierSide(filter.PeriodTypes) != models.PeriodTierMixed {
+		return applyResultsFilter(selectResults(idb, dest, filter), filter)
+	}
+
+	// The check info is joined once, on the merged page.
+	raw := *filter
+	raw.PeriodTypes = []string{models.PeriodTypeRaw}
+	raw.IncludeCheckInfo = false
+
+	rollup := *filter
+	rollup.PeriodTypes = models.RollupPeriodTypes(filter.PeriodTypes)
+	rollup.IncludeCheckInfo = false
+
+	var branchRows []*models.Result
+
+	rawBranch := applyResultsFilter(selectResults(idb, &branchRows, filter), &raw)
+	// Explicit side: with no tier requested, rollup.PeriodTypes is empty and adds
+	// no condition of its own.
+	rollupBranch := applyResultsFilter(selectResults(idb, &branchRows, filter), &rollup).
+		Where("result.period_type != ?", models.PeriodTypeRaw)
+
+	// Each branch is wrapped in a SELECT because SQLite rejects an ORDER BY or a
+	// LIMIT directly inside a UNION ALL member.
+	query := selectResults(idb, dest, filter).
+		ModelTableExpr("(SELECT * FROM (?) AS raw_side UNION ALL SELECT * FROM (?) AS rollup_side) AS result",
+			rawBranch, rollupBranch)
+
+	return applyResultsPage(query, filter)
+}
+
+// selectResults starts a results SELECT with the projection the filter asks for.
+// Count-only readers opt out of the two JSON blob columns entirely (spec
+// 2026-07-24-02 §5): they are by far the widest part of a results row and
+// nothing in those code paths reads them.
+func selectResults(idb bun.IDB, dest *[]*models.Result, filter *models.ListResultsFilter) *bun.SelectQuery {
+	query := idb.NewSelect().Model(dest)
+	if filter.SkipBlobs {
+		query = query.ExcludeColumn("metrics", "output")
+	}
+
+	return query
 }
 
 // applyPeriodTypeFilter narrows a results SELECT to the requested aggregation
@@ -3541,8 +3593,8 @@ func (s *Service) ListResults(
 // at zero selectivity cost.
 //
 // A list straddling the split gets nothing added, because nothing true can be
-// added: such a query is unservable by either index and must be issued as two
-// (spec 2026-08-22-04).
+// added: such a query is unservable by either index. listResultsQuery splits it
+// into one branch per side before it gets here (spec 2026-08-22-04).
 func applyPeriodTypeFilter(query *bun.SelectQuery, periodTypes []string) *bun.SelectQuery {
 	if len(periodTypes) == 0 {
 		return query
@@ -3571,10 +3623,7 @@ func applyPeriodTypeFilter(query *bun.SelectQuery, periodTypes []string) *bun.Se
 // ambiguous the moment the join is present. Qualifying unconditionally keeps
 // one code path for both cases instead of two.
 func applyResultsFilter(query *bun.SelectQuery, filter *models.ListResultsFilter) *bun.SelectQuery {
-	query = query.
-		Where("result.organization_uid = ?", filter.OrganizationUID).
-		Order("result.period_start DESC").
-		Order("result.uid DESC")
+	query = query.Where("result.organization_uid = ?", filter.OrganizationUID)
 
 	// Filter by multiple check UIDs
 	if len(filter.CheckUIDs) > 0 {
@@ -3633,6 +3682,16 @@ func applyResultsFilter(query *bun.SelectQuery, filter *models.ListResultsFilter
 		query = query.Where("(result.period_start, result.uid) < (?, ?)",
 			*filter.CursorTimestamp, *filter.CursorUID)
 	}
+
+	return applyResultsPage(query, filter)
+}
+
+// applyResultsPage adds the order, the optional check info and the limit: the
+// part of a results SELECT that does not narrow which rows match.
+func applyResultsPage(query *bun.SelectQuery, filter *models.ListResultsFilter) *bun.SelectQuery {
+	query = query.
+		Order("result.period_start DESC").
+		Order("result.uid DESC")
 
 	// Only join `checks` when the caller explicitly asked for check info via
 	// with=checkSlug,checkName (needsCheckInfo in the results service) — most
