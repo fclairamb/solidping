@@ -1067,8 +1067,7 @@ type Service interface {
 	ListNeverWorkedSampleUIDs(ctx context.Context, orgUID string) ([]string, error)
 	// ListStaleCandidates returns enabled, non-internal, live checks that are
 	// not already stale and whose coalesce(last_result_at, created_at) is older
-	// than `now - 5 min` — the floor of models.StaleThreshold, which is the
-	// indexed half of the predicate. Callers apply the exact per-check
+	// than `now - 5 min` — the floor of models.StaleThreshold. Callers apply the exact per-check
 	// threshold themselves (Postgres also applies it in SQL). Oldest first,
 	// capped at limit.
 	ListStaleCandidates(ctx context.Context, now time.Time, limit int) ([]*models.Check, error)
