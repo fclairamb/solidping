@@ -2,6 +2,13 @@
 
 Protocol: [README.md](README.md). First run, on another machine: [results-2026-12-24.md](results-2026-12-24.md).
 
+Raw data: [the night's run](data/2026-12-26-macbook-m2pro.json) and
+[the load of the Mac, minute by minute](data/2026-12-26-macbook-m2pro-machine-log.csv); the runs measured again
+([SolidPing, SQLite](data/2026-12-26-macbook-m2pro-rerun-solidping-sqlite-500.json),
+[Uptime Kuma, SQLite](data/2026-12-26-macbook-m2pro-rerun-uptime-kuma-sqlite-500.json),
+[SolidPing, PostgreSQL](data/2026-12-26-macbook-m2pro-rerun-solidping-postgres-0.json)) and
+[their load](data/2026-12-26-macbook-m2pro-machine-log-rerun.csv).
+
 > **CPU figures not publishable.** The profile is the protocol's (5 repetitions, 5 min of warm-up, 10 min measured), but
 > the Mac was doing other work, a lot of it for about three hours. 100 and 2000 monitors were not measured.
 
