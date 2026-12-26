@@ -73,7 +73,7 @@ require (
 	github.com/moby/moby/api v1.57.1
 	github.com/moby/moby/client v0.6.4
 	github.com/oapi-codegen/oapi-codegen/v2 v2.9.0
-	github.com/oapi-codegen/runtime v1.10.0
+	github.com/oapi-codegen/runtime v1.10.1
 	github.com/ohler55/ojg v1.28.10
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/pkg/sftp v1.13.13
