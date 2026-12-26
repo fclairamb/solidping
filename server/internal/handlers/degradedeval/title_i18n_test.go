@@ -40,3 +40,20 @@ func TestTitleI18nFollowsTitle(t *testing.T) {
 	r.Equal(3, *recipe.Params.Slow)
 	r.Equal(800, *recipe.Params.ThresholdMs)
 }
+
+// A cloned or renamed check keeps a slug that names something else, so a title
+// goes by the name. A check without a name falls back to its slug.
+func TestTitleNamesTheCheckByItsName(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	failures := &incidents.DegradedSnapshot{FailuresFired: true, FailureMatches: 2, FailureSlots: 6}
+
+	check := models.NewCheck("org", "disk-1-health-copy", "http")
+	r.Equal("disk-1-health-copy", TitleI18n(check, failures).Params.Name)
+
+	name := "Disk 3 health"
+	check.Name = &name
+	r.Equal("Disk 3 health", TitleI18n(check, failures).Params.Name)
+	r.Contains(Title(check, failures), "Disk 3 health is degraded")
+}

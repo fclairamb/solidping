@@ -59,6 +59,13 @@ func TestGenerateIncidentTitleKeepsTheRecipe(t *testing.T) {
 	r.Equal(TitleKeyDown, recipe.Key)
 	r.Equal("database", recipe.Params.Name)
 
+	// A cloned or renamed check keeps a slug that names something else.
+	name := "Disk 3 health"
+	check.Name = &name
+	title, recipe = svc.generateIncidentTitle(check)
+	r.Equal("Disk 3 health is down", title)
+	r.Equal("Disk 3 health", recipe.Params.Name)
+
 	title, recipe = svc.generateIncidentTitle(&models.Check{})
 	r.Equal("Check is down", title)
 	r.Equal(TitleKeyDownUnnamed, recipe.Key)

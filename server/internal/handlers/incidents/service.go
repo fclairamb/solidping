@@ -1937,13 +1937,14 @@ func (s *Service) reopenIncident(
 
 // generateIncidentTitle returns the stored English title and the recipe the
 // dashboard renders it from in the reader's language (incident.title.* keys
-// in dash0's locales).
+// in dash0's locales). It names the check by its name, else its slug: the slug
+// of a renamed or cloned check can name something else.
 func (s *Service) generateIncidentTitle(check *models.Check) (string, *models.LocalizedText) {
 	name := ""
-	if check.Slug != nil && *check.Slug != "" {
-		name = *check.Slug
-	} else if check.Name != nil && *check.Name != "" {
+	if check.Name != nil && *check.Name != "" {
 		name = *check.Name
+	} else if check.Slug != nil && *check.Slug != "" {
+		name = *check.Slug
 	}
 
 	if name == "" {
