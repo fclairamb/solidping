@@ -9,6 +9,7 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type QueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
 import {
@@ -32,6 +33,12 @@ export interface ListQueryOptions {
   staleTime?: number;
 }
 import type { SignupAttribution } from "@/lib/attribution";
+import {
+  applyDelta,
+  planDelta,
+  type HeldWindow,
+  type LoadedWindow,
+} from "@/lib/result-delta";
 import { mergeResultTiers } from "@/lib/result-tiers";
 import { isStalePublication } from "@/lib/stale-publications";
 import type { LocalizedText, Translations } from "@/lib/localized-text";
@@ -3342,6 +3349,45 @@ async function fetchAllResultPages(
   return allData;
 }
 
+/** Refreshes one tier's window: only the rows newer than those already held for
+ * it, or for the same window a minute earlier (see `lib/result-delta.ts`), and
+ * the whole window when nothing usable is held. */
+async function fetchResultTier(
+  queryClient: QueryClient,
+  org: string,
+  tier: ResultsQueryOptions,
+): Promise<LoadedWindow<OrgResult>> {
+  const now = Date.now();
+  const held: HeldWindow<OrgResult>[] = [];
+  for (const query of queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ["allResults", org] })) {
+    const window = query.queryKey[2] as ResultsQueryOptions | undefined;
+    const loaded = query.state.data as LoadedWindow<OrgResult> | undefined;
+    if (
+      loaded &&
+      window &&
+      window.checkUid === tier.checkUid &&
+      window.periodType === tier.periodType &&
+      window.with === tier.with
+    ) {
+      held.push({ ...loaded, window, updatedAt: query.state.dataUpdatedAt });
+    }
+  }
+
+  const plan = planDelta(held, tier, now);
+  if (plan) {
+    const delta = await fetchAllResultPages(org, {
+      ...tier,
+      periodStartAfter: plan.from,
+    });
+    const refreshed = applyDelta(plan, delta);
+    if (refreshed) return refreshed;
+  }
+
+  return { data: await fetchAllResultPages(org, tier), loadedAt: now };
+}
+
 /**
  * Fetches all result pages by following cursors until exhausted, as ONE query.
  *
@@ -3388,10 +3434,11 @@ export function useResultTiers(
   tiers: ResultsQueryOptions[],
   options?: { refetchInterval?: number; enabled?: boolean },
 ) {
+  const queryClient = useQueryClient();
   const queries = useQueries({
     queries: tiers.map((tier) => ({
       queryKey: ["allResults", org, tier],
-      queryFn: async () => ({ data: await fetchAllResultPages(org, tier) }),
+      queryFn: () => fetchResultTier(queryClient, org, tier),
       // `enabled` lets a caller hold a pass back until the data its window
       // depends on exists — see useChartWindowResults, where firing the raw
       // pass before the rollup pass resolves would request the full window,
