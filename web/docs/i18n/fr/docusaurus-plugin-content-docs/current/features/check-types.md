@@ -1034,7 +1034,7 @@ réputation des serveurs de messagerie et des IP publiques.
 |--------|-------------|---------|
 | Cible | Adresse IPv4 ou nom d'hôte à vérifier | - (requis) |
 | Listes de blocage | Liste de zones DNSBL à interroger | `zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`, `dnsbl-1.uceprotect.net` |
-| Serveur de noms | Résolveur DNS personnalisé (`host:port`) | résolveur système |
+| Serveur de noms | Résolveur DNS personnalisé (`host` ou `host:port`, port 53 par défaut) | résolveur système |
 | Timeout | Délai d'expiration de la requête (max `60s`) | `10s` |
 
 Les noms d'hôte sont résolus en IPv4 avant consultation. Le statut du résultat suit cette

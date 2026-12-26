@@ -48,6 +48,7 @@ import {
 } from "@/api/hooks";
 import { SecretText } from "@/components/ui/secret-text";
 import { agentImage } from "@/lib/agent-image";
+import { isValidPrivateLocationSlug } from "@/lib/private-location-slug";
 import { copyTextOrToast } from "@/lib/clipboard";
 
 export const Route = createFileRoute(
@@ -319,6 +320,10 @@ function StepPickLocation({
 
   const onCreate = async () => {
     setFormError(null);
+    if (!isValidPrivateLocationSlug(slug.trim())) {
+      setFormError(t("privateLocations.regions.slugInvalid"));
+      return;
+    }
     try {
       const region = await createRegion.mutateAsync({
         slug: slug.trim(),
@@ -408,7 +413,7 @@ function StepPickLocation({
                 placeholder="dc1"
                 value={slug}
                 onChange={(e) => {
-                  setSlug(e.target.value);
+                  setSlug(e.target.value.toLowerCase());
                   setSlugManuallyEdited(true);
                 }}
               />

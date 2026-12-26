@@ -137,7 +137,7 @@ func (c *DNSConfig) FromMap(configMap map[string]any) error {
 		c.RecordType = parsed.RecordType
 		// Resolver comes from the host (empty = system resolver)
 		if parsed.Resolver() != "" {
-			c.Nameserver = parsed.Resolver()
+			c.Nameserver = checkerdef.WithDefaultDNSPort(parsed.Resolver())
 		}
 	} else {
 		// Fall back to legacy host/hostname
@@ -154,7 +154,7 @@ func (c *DNSConfig) FromMap(configMap map[string]any) error {
 
 		// Extract Nameserver (optional) - only in legacy mode
 		if nameserver, ok := configMap["nameserver"].(string); ok {
-			c.Nameserver = nameserver
+			c.Nameserver = checkerdef.WithDefaultDNSPort(nameserver)
 		} else if configMap["nameserver"] != nil {
 			return checkerdef.NewConfigError("nameserver", "must be a string")
 		}

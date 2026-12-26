@@ -63,6 +63,8 @@ func (s *Service) normalizeConfigFor(
 		return effective, nil
 	}
 
+	effective = configregistry.NormalizeTarget(checkerdef.CheckType(checkType), effective)
+
 	return checkerdef.NormalizeConfigFor(cfg, effective) //nolint:wrapcheck // same contract as normalizeCheckConfig
 }
 

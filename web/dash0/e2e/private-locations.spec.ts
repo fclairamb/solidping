@@ -87,8 +87,14 @@ test.describe("Private locations", () => {
     // Empty state (or at least the create form) renders.
     await expect(page.getByTestId("private-regions-card")).toBeVisible();
 
-    // Create a private region.
-    await page.getByTestId("new-region-slug").fill("e2e-dc");
+    // A slug the server would refuse gets a message on the form.
+    await page.getByTestId("new-region-slug").fill("e2e dc");
+    await page.getByTestId("create-region").click();
+    await expect(page.getByTestId("private-regions-error")).toContainText("start with a letter");
+
+    // Create a private region. Capitals are put in lowercase as they are typed.
+    await page.getByTestId("new-region-slug").fill("E2E-DC");
+    await expect(page.getByTestId("new-region-slug")).toHaveValue("e2e-dc");
     await page.getByTestId("new-region-name").fill("E2E Datacenter");
     await page.getByTestId("create-region").click();
 

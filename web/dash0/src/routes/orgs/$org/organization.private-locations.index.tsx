@@ -75,6 +75,7 @@ import { SecretText } from "@/components/ui/secret-text";
 import { agentImage } from "@/lib/agent-image";
 import { formatDuration } from "@/lib/period-estimate";
 import { copyTextOrToast } from "@/lib/clipboard";
+import { isValidPrivateLocationSlug } from "@/lib/private-location-slug";
 
 export const Route = createFileRoute("/orgs/$org/organization/private-locations/")({
   component: PrivateLocationsPage,
@@ -224,6 +225,10 @@ function RegionsCard({ org }: { org: string }) {
 
   const onCreate = async () => {
     setFormError(null);
+    if (!isValidPrivateLocationSlug(slug.trim())) {
+      setFormError(t("privateLocations.regions.slugInvalid"));
+      return;
+    }
     try {
       await createRegion.mutateAsync({ slug: slug.trim(), name: name.trim() || undefined });
       setSlug("");
@@ -424,7 +429,7 @@ function RegionsCard({ org }: { org: string }) {
               data-testid="new-region-slug"
               placeholder="dc1"
               value={slug}
-              onChange={(e) => setSlug(e.target.value)}
+              onChange={(e) => setSlug(e.target.value.toLowerCase())}
               className="w-40"
             />
           </div>

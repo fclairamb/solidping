@@ -227,10 +227,11 @@ func TestDNSChecker_Validate(t *testing.T) {
 			name: "invalid nameserver format",
 			config: &DNSConfig{
 				Host:       "example.com",
-				Nameserver: "8.8.8.8",
+				Nameserver: "8.8.8.8:",
 			},
 			wantErr: true,
-			errMsg:  "nameserver: must be in format host:port, got 8.8.8.8",
+			errMsg: "nameserver: must be a server address with an optional port, " +
+				"like 192.0.2.1 or 192.0.2.1:53, got 8.8.8.8:",
 		},
 		{
 			name: "conflicting expected values",
