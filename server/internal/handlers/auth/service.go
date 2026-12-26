@@ -3007,6 +3007,13 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		return nil, limitErr
 	}
 
+	// Counted before the account lookup, so a taken address and a free one
+	// spend the same budget.
+	mailCapped, err := s.bumpSignUpMailDaily(ctx, req.Email)
+	if err != nil {
+		return nil, fmt.Errorf("failed to count the sign-ups of the address: %w", err)
+	}
+
 	// Check if email is already taken
 	existing, err := s.db.GetUserByEmail(ctx, req.Email)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -3036,14 +3043,20 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (*RegisterR
 		return nil, err
 	}
 
-	// The email leaves now: a resend asked in the next minute sends nothing.
+	// Only holds back ResendConfirmation, which sends nothing in the next
+	// minute. Register ignores the result: its own limit is the daily cap.
 	if _, err := s.bumpResendCooldown(ctx, req.Email); err != nil {
 		return nil, fmt.Errorf("failed to count the registration email: %w", err)
 	}
 
-	if existing != nil {
+	switch {
+	case mailCapped:
+		// No email and the usual answer, whether or not the address has an
+		// account: a 429 would tell the caller that someone else signed up
+		// with it.
+	case existing != nil:
 		s.sendAccountExistsEmail(ctx, existing)
-	} else {
+	default:
 		// No account yet: the mail is written in the language and zone the
 		// signup form sent, the ones the account will start with.
 		s.sendConfirmationEmail(ctx, req.Email, token, i18n.New(req.Locale, req.Timezone), ttl)
